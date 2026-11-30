@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using GjejVend.Application.Common;
 using GjejVend.Domain.Pricing;
 using GjejVend.Infrastructure.Listings;
@@ -5,7 +6,10 @@ using GjejVend.Infrastructure.Listings;
 namespace GjejVend.Application.Listings;
 
 /// <summary>Opening hours for one ISO weekday (1 = Monday ... 7 = Sunday). Closing at or before opening runs past midnight.</summary>
-public sealed record DayHoursDto(int Weekday, TimeOnly OpensAt, TimeOnly ClosesAt);
+public sealed record DayHoursDto(
+    int Weekday,
+    [property: JsonConverter(typeof(ClockTimeJsonConverter))] TimeOnly OpensAt,
+    [property: JsonConverter(typeof(ClockTimeJsonConverter))] TimeOnly ClosesAt);
 
 /// <summary>A temporary change: closed, fewer spots (Capacity), or extra opening hours.</summary>
 public sealed record OverrideRequest(DateTimeOffset StartsAt, DateTimeOffset EndsAt, OverrideKind Kind, int? Capacity, string? Reason);

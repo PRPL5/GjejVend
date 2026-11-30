@@ -14,7 +14,7 @@ public sealed class ScheduleApiTests(ApiFactory factory) : IClassFixture<ApiFact
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
     private static readonly object[] MondayToSaturday = Enumerable.Range(1, 6)
-        .Select(day => (object)new { weekday = day, opensAt = "07:00:00", closesAt = "23:00:00" })
+        .Select(day => (object)new { weekday = day, opensAt = "07:00", closesAt = "23:00" })
         .ToArray();
 
     private HttpClient ClientFor(Guid userId)
@@ -77,6 +77,30 @@ public sealed class ScheduleApiTests(ApiFactory factory) : IClassFixture<ApiFact
         var hours = await owner.GetFromJsonAsync<List<DayHoursDto>>($"/api/listings/{lot}/hours", Json);
 
         Assert.Equal([7], hours!.Select(h => h.Weekday));
+    }
+
+    [Fact]
+    public async Task Hours_accept_seconds_and_are_returned_as_hours_and_minutes()
+    {
+        var (owner, lot) = await OwnerWithLotAsync();
+        using var _ = owner;
+
+        (await owner.PutAsJsonAsync($"/api/listings/{lot}/hours", new[] { new { weekday = 1, opensAt = "07:30:00", closesAt = "22:00" } })).Dispose();
+        var body = await owner.GetStringAsync(new Uri($"/api/listings/{lot}/hours", UriKind.Relative));
+
+        Assert.Contains("\"opensAt\":\"07:30\"", body);
+        Assert.Contains("\"closesAt\":\"22:00\"", body);
+    }
+
+    [Fact]
+    public async Task A_time_that_is_not_a_time_is_a_bad_request()
+    {
+        var (owner, lot) = await OwnerWithLotAsync();
+        using var _ = owner;
+
+        using var response = await owner.PutAsJsonAsync($"/api/listings/{lot}/hours", new[] { new { weekday = 1, opensAt = "7am", closesAt = "23:00" } });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]
