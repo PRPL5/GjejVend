@@ -26,6 +26,7 @@ public static class DependencyInjection
         services.AddScoped<IListingOwnership, ListingOwnership>();
         services.AddScoped<IParkingLocationFactory, ParkingLocationFactory>();
         services.AddScoped<IListingService, ListingService>();
+        services.AddScoped<IScheduleService, ScheduleService>();
 
         services.AddScoped<ICommissionService, CommissionService>();
         services.AddScoped<IPaymentService, PaymentService>();

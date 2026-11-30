@@ -1,16 +1,19 @@
 using System.Collections.Concurrent;
 using GjejVend.Domain.Identity;
 using GjejVend.Domain.Listings;
+using GjejVend.Domain.Pricing;
 using GjejVend.Infrastructure.Identity;
 using GjejVend.Infrastructure.Listings;
 
 namespace GjejVend.Api.IntegrationTests;
 
 /// <summary>In-memory stand-in for the database, so API tests run without Postgres.</summary>
-public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IListingRepository
+public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IListingRepository, IScheduleRepository
 {
     private readonly ConcurrentDictionary<Guid, ParkingProvider> _providers = new();
     private readonly ConcurrentDictionary<Guid, ParkingLocation> _locations = new();
+    private readonly ConcurrentDictionary<(Guid LocationId, int Weekday), OperatingHours> _hours = new();
+    private readonly ConcurrentDictionary<Guid, AvailabilityOverride> _overrides = new();
     private readonly ConcurrentDictionary<(Guid UserId, Role Role), UserRole> _roles = new();
     private readonly List<object> _pending = [];
 
@@ -53,6 +56,36 @@ public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IL
         lock (_pending) _pending.Add(location);
     }
 
+    public Task<IReadOnlyList<OperatingHours>> GetHoursAsync(Guid locationId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<OperatingHours>>(_hours.Values.Where(h => h.LocationId == locationId).OrderBy(h => h.Weekday).ToList());
+
+    public Task ReplaceHoursAsync(Guid locationId, IReadOnlyList<DayHours> days, CancellationToken ct = default)
+    {
+        foreach (var key in _hours.Keys.Where(k => k.LocationId == locationId).ToList()) _hours.TryRemove(key, out _);
+        foreach (var d in days)
+            _hours[(locationId, d.Weekday)] = new OperatingHours
+            {
+                Id = Guid.NewGuid(), LocationId = locationId, Weekday = d.Weekday, OpensAt = d.OpensAt, ClosesAt = d.ClosesAt,
+            };
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<AvailabilityOverride>> ListOverridesAsync(Guid locationId, DateTime endingAfter, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<AvailabilityOverride>>(_overrides.Values
+            .Where(o => o.LocationId == locationId && o.EndsAt > endingAfter)
+            .OrderBy(o => o.StartsAt)
+            .ToList());
+
+    public Task<AvailabilityOverride?> FindOverrideAsync(Guid locationId, Guid overrideId, CancellationToken ct = default) =>
+        Task.FromResult(_overrides.TryGetValue(overrideId, out var o) && o.LocationId == locationId ? o : null);
+
+    public void AddOverride(AvailabilityOverride availabilityOverride)
+    {
+        lock (_pending) _pending.Add(availabilityOverride);
+    }
+
+    public void RemoveOverride(AvailabilityOverride availabilityOverride) => _overrides.TryRemove(availabilityOverride.Id, out _);
+
     public Task SaveChangesAsync(CancellationToken ct = default)
     {
         lock (_pending)
@@ -73,6 +106,11 @@ public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IL
                         if (l.Id == Guid.Empty) l.Id = Guid.NewGuid();
                         if (l.CreatedAt == default) l.CreatedAt = l.UpdatedAt = DateTime.UtcNow;
                         _locations[l.Id] = l;
+                        break;
+                    case AvailabilityOverride o:
+                        if (o.Id == Guid.Empty) o.Id = Guid.NewGuid();
+                        if (o.CreatedAt == default) o.CreatedAt = DateTime.UtcNow;
+                        _overrides[o.Id] = o;
                         break;
                 }
             }
