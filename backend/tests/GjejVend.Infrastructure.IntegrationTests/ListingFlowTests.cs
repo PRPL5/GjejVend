@@ -18,8 +18,8 @@ public sealed class ListingFlowTests(DatabaseFixture database)
     private static ListingService Listings(GjejVendDbContext db, Guid user)
     {
         var listings = new ListingRepository(db);
-        return new ListingService(listings, new ProviderRepository(db), new ParkingLocationFactory(listings),
-            new AccessGuard(new TestUser(user), db), TimeProvider.System);
+        var ownership = new ListingOwnership(listings, new ProviderRepository(db), new AccessGuard(new TestUser(user), db));
+        return new ListingService(listings, ownership, new ParkingLocationFactory(listings), TimeProvider.System);
     }
 
     private static ListingRequest Lot(string name = "Parking Qendra", int capacity = 40) =>

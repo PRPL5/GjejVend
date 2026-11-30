@@ -1,4 +1,3 @@
-using GjejVend.Application.Common;
 using GjejVend.Domain.Listings;
 using GjejVend.Infrastructure.Listings;
 
@@ -46,19 +45,18 @@ public interface IListingService
 }
 
 /// <summary>
-/// Parking lots (M1). Ownership is checked here, not in the database: the API connects as postgres,
-/// so row level security does not protect these tables for us.
+/// Parking lots (M1). Ownership is checked in the application (IListingOwnership), not in the database:
+/// the API connects as postgres, so row level security does not protect these tables for us.
 /// </summary>
 public sealed class ListingService(
     IListingRepository listings,
-    IProviderRepository providers,
+    IListingOwnership ownership,
     IParkingLocationFactory factory,
-    AccessGuard access,
     TimeProvider clock) : IListingService
 {
     public async Task<ListingResponse> CreateAsync(ListingRequest request, CancellationToken ct = default)
     {
-        var provider = await RequireProviderAsync(ct);
+        var provider = await ownership.RequireProviderAsync(ct);
         var location = await factory.CreateAsync(provider.Id, request, ct);
         listings.Add(location);
         await listings.SaveChangesAsync(ct);
@@ -66,18 +64,18 @@ public sealed class ListingService(
     }
 
     public async Task<ListingResponse> GetMineAsync(Guid id, CancellationToken ct = default)
-        => ToResponse(await FindOwnedAsync(id, ct));
+        => ToResponse(await ownership.RequireOwnedLotAsync(id, ct));
 
     public async Task<IReadOnlyList<ListingResponse>> ListMineAsync(CancellationToken ct = default)
     {
-        var provider = await RequireProviderAsync(ct);
+        var provider = await ownership.RequireProviderAsync(ct);
         var lots = await listings.ListByProviderAsync(provider.Id, ct);
         return lots.Select(ToResponse).ToList();
     }
 
     public async Task<ListingResponse> UpdateAsync(Guid id, ListingRequest request, CancellationToken ct = default)
     {
-        var location = await FindOwnedAsync(id, ct);
+        var location = await ownership.RequireOwnedLotAsync(id, ct);
         factory.Apply(location, request);
         await listings.SaveChangesAsync(ct);
         return ToResponse(location);
@@ -85,24 +83,9 @@ public sealed class ListingService(
 
     public async Task DeleteAsync(Guid id, CancellationToken ct = default)
     {
-        var location = await FindOwnedAsync(id, ct);
+        var location = await ownership.RequireOwnedLotAsync(id, ct);
         location.DeletedAt = clock.GetUtcNow().UtcDateTime;
         await listings.SaveChangesAsync(ct);
-    }
-
-    private async Task<ParkingProvider> RequireProviderAsync(CancellationToken ct)
-    {
-        var userId = access.RequireUser();
-        return await providers.FindByOwnerAsync(userId, ct)
-            ?? throw new ForbiddenException("Create your provider profile before listing a lot.");
-    }
-
-    private async Task<ParkingLocation> FindOwnedAsync(Guid id, CancellationToken ct)
-    {
-        var provider = await RequireProviderAsync(ct);
-        var location = await listings.FindByIdAsync(id, ct) ?? throw new NotFoundException("Parking lot not found.");
-        if (location.ProviderId != provider.Id) throw new ForbiddenException("This lot belongs to another owner.");
-        return location;
     }
 
     private static ListingResponse ToResponse(ParkingLocation l) => new(

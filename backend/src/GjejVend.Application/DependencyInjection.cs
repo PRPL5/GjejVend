@@ -23,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<IRoleService, RoleService>();
 
         services.AddScoped<IProviderService, ProviderService>();
+        services.AddScoped<IListingOwnership, ListingOwnership>();
         services.AddScoped<IParkingLocationFactory, ParkingLocationFactory>();
         services.AddScoped<IListingService, ListingService>();
 
