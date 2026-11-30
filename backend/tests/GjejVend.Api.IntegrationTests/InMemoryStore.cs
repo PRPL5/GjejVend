@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using GjejVend.Domain.Common;
 using GjejVend.Domain.Identity;
 using GjejVend.Domain.Listings;
 using GjejVend.Domain.Pricing;
@@ -8,8 +9,9 @@ using GjejVend.Infrastructure.Listings;
 namespace GjejVend.Api.IntegrationTests;
 
 /// <summary>In-memory stand-in for the database, so API tests run without Postgres.</summary>
-public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IListingRepository, IScheduleRepository
+public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IListingRepository, IScheduleRepository, IRateRepository
 {
+    private readonly ConcurrentDictionary<Guid, ParkingRate> _rates = new();
     private readonly ConcurrentDictionary<Guid, ParkingProvider> _providers = new();
     private readonly ConcurrentDictionary<Guid, ParkingLocation> _locations = new();
     private readonly ConcurrentDictionary<(Guid LocationId, int Weekday), OperatingHours> _hours = new();
@@ -85,6 +87,42 @@ public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IL
     }
 
     public void RemoveOverride(AvailabilityOverride availabilityOverride) => _overrides.TryRemove(availabilityOverride.Id, out _);
+
+    public Task<IReadOnlyList<ParkingRate>> ListLotRatesAsync(Guid locationId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<ParkingRate>>(_rates.Values
+            .Where(r => r.LocationId == locationId && r.SpaceId == null)
+            .OrderByDescending(r => r.ValidFrom)
+            .ToList());
+
+    public Task ScheduleLotRateAsync(ParkingRate rate, CancellationToken ct = default)
+    {
+        lock (_rates)
+        {
+            foreach (var old in _rates.Values.Where(r => r.LocationId == rate.LocationId && r.SpaceId == null).ToList())
+            {
+                if (old.ValidFrom >= rate.ValidFrom) _rates.TryRemove(old.Id, out _);
+                else if (old.ValidTo is null || old.ValidTo > rate.ValidFrom) old.ValidTo = rate.ValidFrom;
+            }
+            if (rate.Id == Guid.Empty) rate.Id = Guid.NewGuid();
+            _rates[rate.Id] = rate;
+        }
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Same arithmetic as quote_booking, so the API tests see the prices the database would give.</summary>
+    public Task<RateQuote> QuoteAsync(Guid locationId, Guid? spaceId, DateTime startsAt, DateTime endsAt, CancellationToken ct = default)
+    {
+        var rate = _rates.Values.FirstOrDefault(r => r.LocationId == locationId && r.SpaceId == null
+            && r.ValidFrom <= startsAt && (r.ValidTo is null || startsAt < r.ValidTo))
+            ?? throw new ConflictException("booking_no_rate", "This parking has no price for this period.");
+        var minutes = (int)Math.Ceiling((endsAt - startsAt).TotalMinutes);
+        if (minutes < rate.MinMinutes || minutes > (rate.MaxMinutes ?? minutes))
+            throw new ConflictException("booking_duration_out_of_range", "This booking is too short or too long for this parking.");
+        var total = rate.DailyRate is not { } daily
+            ? (decimal)Math.Ceiling(minutes / 60.0) * rate.HourlyRate
+            : minutes / 1440 * daily + Math.Min((decimal)Math.Ceiling(minutes % 1440 / 60.0) * rate.HourlyRate, daily);
+        return Task.FromResult(new RateQuote(rate.Id, rate.Currency, minutes, total));
+    }
 
     public Task SaveChangesAsync(CancellationToken ct = default)
     {
