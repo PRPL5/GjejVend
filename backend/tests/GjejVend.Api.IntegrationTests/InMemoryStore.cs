@@ -10,8 +10,24 @@ using GjejVend.Infrastructure.Listings;
 namespace GjejVend.Api.IntegrationTests;
 
 /// <summary>In-memory stand-in for the database, so API tests run without Postgres.</summary>
-public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IListingRepository, IScheduleRepository, IRateRepository, ISearchRepository
+public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IListingRepository, IScheduleRepository, IRateRepository, ISearchRepository,
+    ISpaceRepository, IFeatureRepository
 {
+    // Same rows as the AmenityConfiguration seed.
+    private static readonly Amenity[] Catalogue =
+    [
+        new() { Code = "cctv", Name = "CCTV", Icon = "cctv" },
+        new() { Code = "guarded", Name = "Guarded", Icon = "shield-check" },
+        new() { Code = "covered", Name = "Covered", Icon = "warehouse" },
+        new() { Code = "ev_charging", Name = "EV charging", Icon = "plug-zap" },
+        new() { Code = "open_24_7", Name = "Open 24/7", Icon = "clock" },
+        new() { Code = "accessible", Name = "Accessible parking", Icon = "accessibility" },
+        new() { Code = "gated", Name = "Gate access", Icon = "door-closed" },
+    ];
+
+    private readonly ConcurrentDictionary<Guid, ParkingSpace> _spaces = new();
+    private readonly ConcurrentDictionary<Guid, IReadOnlyList<string>> _amenities = new();
+    private readonly ConcurrentDictionary<Guid, IReadOnlyList<VehicleType>> _vehicleTypes = new();
     private readonly ConcurrentDictionary<Guid, ParkingRate> _rates = new();
     private readonly ConcurrentDictionary<Guid, ParkingProvider> _providers = new();
     private readonly ConcurrentDictionary<Guid, ParkingLocation> _locations = new();
@@ -148,6 +164,45 @@ public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IL
         return Task.FromResult<IReadOnlyList<SearchHit>>(hits);
     }
 
+    public Task<IReadOnlyList<ParkingSpace>> ListAsync(Guid locationId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<ParkingSpace>>(_spaces.Values
+            .Where(s => s.LocationId == locationId && s.DeletedAt == null)
+            .OrderBy(s => s.Label, StringComparer.Ordinal)
+            .ToList());
+
+    public Task<ParkingSpace?> FindAsync(Guid locationId, Guid spaceId, CancellationToken ct = default) =>
+        Task.FromResult(_spaces.TryGetValue(spaceId, out var s) && s.LocationId == locationId && s.DeletedAt == null ? s : null);
+
+    public Task<bool> LabelTakenAsync(Guid locationId, string label, Guid? exceptSpaceId, CancellationToken ct = default) =>
+        Task.FromResult(_spaces.Values.Any(s =>
+            s.LocationId == locationId && s.Label == label && s.DeletedAt == null && s.Id != exceptSpaceId));
+
+    public void Add(ParkingSpace space)
+    {
+        lock (_pending) _pending.Add(space);
+    }
+
+    public Task<IReadOnlyList<Amenity>> ListAmenitiesAsync(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Amenity>>(Catalogue.OrderBy(a => a.Name, StringComparer.Ordinal).ToList());
+
+    public Task<IReadOnlyList<string>> GetAmenityCodesAsync(Guid locationId, CancellationToken ct = default) =>
+        Task.FromResult(_amenities.GetValueOrDefault(locationId, []));
+
+    public Task<IReadOnlyList<VehicleType>> GetVehicleTypesAsync(Guid locationId, CancellationToken ct = default) =>
+        Task.FromResult(_vehicleTypes.GetValueOrDefault(locationId, []));
+
+    public Task ReplaceAmenitiesAsync(Guid locationId, IReadOnlyCollection<string> codes, CancellationToken ct = default)
+    {
+        _amenities[locationId] = codes.Order(StringComparer.Ordinal).ToList();
+        return Task.CompletedTask;
+    }
+
+    public Task ReplaceVehicleTypesAsync(Guid locationId, IReadOnlyCollection<VehicleType> types, CancellationToken ct = default)
+    {
+        _vehicleTypes[locationId] = types.Order().ToList();
+        return Task.CompletedTask;
+    }
+
     /// <summary>Test helper: what admin approval does (M3), so a lot shows up in search.</summary>
     public void Publish(Guid locationId) => _locations[locationId].ListingStatus = ListingStatus.Published;
 
@@ -171,6 +226,11 @@ public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IL
                         if (l.Id == Guid.Empty) l.Id = Guid.NewGuid();
                         if (l.CreatedAt == default) l.CreatedAt = l.UpdatedAt = DateTime.UtcNow;
                         _locations[l.Id] = l;
+                        break;
+                    case ParkingSpace s:
+                        if (s.Id == Guid.Empty) s.Id = Guid.NewGuid();
+                        if (s.CreatedAt == default) s.CreatedAt = s.UpdatedAt = DateTime.UtcNow;
+                        _spaces[s.Id] = s;
                         break;
                     case AvailabilityOverride o:
                         if (o.Id == Guid.Empty) o.Id = Guid.NewGuid();
