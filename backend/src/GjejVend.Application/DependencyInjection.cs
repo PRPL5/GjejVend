@@ -31,6 +31,8 @@ public static class DependencyInjection
         services.AddScoped<IPricingQuery, PricingQuery>();
         services.AddScoped<IOccupancyService, OccupancyService>();
         services.AddScoped<ISearchService, SearchService>();
+        services.AddScoped<ISpaceService, SpaceService>();
+        services.AddScoped<IFeatureService, FeatureService>();
 
         services.AddScoped<ICommissionService, CommissionService>();
         services.AddScoped<IPaymentService, PaymentService>();
