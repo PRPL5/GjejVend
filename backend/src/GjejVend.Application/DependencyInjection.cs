@@ -30,6 +30,7 @@ public static class DependencyInjection
         services.AddScoped<IRateService, RateService>();
         services.AddScoped<IPricingQuery, PricingQuery>();
         services.AddScoped<IOccupancyService, OccupancyService>();
+        services.AddScoped<ISearchService, SearchService>();
 
         services.AddScoped<ICommissionService, CommissionService>();
         services.AddScoped<IPaymentService, PaymentService>();

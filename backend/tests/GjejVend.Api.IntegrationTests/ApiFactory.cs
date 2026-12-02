@@ -61,6 +61,7 @@ public class ApiFactory : WebApplicationFactory<Program>
             services.AddScoped<IListingRepository>(_ => Store);
             services.AddScoped<IScheduleRepository>(_ => Store);
             services.AddScoped<IRateRepository>(_ => Store);
+        services.AddScoped<ISearchRepository>(_ => Store);
             ConfigureServices(services);
         });
     }

@@ -3,13 +3,14 @@ using GjejVend.Domain.Common;
 using GjejVend.Domain.Identity;
 using GjejVend.Domain.Listings;
 using GjejVend.Domain.Pricing;
+using GjejVend.Application.Listings;
 using GjejVend.Infrastructure.Identity;
 using GjejVend.Infrastructure.Listings;
 
 namespace GjejVend.Api.IntegrationTests;
 
 /// <summary>In-memory stand-in for the database, so API tests run without Postgres.</summary>
-public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IListingRepository, IScheduleRepository, IRateRepository
+public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IListingRepository, IScheduleRepository, IRateRepository, ISearchRepository
 {
     private readonly ConcurrentDictionary<Guid, ParkingRate> _rates = new();
     private readonly ConcurrentDictionary<Guid, ParkingProvider> _providers = new();
@@ -123,6 +124,32 @@ public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IL
             : minutes / 1440 * daily + Math.Min((decimal)Math.Ceiling(minutes % 1440 / 60.0) * rate.HourlyRate, daily);
         return Task.FromResult(new RateQuote(rate.Id, rate.Currency, minutes, total));
     }
+
+    /// <summary>Like search_parking: published lots within the radius, nearest first, with the current lot rate.</summary>
+    public Task<IReadOnlyList<SearchHit>> SearchAsync(SearchCriteria criteria, CancellationToken ct = default)
+    {
+        var at = criteria.StartsAt ?? DateTime.UtcNow;
+        var hits = _locations.Values
+            .Where(l => l.DeletedAt == null && l.ListingStatus == ListingStatus.Published)
+            .Select(l => (Lot: l,
+                Distance: SearchService.DistanceMeters(criteria.Latitude, criteria.Longitude, (double)l.Latitude, (double)l.Longitude),
+                Rate: _rates.Values.Where(r => r.LocationId == l.Id && r.SpaceId == null
+                        && r.ValidFrom <= at && (r.ValidTo is null || at < r.ValidTo))
+                    .OrderBy(r => r.HourlyRate).FirstOrDefault()))
+            .Where(x => x.Distance <= criteria.RadiusMeters)
+            .Where(x => criteria.MaxHourlyRate is null || x.Rate?.HourlyRate <= criteria.MaxHourlyRate)
+            .OrderBy(x => x.Distance)
+            .Take(criteria.Limit)
+            .Select(x => new SearchHit(
+                x.Lot.Id, x.Lot.Name, x.Lot.Slug, x.Lot.AddressLine, x.Lot.Neighbourhood, x.Lot.Latitude, x.Lot.Longitude,
+                x.Distance, x.Lot.ParkingType, x.Lot.InventoryMode, x.Rate?.HourlyRate, x.Rate?.DailyRate, x.Rate?.Currency,
+                null, null, x.Lot.RatingAverage, x.Lot.RatingCount))
+            .ToList();
+        return Task.FromResult<IReadOnlyList<SearchHit>>(hits);
+    }
+
+    /// <summary>Test helper: what admin approval does (M3), so a lot shows up in search.</summary>
+    public void Publish(Guid locationId) => _locations[locationId].ListingStatus = ListingStatus.Published;
 
     public Task SaveChangesAsync(CancellationToken ct = default)
     {
