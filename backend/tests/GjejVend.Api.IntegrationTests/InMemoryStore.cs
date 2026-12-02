@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using GjejVend.Domain.Common;
 using GjejVend.Domain.Identity;
 using GjejVend.Domain.Listings;
+using GjejVend.Domain.Moderation;
 using GjejVend.Domain.Pricing;
 using GjejVend.Application.Listings;
 using GjejVend.Infrastructure.Identity;
@@ -11,8 +12,9 @@ namespace GjejVend.Api.IntegrationTests;
 
 /// <summary>In-memory stand-in for the database, so API tests run without Postgres.</summary>
 public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IListingRepository, IScheduleRepository, IRateRepository, ISearchRepository,
-    ISpaceRepository, IFeatureRepository, IPhotoRepository
+    ISpaceRepository, IFeatureRepository, IPhotoRepository, IReviewRepository
 {
+    private readonly ConcurrentDictionary<Guid, VerificationRequest> _requests = new();
     private readonly ConcurrentDictionary<Guid, ParkingPhoto> _photos = new();
     // Same rows as the AmenityConfiguration seed.
     private static readonly Amenity[] Catalogue =
@@ -229,6 +231,17 @@ public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IL
         return Task.CompletedTask;
     }
 
+    public Task<bool> HasPendingRequestAsync(Guid locationId, CancellationToken ct = default) =>
+        Task.FromResult(_requests.Values.Any(v => v.LocationId == locationId && v.Status == VerificationRequestStatus.Pending));
+
+    public Task<VerificationRequest?> LatestRequestAsync(Guid locationId, CancellationToken ct = default) =>
+        Task.FromResult(_requests.Values.Where(v => v.LocationId == locationId).OrderByDescending(v => v.CreatedAt).FirstOrDefault());
+
+    public void AddRequest(VerificationRequest request)
+    {
+        lock (_pending) _pending.Add(request);
+    }
+
     /// <summary>Test helper: what admin approval does (M3), so a lot shows up in search.</summary>
     public void Publish(Guid locationId) => _locations[locationId].ListingStatus = ListingStatus.Published;
 
@@ -262,6 +275,11 @@ public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IL
                         if (ph.Id == Guid.Empty) ph.Id = Guid.NewGuid();
                         if (ph.CreatedAt == default) ph.CreatedAt = DateTime.UtcNow;
                         _photos[ph.Id] = ph;
+                        break;
+                    case VerificationRequest v:
+                        if (v.Id == Guid.Empty) v.Id = Guid.NewGuid();
+                        if (v.CreatedAt == default) v.CreatedAt = v.UpdatedAt = DateTime.UtcNow;
+                        _requests[v.Id] = v;
                         break;
                     case AvailabilityOverride o:
                         if (o.Id == Guid.Empty) o.Id = Guid.NewGuid();
