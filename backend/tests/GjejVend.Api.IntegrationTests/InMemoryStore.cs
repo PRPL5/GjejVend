@@ -11,8 +11,9 @@ namespace GjejVend.Api.IntegrationTests;
 
 /// <summary>In-memory stand-in for the database, so API tests run without Postgres.</summary>
 public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IListingRepository, IScheduleRepository, IRateRepository, ISearchRepository,
-    ISpaceRepository, IFeatureRepository
+    ISpaceRepository, IFeatureRepository, IPhotoRepository
 {
+    private readonly ConcurrentDictionary<Guid, ParkingPhoto> _photos = new();
     // Same rows as the AmenityConfiguration seed.
     private static readonly Amenity[] Catalogue =
     [
@@ -203,6 +204,31 @@ public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IL
         return Task.CompletedTask;
     }
 
+    public Task<IReadOnlyList<ParkingPhoto>> ListPhotosAsync(Guid locationId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<ParkingPhoto>>(_photos.Values
+            .Where(p => p.LocationId == locationId)
+            .OrderBy(p => p.SortOrder).ThenBy(p => p.CreatedAt)
+            .ToList());
+
+    public Task<ParkingPhoto?> FindPhotoAsync(Guid locationId, Guid photoId, CancellationToken ct = default) =>
+        Task.FromResult(_photos.TryGetValue(photoId, out var p) && p.LocationId == locationId ? p : null);
+
+    public Task<bool> PhotoPathExistsAsync(string storagePath, CancellationToken ct = default) =>
+        Task.FromResult(_photos.Values.Any(p => p.StoragePath == storagePath));
+
+    public void AddPhoto(ParkingPhoto photo)
+    {
+        lock (_pending) _pending.Add(photo);
+    }
+
+    public void RemovePhoto(ParkingPhoto photo) => _photos.TryRemove(photo.Id, out _);
+
+    public Task SetPrimaryPhotoAsync(Guid locationId, Guid photoId, CancellationToken ct = default)
+    {
+        foreach (var p in _photos.Values.Where(p => p.LocationId == locationId)) p.IsPrimary = p.Id == photoId;
+        return Task.CompletedTask;
+    }
+
     /// <summary>Test helper: what admin approval does (M3), so a lot shows up in search.</summary>
     public void Publish(Guid locationId) => _locations[locationId].ListingStatus = ListingStatus.Published;
 
@@ -231,6 +257,11 @@ public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IL
                         if (s.Id == Guid.Empty) s.Id = Guid.NewGuid();
                         if (s.CreatedAt == default) s.CreatedAt = s.UpdatedAt = DateTime.UtcNow;
                         _spaces[s.Id] = s;
+                        break;
+                    case ParkingPhoto ph:
+                        if (ph.Id == Guid.Empty) ph.Id = Guid.NewGuid();
+                        if (ph.CreatedAt == default) ph.CreatedAt = DateTime.UtcNow;
+                        _photos[ph.Id] = ph;
                         break;
                     case AvailabilityOverride o:
                         if (o.Id == Guid.Empty) o.Id = Guid.NewGuid();
