@@ -33,6 +33,7 @@ public static class DependencyInjection
         services.AddScoped<ISearchService, SearchService>();
         services.AddScoped<ISpaceService, SpaceService>();
         services.AddScoped<IFeatureService, FeatureService>();
+        services.AddScoped<IPhotoService, PhotoService>();
 
         services.AddScoped<ICommissionService, CommissionService>();
         services.AddScoped<IPaymentService, PaymentService>();
