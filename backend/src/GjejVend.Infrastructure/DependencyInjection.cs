@@ -42,6 +42,7 @@ public static class DependencyInjection
         services.AddScoped<ISpaceRepository, SpaceRepository>();
         services.AddScoped<IFeatureRepository, FeatureRepository>();
         services.AddScoped<IPhotoRepository, PhotoRepository>();
+        services.AddScoped<IReviewRepository, ReviewRepository>();
 
         services.AddHealthChecks().AddNpgSql(connectionString, name: "database");
 
