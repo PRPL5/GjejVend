@@ -12,7 +12,8 @@ namespace GjejVend.Api.IntegrationTests;
 
 /// <summary>In-memory stand-in for the database, so API tests run without Postgres.</summary>
 public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IListingRepository, IScheduleRepository, IRateRepository, ISearchRepository,
-    ISpaceRepository, IFeatureRepository, IPhotoRepository, IReviewRepository
+    ISpaceRepository, IFeatureRepository, IPhotoRepository, IReviewRepository,
+    IAvailabilityRepository
 {
     private readonly ConcurrentDictionary<Guid, VerificationRequest> _requests = new();
     private readonly ConcurrentDictionary<Guid, ParkingPhoto> _photos = new();
@@ -241,6 +242,17 @@ public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IL
     {
         lock (_pending) _pending.Add(request);
     }
+
+    /// <summary>Simplified location_is_open: open when the lot has weekly hours (the real rules are tested on the database).</summary>
+    public Task<bool> IsOpenAsync(Guid locationId, DateTime startsAt, DateTime endsAt, CancellationToken ct = default) =>
+        Task.FromResult(_hours.Keys.Any(k => k.LocationId == locationId));
+
+    /// <summary>Simplified location_free_capacity: capacity minus the offline count.</summary>
+    public Task<int> FreeCapacityAsync(Guid locationId, DateTime startsAt, DateTime endsAt, CancellationToken ct = default) =>
+        Task.FromResult(_locations.TryGetValue(locationId, out var l) ? l.TotalCapacity - l.OfflineOccupied : 0);
+
+    public Task<bool> IsSpaceFreeAsync(Guid spaceId, DateTime startsAt, DateTime endsAt, CancellationToken ct = default) =>
+        Task.FromResult(true);
 
     /// <summary>Test helper: what admin approval does (M3), so a lot shows up in search.</summary>
     public void Publish(Guid locationId) => _locations[locationId].ListingStatus = ListingStatus.Published;
