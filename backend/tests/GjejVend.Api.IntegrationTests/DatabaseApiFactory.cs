@@ -47,6 +47,15 @@ public sealed class DatabaseApiFactory : ApiFactory, IAsyncLifetime
 
     protected override void ConfigureServices(IServiceCollection services)
     {
+        var repositories = services
+            .Where(d => d.ImplementationType is not null && d.ServiceType.Assembly == typeof(GjejVendDbContext).Assembly)
+            .Select(d => d.ServiceType)
+            .ToHashSet();
+        foreach (var inMemory in services.Where(d => d.ImplementationFactory is not null && repositories.Contains(d.ServiceType)).ToList())
+        {
+            services.Remove(inMemory);
+        }
+
         services.RemoveAll<DbContextOptions<GjejVendDbContext>>();
         services.RemoveAll<DbContextOptions>();
         services.AddDbContext<GjejVendDbContext>((provider, options) => options

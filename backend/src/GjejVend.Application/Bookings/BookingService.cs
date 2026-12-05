@@ -1,5 +1,6 @@
 using FluentValidation;
 using GjejVend.Application.Bookings.Events;
+using GjejVend.Application.Listings;
 using GjejVend.Domain.Common;
 using GjejVend.Infrastructure.Bookings;
 using GjejVend.Infrastructure.Persistence;
@@ -13,7 +14,8 @@ public interface IBookingConfirmation
 
 public sealed class BookingService(
     IBookingRepository bookings,
-    IBookingAvailabilityQueries availability,
+    IAvailabilityService availability,
+    IPricingQuery pricing,
     BookingEventPublisher events,
     ICurrentUser currentUser,
     TimeProvider time,
@@ -26,15 +28,12 @@ public sealed class BookingService(
     {
         await previewValidator.ValidateAndThrowAsync(query, cancellationToken);
         var location = await bookings.FindBookableLocationAsync(query.LocationId, cancellationToken) ?? throw LocationNotFound();
-        var (startsAt, endsAt) = (query.StartsAt.UtcDateTime, query.EndsAt.UtcDateTime);
-
-        var isOpen = await availability.IsOpenAsync(location.Id, startsAt, endsAt, cancellationToken);
-        var freeCapacity = await availability.FreeCapacityAsync(location.Id, startsAt, endsAt, cancellationToken);
-        var quote = await availability.QuoteAsync(location.Id, startsAt, endsAt, cancellationToken);
+        var period = await availability.GetAsync(location.Id, query.StartsAt, query.EndsAt, cancellationToken);
+        var quote = await pricing.QuoteAsync(location.Id, query.StartsAt, query.EndsAt, null, cancellationToken);
         var vehicle = await bookings.FindDefaultVehicleAsync(currentUser.RequireId(), cancellationToken);
 
         return new CheckoutPreview(
-            location.Id, location.Name, location.AddressLine, isOpen, freeCapacity, quote.TotalAmount, quote.Currency, quote.Minutes, vehicle);
+            location.Id, location.Name, location.AddressLine, period.IsOpen, period.FreeCapacity, quote.TotalAmount, quote.Currency, quote.Minutes, vehicle);
     }
 
     public async Task<TicketView> CreateAsync(CreateBookingRequest request, CancellationToken cancellationToken)
