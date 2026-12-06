@@ -6,7 +6,6 @@ import { useFormat } from '@/features/booking/format'
 import { CITY_CENTER, pinStatus, type SearchHit } from './api'
 
 const TILES = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas'
-
 type Props = {
   hits: SearchHit[]
   selectedId?: string
@@ -19,17 +18,11 @@ type Props = {
 
 export function MapTiles() {
   return (
-    <>
-      <TileLayer
-        url={`${TILES}/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`}
-        attribution="© Esri, OpenStreetMap"
-        maxZoom={16}
-      />
-      <TileLayer
-        url={`${TILES}/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}`}
-        maxZoom={16}
-      />
-    </>
+    <TileLayer
+      url={`${TILES}/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`}
+      attribution="© Esri, OpenStreetMap"
+      maxZoom={16}
+    />
   )
 }
 
