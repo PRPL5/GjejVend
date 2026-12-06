@@ -58,6 +58,7 @@ export function AppShell() {
   const panelId = useId()
 
   const driver: Item[] = [
+    { to: '/map', label: t('nav.map') },
     { to: '/bookings', label: t('bookings:nav.bookings'), end: true },
     { to: '/favorites', label: t('bookings:nav.favorites') },
     { to: '/notifications', label: t('bookings:nav.notifications'), badge: true },
@@ -66,6 +67,7 @@ export function AppShell() {
     {
       title: t('nav.groups.owner'),
       items: [
+        { to: '/owners', label: t('nav.forOwners') },
         { to: '/owner', label: t('nav.owner'), end: true },
         { to: '/owner/arrivals', label: t('bookings:nav.arrivals') },
         { to: '/owner/reviews', label: t('bookings:nav.ownerReviews') },

@@ -1,0 +1,79 @@
+import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, expect, test, vi } from 'vitest'
+import { json, mockApi, renderWithProviders, route } from '@/test-utils'
+import { HomePage } from './HomePage'
+import { LotPage } from './LotPage'
+import { MapPage } from './MapPage'
+
+vi.mock('@/features/search/LotMap', () => ({ LotMap: () => null, MapTiles: () => null }))
+
+afterEach(() => vi.unstubAllGlobals())
+
+const hit = (id: string, name: string, free: number, price: number) => ({
+  locationId: id,
+  name,
+  addressLine: 'Rr. Agim Ramadani',
+  neighbourhood: 'Qendra',
+  latitude: 42.66,
+  longitude: 21.16,
+  distanceMeters: 400,
+  parkingType: 'OutdoorLot',
+  hourlyRate: price,
+  currency: 'EUR',
+  isOpen: true,
+  freeCapacity: free,
+  ratingCount: 0,
+})
+
+const lots = [hit('a', 'Parking Qendra', 12, 1), hit('b', 'Garazha Dardania', 0, 0.8)]
+
+test('home lists published car parks and the free spots right now', async () => {
+  mockApi((request) => (route(request, 'GET', '/api/search') ? json(lots) : undefined))
+  renderWithProviders(<HomePage />)
+
+  expect(screen.getByRole('heading', { level: 1, name: /Gjej vend/ })).toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: 'Parking Qendra' })).toHaveAttribute(
+    'href',
+    '/parking/a',
+  )
+  expect(screen.getByText('12 vende të lira tani')).toBeInTheDocument()
+})
+
+test('home says so when no car park is published', async () => {
+  mockApi((request) => (route(request, 'GET', '/api/search') ? json([]) : undefined))
+  renderWithProviders(<HomePage />)
+
+  expect(await screen.findByText('Ende nuk ka parkingje të publikuara.')).toBeInTheDocument()
+})
+
+test('the map filter hides full car parks', async () => {
+  mockApi((request) => (route(request, 'GET', '/api/search') ? json(lots) : undefined))
+  renderWithProviders(<MapPage />, '/map')
+
+  expect(await screen.findByText('Garazha Dardania')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Ka vend' }))
+  expect(screen.queryByText('Garazha Dardania')).not.toBeInTheDocument()
+  expect(screen.getByText('Parking Qendra')).toBeInTheDocument()
+})
+
+test('a car park page offers booking for the chosen time', async () => {
+  mockApi((request) => {
+    if (route(request, 'GET', '/api/search')) return json(lots)
+    if (route(request, 'GET', '/api/listings/a/photos')) return json([])
+    return undefined
+  })
+  const { Routes, Route } = await import('react-router-dom')
+  renderWithProviders(
+    <Routes>
+      <Route path="/parking/:locationId" element={<LotPage />} />
+    </Routes>,
+    '/parking/a?from=2026-12-06T10:00:00.000Z&to=2026-12-06T12:00:00.000Z',
+  )
+
+  expect(await screen.findByRole('heading', { name: 'Parking Qendra' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Rezervo' })).toHaveAttribute(
+    'href',
+    '/checkout/a?from=2026-12-06T10%3A00%3A00.000Z&to=2026-12-06T12%3A00%3A00.000Z',
+  )
+})

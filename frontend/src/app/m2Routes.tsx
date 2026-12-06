@@ -10,7 +10,7 @@ import { OwnerReviewsPage } from '@/features/booking/OwnerReviewsPage'
 import { RequireSession } from '@/features/booking/RequireSession'
 import { TicketPage } from '@/features/booking/TicketPage'
 
-const page = (content: ReactNode) => (
+export const page = (content: ReactNode) => (
   <main className={pageClass}>
     <RequireSession>{content}</RequireSession>
   </main>
