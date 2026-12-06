@@ -100,6 +100,53 @@ export function useLotPhotos(locationId: string) {
   })
 }
 
+export type PublicLot = Schemas['PublicListingResponse']
+export type LotReview = Schemas['LocationReviewView']
+
+/** A published lot for the parking page (no access instructions, those are only on the ticket). */
+export function usePublicLot(id: string) {
+  return useQuery({
+    queryKey: ['public-lot', id],
+    queryFn: () => unwrap(api.GET('/api/listings/{id}/public', { params: { path: { id } } })),
+  })
+}
+
+/** The total for a stay, from the same database function a booking uses (IPricingQuery). */
+export function useQuote(locationId: string, from: string, to: string, enabled = true) {
+  return useQuery({
+    queryKey: ['quote', locationId, from, to],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/listings/{locationId}/quote', {
+          params: { path: { locationId }, query: { from, to } },
+        }),
+      ),
+    enabled,
+  })
+}
+
+/** Open state and free spots for a stay (IAvailabilityService); waits until the stay is valid. */
+export function useStayAvailability(locationId: string, from: string, to: string, enabled = true) {
+  return useQuery({
+    queryKey: ['availability', locationId, from, to],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/listings/{locationId}/availability', {
+          params: { path: { locationId }, query: { from, to } },
+        }),
+      ),
+    enabled,
+  })
+}
+
+/** Reviews of a lot, newest first (M2 owns reviews; the parking page shows one). */
+export function useLotReviews(locationId: string) {
+  return useQuery({
+    queryKey: ['lot-reviews', locationId],
+    queryFn: () => unwrap(api.GET('/reviews', { params: { query: { locationId } } })),
+  })
+}
+
 export type Occupancy = Schemas['OccupancyResponse']
 
 export function useOccupancy(locationId: string, enabled = true) {

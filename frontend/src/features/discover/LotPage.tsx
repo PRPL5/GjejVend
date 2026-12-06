@@ -3,8 +3,10 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { EmptyState, ErrorMessage } from '@/components/Feedback'
-import { buttonClass, Loading } from '@/components/ui'
+import { Loading } from '@/components/ui'
 import { useFormat } from '@/features/booking/format'
+import { BookingCard } from '@/features/listing/BookingCard'
+import { LotArrival, LotReview } from '@/features/listing/LotAbout'
 import { OpeningHours } from '@/features/listing/OpeningHours'
 import { photoUrl, useCitySearch, usePhotos, type SearchHit } from '@/features/search/api'
 import { useLotLabels } from '@/features/search/labels'
@@ -55,7 +57,6 @@ function LotDetail({ hit }: { hit: SearchHit }) {
   const [params] = useSearchParams()
   const query = params.toString()
   const hits = useMemo(() => [hit], [hit])
-  const bookable = hit.isOpen !== false && hit.freeCapacity !== 0
 
   return (
     <article className="flex flex-col gap-8">
@@ -105,6 +106,8 @@ function LotDetail({ hit }: { hit: SearchHit }) {
             </span>
           </div>
           <OpeningHours locationId={hit.locationId} />
+          <LotArrival locationId={hit.locationId} />
+          <LotReview locationId={hit.locationId} />
           <LotMap
             hits={hits}
             selectedId={hit.locationId}
@@ -114,29 +117,16 @@ function LotDetail({ hit }: { hit: SearchHit }) {
         </div>
 
         <aside className="flex flex-col gap-4 rounded-card bg-surface p-6 shadow-sh-2 lg:sticky lg:top-24">
-          <p className="flex items-baseline gap-1">
-            <span className="tabular font-display text-4xl font-extrabold tracking-[-0.035em]">
-              {labels.price(hit)}
-            </span>
-            <span className="text-ink-3">{t('discover.perHourShort')}</span>
-          </p>
+          <BookingCard
+            locationId={hit.locationId}
+            hourlyPrice={labels.price(hit)}
+            params={params}
+          />
           {hit.dailyRate != null ? (
-            <p className="text-ink-3">
+            <p className="text-sm text-ink-3">
               {t('lot.daily', { price: format.money(hit.dailyRate, hit.currency ?? 'EUR') })}
             </p>
           ) : null}
-          {bookable ? (
-            <Link
-              to={`/checkout/${hit.locationId}${query ? `?${query}` : ''}`}
-              className={buttonClass('primary', 'w-full')}
-            >
-              {t('lot.book')}
-            </Link>
-          ) : (
-            <p className="rounded-2xl bg-paper-2 p-4 text-center font-semibold text-ink-2">
-              {labels.status(hit)}
-            </p>
-          )}
         </aside>
       </div>
     </article>

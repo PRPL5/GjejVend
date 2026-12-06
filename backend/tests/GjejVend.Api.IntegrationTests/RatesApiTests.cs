@@ -59,6 +59,22 @@ public sealed class RatesApiTests(ApiFactory factory) : IClassFixture<ApiFactory
     }
 
     [Fact]
+    public async Task Anyone_gets_a_quote_for_a_published_lot_but_not_for_a_draft()
+    {
+        var (owner, lot) = await OwnerWithLotAsync();
+        using var _ = owner;
+        (await owner.PostAsJsonAsync($"/api/listings/{lot}/rates", new { hourlyRate = 1.50m })).Dispose();
+        using var anonymous = factory.CreateClient();
+
+        using var whileDraft = await anonymous.GetAsync(QuoteUrl(lot, 2));
+        factory.Store.Publish(lot);
+        var quote = await anonymous.GetFromJsonAsync<QuoteResponse>(QuoteUrl(lot, 2), Json);
+
+        Assert.Equal(HttpStatusCode.Forbidden, whileDraft.StatusCode);
+        Assert.Equal(3.00m, quote!.TotalAmount);
+    }
+
+    [Fact]
     public async Task The_daily_rate_caps_a_long_stay()
     {
         var (owner, lot) = await OwnerWithLotAsync();

@@ -129,7 +129,28 @@
     "bySpots": "This car park counts named spots.",
     "editSpots": "Edit spots"
   },
+  "book": {
+    "perHour": "/hour",
+    "arrive": "When do you arrive?",
+    "duration": "How long?",
+    "hours_one": "{{count}} hour",
+    "hours_other": "{{count}} hours",
+    "total_one": "Total for {{count}} hour",
+    "total_other": "Total for {{count}} hours",
+    "checking": "Checking the price…",
+    "free_one": "{{count}} spot free at this time",
+    "free_other": "{{count}} spots free at this time",
+    "full": "Full at this time",
+    "closed": "Closed at this time",
+    "book": "Book",
+    "unavailable": "Pick another time"
+  },
   "public": {
+    "arrival": "How to get here",
+    "review": "What drivers say",
+    "stars_one": "{{count}} star out of 5",
+    "stars_other": "{{count}} stars out of 5",
+    "ownerReply": "Owner's reply:",
     "hours": "Opening hours",
     "closed": "Closed",
     "allDay": "24 hours"

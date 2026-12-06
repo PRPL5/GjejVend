@@ -1,3 +1,4 @@
+using GjejVend.Application.Common;
 using GjejVend.Domain.Listings;
 using GjejVend.Infrastructure.Listings;
 
@@ -26,8 +27,28 @@ public sealed record ListingResponse(
     DateTime CreatedAt,
     DateTime UpdatedAt);
 
+/// <summary>
+/// A published lot as drivers see it on the parking page. It has no access instructions or phone:
+/// those are shown only on the ticket of a confirmed booking.
+/// </summary>
+public sealed record PublicListingResponse(
+    Guid Id,
+    string Name,
+    string? Description,
+    string AddressLine,
+    string? Neighbourhood,
+    string City,
+    decimal Latitude,
+    decimal Longitude,
+    ParkingType ParkingType,
+    int TotalCapacity,
+    string? ArrivalInstructions);
+
 public interface IListingService
 {
+    /// <summary>A published lot for anyone. Pre: the lot is published. Drafts, suspended and deleted lots are NotFound.</summary>
+    Task<PublicListingResponse> GetPublicAsync(Guid id, CancellationToken ct = default);
+
     /// <summary>Creates a draft lot for the signed-in provider.</summary>
     Task<ListingResponse> CreateAsync(ListingRequest request, CancellationToken ct = default);
 
@@ -61,6 +82,16 @@ public sealed class ListingService(
         listings.Add(location);
         await listings.SaveChangesAsync(ct);
         return ToResponse(location);
+    }
+
+    public async Task<PublicListingResponse> GetPublicAsync(Guid id, CancellationToken ct = default)
+    {
+        var l = await listings.FindByIdAsync(id, ct);
+        if (l is null || l.ListingStatus != ListingStatus.Published)
+            throw new NotFoundException("Parking lot not found.");
+        return new PublicListingResponse(
+            l.Id, l.Name, l.Description, l.AddressLine, l.Neighbourhood, l.City,
+            l.Latitude, l.Longitude, l.ParkingType, l.TotalCapacity, l.ArrivalInstructions);
     }
 
     public async Task<ListingResponse> GetMineAsync(Guid id, CancellationToken ct = default)

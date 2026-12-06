@@ -1280,6 +1280,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/listings/{id}/public": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PublicListingResponse"];
+                        "application/json": components["schemas"]["PublicListingResponse"];
+                        "text/json": components["schemas"]["PublicListingResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/listings/{id}": {
         parameters: {
             query?: never;
@@ -3409,6 +3448,23 @@ export interface components {
         };
         /** @enum {string} */
         ProviderType: "Individual" | "Business";
+        PublicListingResponse: {
+            /** Format: uuid */
+            id?: string;
+            name?: string | null;
+            description?: string | null;
+            addressLine?: string | null;
+            neighbourhood?: string | null;
+            city?: string | null;
+            /** Format: double */
+            latitude?: number;
+            /** Format: double */
+            longitude?: number;
+            parkingType?: components["schemas"]["ParkingType"];
+            /** Format: int32 */
+            totalCapacity?: number;
+            arrivalInstructions?: string | null;
+        };
         QuoteResponse: {
             /** Format: uuid */
             rateId?: string;

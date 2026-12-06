@@ -65,6 +65,26 @@ public sealed class ListingsApiTests(ApiFactory factory) : IClassFixture<ApiFact
     }
 
     [Fact]
+    public async Task The_public_page_shows_a_published_lot_without_its_access_instructions()
+    {
+        using var owner = await OwnerAsync();
+        using var created = await owner.PostAsJsonAsync("/api/listings", Lot());
+        var lot = await ReadLotAsync(created);
+        using var anonymous = factory.CreateClient();
+
+        using var whileDraft = await anonymous.GetAsync($"/api/listings/{lot.Id}/public");
+        factory.Store.Publish(lot.Id);
+        using var published = await anonymous.GetAsync($"/api/listings/{lot.Id}/public");
+        var body = await published.Content.ReadAsStringAsync();
+        var shown = JsonSerializer.Deserialize<PublicListingResponse>(body, Json)!;
+
+        Assert.Equal(HttpStatusCode.NotFound, whileDraft.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, published.StatusCode);
+        Assert.Equal("Hyrja nga rruga anësore.", shown.ArrivalInstructions);
+        Assert.DoesNotContain("1234", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Another_owner_gets_forbidden()
     {
         using var owner = await OwnerAsync();

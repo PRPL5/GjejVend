@@ -129,7 +129,28 @@
     "bySpots": "Ky parking numëron vendet me emër.",
     "editSpots": "Ndrysho vendet"
   },
+  "book": {
+    "perHour": "/orë",
+    "arrive": "Kur vjen?",
+    "duration": "Sa gjatë?",
+    "hours_one": "{{count}} orë",
+    "hours_other": "{{count}} orë",
+    "total_one": "Gjithsej për {{count}} orë",
+    "total_other": "Gjithsej për {{count}} orë",
+    "checking": "Po kontrollojmë çmimin…",
+    "free_one": "{{count}} vend i lirë në këtë kohë",
+    "free_other": "{{count}} vende të lira në këtë kohë",
+    "full": "Plot në këtë kohë",
+    "closed": "Mbyllur në këtë kohë",
+    "book": "Rezervo",
+    "unavailable": "Zgjidh një kohë tjetër"
+  },
   "public": {
+    "arrival": "Si të vish",
+    "review": "Çfarë thonë shoferët",
+    "stars_one": "{{count}} yll nga 5",
+    "stars_other": "{{count}} yje nga 5",
+    "ownerReply": "Përgjigja e pronarit:",
     "hours": "Orari",
     "closed": "Mbyllur",
     "allDay": "24 orë"

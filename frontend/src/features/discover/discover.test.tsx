@@ -61,6 +61,10 @@ test('a car park page offers booking for the chosen time', async () => {
   mockApi((request) => {
     if (route(request, 'GET', '/api/search')) return json(lots)
     if (route(request, 'GET', '/api/listings/a/photos')) return json([])
+    if (route(request, 'GET', '/api/listings/a/quote'))
+      return json({ currency: 'EUR', minutes: 120, totalAmount: 2 })
+    if (route(request, 'GET', '/api/listings/a/availability'))
+      return json({ locationId: 'a', isOpen: true, freeCapacity: 12, isAvailable: true })
     return undefined
   })
   const { Routes, Route } = await import('react-router-dom')
@@ -72,7 +76,7 @@ test('a car park page offers booking for the chosen time', async () => {
   )
 
   expect(await screen.findByRole('heading', { name: 'Parking Qendra' })).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Rezervo' })).toHaveAttribute(
+  expect(await screen.findByRole('link', { name: 'Rezervo' })).toHaveAttribute(
     'href',
     '/checkout/a?from=2026-12-06T10%3A00%3A00.000Z&to=2026-12-06T12%3A00%3A00.000Z',
   )

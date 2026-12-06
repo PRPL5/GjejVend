@@ -24,8 +24,9 @@ public sealed class RatesController(IRateService rates, IPricingQuery pricing) :
 
     /// <summary>
     /// The price of a stay from <paramref name="from"/> to <paramref name="to"/>, the same total a booking stores.
-    /// Any signed-in user for a published lot; only the owner for a draft.
+    /// Anyone for a published lot (the public parking page shows it); only the owner for a draft.
     /// </summary>
+    [AllowAnonymous]
     [HttpGet("quote")]
     public async Task<ActionResult<QuoteResponse>> Quote(
         Guid locationId, [FromQuery] DateTimeOffset from, [FromQuery] DateTimeOffset to, CancellationToken ct) =>

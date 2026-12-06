@@ -22,6 +22,12 @@ public sealed class ListingsController(IListingService listings) : ControllerBas
     public async Task<ActionResult<IReadOnlyList<ListingResponse>>> ListMine(CancellationToken ct) =>
         Ok(await listings.ListMineAsync(ct));
 
+    /// <summary>A published lot for the public parking page, without access instructions or phone. 404 otherwise.</summary>
+    [AllowAnonymous]
+    [HttpGet("{id:guid}/public")]
+    public async Task<ActionResult<PublicListingResponse>> GetPublic(Guid id, CancellationToken ct) =>
+        Ok(await listings.GetPublicAsync(id, ct));
+
     /// <summary>One of the signed-in provider's lots. 403 for another owner's lot, 404 when missing.</summary>
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<ListingResponse>> GetMine(Guid id, CancellationToken ct) =>
