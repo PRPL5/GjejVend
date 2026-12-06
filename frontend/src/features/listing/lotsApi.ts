@@ -100,6 +100,37 @@ export function useLotPhotos(locationId: string) {
   })
 }
 
+export type Occupancy = Schemas['OccupancyResponse']
+
+export function useOccupancy(locationId: string, enabled = true) {
+  return useQuery({
+    queryKey: lotKeys.part(locationId, 'occupancy'),
+    queryFn: () => unwrap(api.GET('/api/listings/{locationId}/occupancy', path(locationId))),
+    enabled,
+  })
+}
+
+/**
+ * Sets how many spots cars that did not book are using right now. The value is absolute, so a
+ * repeated or late request never counts a car twice. Search and checkout see the change at once.
+ */
+export function useSetOccupancy(locationId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (offlineOccupied: number) =>
+      unwrap(
+        api.PATCH('/api/listings/{locationId}/occupancy', {
+          ...path(locationId),
+          body: { offlineOccupied },
+        }),
+      ),
+    onSuccess: async (occupancy) => {
+      client.setQueryData(lotKeys.part(locationId, 'occupancy'), occupancy)
+      await client.invalidateQueries({ queryKey: ['search'] })
+    },
+  })
+}
+
 export function useReviewStatus(locationId: string) {
   return useQuery({
     queryKey: lotKeys.part(locationId, 'review'),

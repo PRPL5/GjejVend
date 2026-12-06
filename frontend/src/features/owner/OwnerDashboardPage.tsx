@@ -5,6 +5,7 @@ import { ApiError } from '@/api/http'
 import { Button, ErrorNotice, Loading, Notice, PageShell, Stat } from '@/components/ui'
 import { EmptyState, StatusDot } from '@/components/Feedback'
 import { payoutTones } from '@/features/admin/tones'
+import { FreeSpotControl } from '@/features/listing/FreeSpotControl'
 import { formatDate, formatMoney } from '@/lib/format'
 import { useEarnings, useMyPayouts, useStartPayoutSetup, type Range } from './api'
 
@@ -101,6 +102,7 @@ export function OwnerDashboardPage() {
         <Notice tone="warning">{t('owner.payoutsRefresh')}</Notice>
       ) : null}
 
+      <FreeSpotControl />
       <EarningsSection title={t('owner.today')} range={today} lead />
       <EarningsSection title={t('owner.week')} range={week} />
 

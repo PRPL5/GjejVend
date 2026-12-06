@@ -118,6 +118,17 @@
       "photo_upload": "The photo upload failed. Try again."
     }
   },
+  "control": {
+    "title": "Free spots now",
+    "sub": "When a car drives in without booking, tap −. When it leaves, tap +. The map changes at once.",
+    "free": "{{count}} of {{total}} free",
+    "full": "Full",
+    "freeLabel": "Free spots at {{name}}",
+    "carIn": "A car drove into {{name}} (one spot fewer)",
+    "carOut": "A car left {{name}} (one spot more)",
+    "bySpots": "This car park counts named spots.",
+    "editSpots": "Edit spots"
+  },
   "public": {
     "hours": "Opening hours",
     "closed": "Closed",

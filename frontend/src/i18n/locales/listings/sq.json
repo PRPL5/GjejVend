@@ -118,6 +118,17 @@
       "photo_upload": "Ngarkimi i fotos dështoi. Provo përsëri."
     }
   },
+  "control": {
+    "title": "Vendet e lira tani",
+    "sub": "Kur hyn një makinë pa rezervim, shtyp −. Kur del, shtyp +. Harta ndryshon menjëherë.",
+    "free": "{{count}} nga {{total}} të lira",
+    "full": "Plot",
+    "freeLabel": "Vende të lira te {{name}}",
+    "carIn": "Hyri një makinë te {{name}} (një vend më pak)",
+    "carOut": "Doli një makinë nga {{name}} (një vend më shumë)",
+    "bySpots": "Ky parking numëron vendet me emër.",
+    "editSpots": "Ndrysho vendet"
+  },
   "public": {
     "hours": "Orari",
     "closed": "Mbyllur",
