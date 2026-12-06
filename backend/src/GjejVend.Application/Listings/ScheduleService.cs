@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using GjejVend.Application.Common;
+using GjejVend.Domain.Listings;
 using GjejVend.Domain.Pricing;
 using GjejVend.Infrastructure.Listings;
 
@@ -19,7 +20,10 @@ public sealed record OverrideResponse(
 
 public interface IScheduleService
 {
-    /// <summary>The weekly hours of one of the owner's lots. Missing weekdays are closed.</summary>
+    /// <summary>
+    /// The weekly hours of a lot. Missing weekdays are closed. Anyone may read them once the lot is
+    /// published (the parking page shows them); before that only the owner.
+    /// </summary>
     Task<IReadOnlyList<DayHoursDto>> GetHoursAsync(Guid locationId, CancellationToken ct = default);
 
     /// <summary>
@@ -47,13 +51,16 @@ public interface IScheduleService
 /// </summary>
 public sealed class ScheduleService(
     IScheduleRepository schedule,
+    IListingRepository listings,
     IListingOwnership ownership,
     AccessGuard access,
     TimeProvider clock) : IScheduleService
 {
     public async Task<IReadOnlyList<DayHoursDto>> GetHoursAsync(Guid locationId, CancellationToken ct = default)
     {
-        await ownership.RequireOwnedLotAsync(locationId, ct);
+        var location = await listings.FindByIdAsync(locationId, ct) ?? throw new NotFoundException("Parking lot not found.");
+        if (location.ListingStatus != ListingStatus.Published)
+            await ownership.RequireOwnedLotAsync(locationId, ct);
         return (await schedule.GetHoursAsync(locationId, ct)).Select(ToDto).ToList();
     }
 

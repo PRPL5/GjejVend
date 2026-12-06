@@ -27,7 +27,7 @@ public sealed class AvailabilityFlowTests(DatabaseFixture database)
         var lot = await new ListingService(listings, ownership, new ParkingLocationFactory(listings), TimeProvider.System)
             .CreateAsync(new ListingRequest($"Lot {Guid.NewGuid():N}", null, "Street 1", null, null, null, 42.6629m, 21.1655m,
                 ParkingType.OutdoorLot, InventoryMode.Capacity, 3, null, null, null));
-        await new ScheduleService(new ScheduleRepository(db), ownership, access, TimeProvider.System)
+        await new ScheduleService(new ScheduleRepository(db), listings, ownership, access, TimeProvider.System)
             .SetHoursAsync(lot.Id, Enumerable.Range(1, 7).Select(d => new DayHoursDto(d, new TimeOnly(0, 0), new TimeOnly(0, 0))).ToList());
         await connection.ExecuteAsync("UPDATE parking_locations SET listing_status = 'published' WHERE id = $1", lot.Id);
         return (owner, lot.Id);
@@ -64,7 +64,7 @@ public sealed class AvailabilityFlowTests(DatabaseFixture database)
         {
             var access = new AccessGuard(new TestUser(owner), ownerDb);
             var listings = new ListingRepository(ownerDb);
-            await new ScheduleService(new ScheduleRepository(ownerDb), new ListingOwnership(listings, new ProviderRepository(ownerDb), access), access, TimeProvider.System)
+            await new ScheduleService(new ScheduleRepository(ownerDb), listings, new ListingOwnership(listings, new ProviderRepository(ownerDb), access), access, TimeProvider.System)
                 .AddOverrideAsync(lot, new OverrideRequest(Start.AddHours(-1), End.AddHours(1), OverrideKind.Closed, null, "Maintenance"));
         }
         await using var db = database.CreateContext(new TestUser(null));

@@ -6,6 +6,8 @@ import { MapPage } from '@/features/discover/MapPage'
 import { NeighbourhoodPage } from '@/features/discover/NeighbourhoodPage'
 import { OwnersPage } from '@/features/discover/OwnersPage'
 import { ListingPage } from '@/features/listing/ListingPage'
+import { LotEditPage } from '@/features/listing/LotEditPage'
+import { MyLotsPage } from '@/features/listing/MyLotsPage'
 import { AppShell } from './layouts/AppShell'
 import { m2Routes, page } from './m2Routes'
 import { m3Routes } from './m3Routes'
@@ -21,6 +23,8 @@ export const router = createBrowserRouter([
       { path: '/neighbourhood/:name', element: <NeighbourhoodPage /> },
       { path: '/owners', element: <OwnersPage /> },
       { path: '/owner/listings/new', element: page(<ListingPage />) },
+      { path: '/owner/listings', element: page(<MyLotsPage />) },
+      { path: '/owner/listings/:locationId', element: page(<LotEditPage />) },
       ...m2Routes,
       ...m3Routes,
     ],

@@ -69,6 +69,7 @@ export function AppShell() {
       items: [
         { to: '/owners', label: t('nav.forOwners') },
         { to: '/owner', label: t('nav.owner'), end: true },
+        { to: '/owner/listings', label: t('listings:nav.myLots') },
         { to: '/owner/arrivals', label: t('bookings:nav.arrivals') },
         { to: '/owner/reviews', label: t('bookings:nav.ownerReviews') },
       ],

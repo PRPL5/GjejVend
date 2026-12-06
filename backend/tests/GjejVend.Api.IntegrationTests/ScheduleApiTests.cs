@@ -67,6 +67,23 @@ public sealed class ScheduleApiTests(ApiFactory factory) : IClassFixture<ApiFact
     }
 
     [Fact]
+    public async Task Anyone_reads_the_hours_of_a_published_lot_but_not_of_a_draft()
+    {
+        var (owner, lot) = await OwnerWithLotAsync();
+        using var _ = owner;
+        (await owner.PutAsJsonAsync($"/api/listings/{lot}/hours", MondayToSaturday)).Dispose();
+        using var anonymous = factory.CreateClient();
+
+        using var whileDraft = await anonymous.GetAsync($"/api/listings/{lot}/hours");
+        factory.Store.Publish(lot);
+        var hours = await anonymous.GetFromJsonAsync<List<DayHoursDto>>($"/api/listings/{lot}/hours", Json);
+
+        Assert.Equal(HttpStatusCode.Forbidden, whileDraft.StatusCode);
+        Assert.NotNull(hours);
+        Assert.Equal(6, hours.Count);
+    }
+
+    [Fact]
     public async Task Changing_the_week_replaces_the_old_days()
     {
         var (owner, lot) = await OwnerWithLotAsync();

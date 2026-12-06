@@ -1,0 +1,126 @@
+{
+  "nav": { "myLots": "My car parks" },
+  "status": {
+    "Draft": "Draft",
+    "PendingReview": "Pending review",
+    "Published": "Published",
+    "Suspended": "Suspended"
+  },
+  "mine": {
+    "title": "My car parks",
+    "sub": "Change the details, price, hours and photos of your car parks.",
+    "add": "Add a car park",
+    "empty": "You have no car parks yet. Add your first one; it shows on the map once we verify it.",
+    "spots": "{{count}} spots",
+    "edit": "Edit"
+  },
+  "edit": {
+    "back": "My car parks",
+    "view": "View public page",
+    "saved": "Saved.",
+    "save": "Save",
+    "saving": "Saving…",
+    "suspended": "Our team suspended this car park, so it is hidden from the map. Contact us to restore it.",
+    "pending": "This car park is pending review. You can keep editing it.",
+    "draft": "This car park is not published yet. Drivers cannot see it until our team verifies it.",
+    "rejected": "Our team asked for changes: {{notes}}",
+    "notFound": "This car park was not found or is not yours.",
+    "sections": {
+      "details": "Details",
+      "price": "Price",
+      "hours": "Weekly hours",
+      "overrides": "Exceptions",
+      "spaces": "Spots",
+      "features": "Amenities and vehicles",
+      "photos": "Photos"
+    }
+  },
+  "details": {
+    "name": "Car park name",
+    "address": "Address",
+    "neighbourhood": "Neighbourhood",
+    "capacity": "Total spots",
+    "phone": "Contact phone",
+    "description": "Description (optional)",
+    "arrival": "How do drivers get here? (shown on the parking page)",
+    "access": "Access instructions (shown only on the ticket)"
+  },
+  "price": {
+    "current": "Now: {{hourly}} per hour",
+    "currentDaily": "Daily maximum: {{daily}}",
+    "none": "No price yet.",
+    "hourly": "New hourly price (€)",
+    "daily": "Daily maximum (€, optional)",
+    "hint": "The new price applies to new bookings straight away. Existing bookings keep their price.",
+    "save": "Set price"
+  },
+  "hours": {
+    "closed": "Closed",
+    "open": "Open",
+    "opens": "Opens",
+    "closes": "Closes",
+    "allDay": "For 24 hours use 00:00 to 00:00. Closing before opening means past midnight.",
+    "days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+  },
+  "overrides": {
+    "empty": "No upcoming exceptions.",
+    "add": "Add exception",
+    "kind": "Type",
+    "kinds": {
+      "Closed": "Closed",
+      "ReducedCapacity": "Fewer spots",
+      "ExtraHours": "Extra hours"
+    },
+    "starts": "From",
+    "ends": "Until",
+    "capacity": "Spots available",
+    "reason": "Reason (optional)",
+    "delete": "Delete",
+    "spots": "{{count}} spots"
+  },
+  "spaces": {
+    "onlyCapacity": "This car park counts free spots only, without named spots.",
+    "empty": "No spots yet.",
+    "label": "Spot name (e.g. A1)",
+    "vehicle": "Vehicle",
+    "covered": "Covered",
+    "accessible": "Accessible",
+    "ev": "EV charger",
+    "add": "Add spot",
+    "outOfService": "Out of service",
+    "active": "Active",
+    "toggle": "Change status",
+    "delete": "Delete"
+  },
+  "features": {
+    "amenities": "Amenities",
+    "vehicles": "Vehicles you accept",
+    "vehiclesHint": "If you pick none, all are accepted.",
+    "vehicleTypes": {
+      "Car": "Car",
+      "Motorcycle": "Motorcycle",
+      "Van": "Van",
+      "Suv": "SUV"
+    }
+  },
+  "photos": {
+    "empty": "No photos yet. The first photo becomes the cover.",
+    "upload": "Upload photo",
+    "uploading": "Uploading…",
+    "hint": "JPG, PNG or WebP, up to 5 MB. Up to 10 photos.",
+    "primary": "Cover",
+    "makePrimary": "Make cover",
+    "delete": "Delete",
+    "alt": "Photo {{n}}",
+    "errors": {
+      "photo_type": "This file type is not accepted. Choose JPG, PNG or WebP.",
+      "photo_size": "The photo is larger than 5 MB.",
+      "photo_upload": "The photo upload failed. Try again."
+    }
+  },
+  "public": {
+    "hours": "Opening hours",
+    "closed": "Closed",
+    "allDay": "24 hours"
+  }
+}

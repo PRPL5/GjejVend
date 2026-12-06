@@ -38,7 +38,7 @@ public sealed class ReviewFlowTests(DatabaseFixture database)
         var lot = await new ListingService(listings, ownership, new ParkingLocationFactory(listings), TimeProvider.System)
             .CreateAsync(new ListingRequest($"Lot {Guid.NewGuid():N}", null, "Street 1", null, null, null, latitude, 21.1655m,
                 ParkingType.OutdoorLot, InventoryMode.Capacity, 5, null, null, null));
-        await new ScheduleService(new ScheduleRepository(db), ownership, access, TimeProvider.System)
+        await new ScheduleService(new ScheduleRepository(db), listings, ownership, access, TimeProvider.System)
             .SetHoursAsync(lot.Id, Enumerable.Range(1, 7).Select(d => new DayHoursDto(d, new TimeOnly(0, 0), new TimeOnly(0, 0))).ToList());
         await new RateService(new RateRepository(db), ownership, TimeProvider.System)
             .SetAsync(lot.Id, new RateRequest(1.50m, null, null, null, null));

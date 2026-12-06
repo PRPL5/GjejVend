@@ -5,6 +5,7 @@ import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { EmptyState, ErrorMessage } from '@/components/Feedback'
 import { buttonClass, Loading } from '@/components/ui'
 import { useFormat } from '@/features/booking/format'
+import { OpeningHours } from '@/features/listing/OpeningHours'
 import { photoUrl, useCitySearch, usePhotos, type SearchHit } from '@/features/search/api'
 import { useLotLabels } from '@/features/search/labels'
 import { LotMap } from '@/features/search/LotMap'
@@ -103,6 +104,7 @@ function LotDetail({ hit }: { hit: SearchHit }) {
               </span>
             </span>
           </div>
+          <OpeningHours locationId={hit.locationId} />
           <LotMap
             hits={hits}
             selectedId={hit.locationId}

@@ -9,7 +9,8 @@ namespace GjejVend.Api.Controllers.Listings;
 [Route("api/listings/{locationId:guid}")]
 public sealed class ScheduleController(IScheduleService schedule) : ControllerBase
 {
-    /// <summary>The weekly opening hours of one of your lots. Missing weekdays are closed.</summary>
+    /// <summary>The weekly opening hours. Public for published lots, otherwise only for the owner. Missing weekdays are closed.</summary>
+    [AllowAnonymous]
     [HttpGet("hours")]
     public async Task<ActionResult<IReadOnlyList<DayHoursDto>>> GetHours(Guid locationId, CancellationToken ct) =>
         Ok(await schedule.GetHoursAsync(locationId, ct));

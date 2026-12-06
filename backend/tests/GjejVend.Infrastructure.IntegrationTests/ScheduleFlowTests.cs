@@ -27,7 +27,7 @@ public sealed class ScheduleFlowTests(DatabaseFixture database)
     {
         var access = new AccessGuard(new TestUser(user), db);
         var ownership = new ListingOwnership(new ListingRepository(db), new ProviderRepository(db), access);
-        return new ScheduleService(new ScheduleRepository(db), ownership, access, TimeProvider.System);
+        return new ScheduleService(new ScheduleRepository(db), new ListingRepository(db), ownership, access, TimeProvider.System);
     }
 
     /// <summary>An owner with one published lot (published so create_booking accepts it) and a rate of 1.50 per hour.</summary>

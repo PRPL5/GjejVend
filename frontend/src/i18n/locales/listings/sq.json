@@ -1,0 +1,126 @@
+{
+  "nav": { "myLots": "Parkingjet e mia" },
+  "status": {
+    "Draft": "Draft",
+    "PendingReview": "Në shqyrtim",
+    "Published": "I publikuar",
+    "Suspended": "I pezulluar"
+  },
+  "mine": {
+    "title": "Parkingjet e mia",
+    "sub": "Ndrysho të dhënat, çmimin, orarin dhe fotot e parkingjeve të tua.",
+    "add": "Shto parking",
+    "empty": "Ende nuk ke asnjë parking. Shto të parin dhe shfaqet në hartë pasi ta verifikojmë.",
+    "spots": "{{count}} vende",
+    "edit": "Ndrysho"
+  },
+  "edit": {
+    "back": "Parkingjet e mia",
+    "view": "Shiko faqen publike",
+    "saved": "U ruajt.",
+    "save": "Ruaj",
+    "saving": "Duke ruajtur…",
+    "suspended": "Ky parking është pezulluar nga ekipi ynë dhe nuk shfaqet në hartë. Na kontakto për ta rikthyer.",
+    "pending": "Parkingu është në shqyrtim. Mund të vazhdosh t’i ndryshosh të dhënat.",
+    "draft": "Parkingu nuk është publikuar ende. Shoferët nuk e shohin derisa ekipi ynë ta verifikojë.",
+    "rejected": "Ekipi ynë kërkoi ndryshime: {{notes}}",
+    "notFound": "Ky parking nuk u gjet ose nuk është yti.",
+    "sections": {
+      "details": "Të dhënat",
+      "price": "Çmimi",
+      "hours": "Orari javor",
+      "overrides": "Përjashtimet",
+      "spaces": "Vendet",
+      "features": "Pajisjet dhe automjetet",
+      "photos": "Fotot"
+    }
+  },
+  "details": {
+    "name": "Emri i parkingut",
+    "address": "Adresa",
+    "neighbourhood": "Lagjja",
+    "capacity": "Vende gjithsej",
+    "phone": "Telefoni për kontakt",
+    "description": "Përshkrimi (opsional)",
+    "arrival": "Si të vijë shoferi? (shihet në faqen e parkingut)",
+    "access": "Udhëzimet e hyrjes (shihen vetëm në biletë)"
+  },
+  "price": {
+    "current": "Tani: {{hourly}} në orë",
+    "currentDaily": "Maksimumi në ditë: {{daily}}",
+    "none": "Nuk ka ende çmim.",
+    "hourly": "Çmimi i ri për orë (€)",
+    "daily": "Maksimumi për ditë (€, opsional)",
+    "hint": "Çmimi i ri vlen menjëherë për rezervimet e reja. Rezervimet ekzistuese mbajnë çmimin e vjetër.",
+    "save": "Vendos çmimin"
+  },
+  "hours": {
+    "closed": "Mbyllur",
+    "open": "Hapur",
+    "opens": "Hapet",
+    "closes": "Mbyllet",
+    "allDay": "Për 24 orë vendos 00:00 deri 00:00. Mbyllja para hapjes do të thotë që kalon mesnatën.",
+    "days": ["E hënë", "E martë", "E mërkurë", "E enjte", "E premte", "E shtunë", "E diel"]
+  },
+  "overrides": {
+    "empty": "Nuk ka përjashtime të ardhshme.",
+    "add": "Shto përjashtim",
+    "kind": "Lloji",
+    "kinds": {
+      "Closed": "Mbyllur",
+      "ReducedCapacity": "Më pak vende",
+      "ExtraHours": "Orë shtesë"
+    },
+    "starts": "Nga",
+    "ends": "Deri",
+    "capacity": "Vende në dispozicion",
+    "reason": "Arsyeja (opsionale)",
+    "delete": "Fshi",
+    "spots": "{{count}} vende"
+  },
+  "spaces": {
+    "onlyCapacity": "Ky parking numëron vetëm vende të lira, pa vende me emër.",
+    "empty": "Ende nuk ka vende.",
+    "label": "Emri i vendit (p.sh. A1)",
+    "vehicle": "Automjeti",
+    "covered": "I mbuluar",
+    "accessible": "Për persona me aftësi të kufizuara",
+    "ev": "Karikues elektrik",
+    "add": "Shto vend",
+    "outOfService": "Jashtë funksionit",
+    "active": "Aktiv",
+    "toggle": "Ndrysho statusin",
+    "delete": "Fshi"
+  },
+  "features": {
+    "amenities": "Pajisjet",
+    "vehicles": "Automjetet që pranon",
+    "vehiclesHint": "Nëse nuk zgjedh asnjë, pranohen të gjitha.",
+    "vehicleTypes": {
+      "Car": "Veturë",
+      "Motorcycle": "Motoçikletë",
+      "Van": "Furgon",
+      "Suv": "SUV"
+    }
+  },
+  "photos": {
+    "empty": "Ende nuk ka foto. Fotoja e parë bëhet kopertinë.",
+    "upload": "Ngarko foto",
+    "uploading": "Duke ngarkuar…",
+    "hint": "JPG, PNG ose WebP, deri në 5 MB. Deri në 10 foto.",
+    "primary": "Kopertina",
+    "makePrimary": "Bëje kopertinë",
+    "delete": "Fshi",
+    "alt": "Foto {{n}}",
+    "errors": {
+      "photo_type": "Lloji i skedarit nuk pranohet. Zgjidh JPG, PNG ose WebP.",
+      "photo_size": "Fotoja është më e madhe se 5 MB.",
+      "photo_upload": "Ngarkimi i fotos dështoi. Provo përsëri."
+    }
+  },
+  "public": {
+    "hours": "Orari",
+    "closed": "Mbyllur",
+    "allDay": "24 orë"
+  }
+}
