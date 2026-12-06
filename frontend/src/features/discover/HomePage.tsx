@@ -1,4 +1,12 @@
-import { ArrowRight, Check, ChevronDown, Clock3, ReceiptText, ShieldCheck } from 'lucide-react'
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  Clock3,
+  CreditCard,
+  ReceiptText,
+  ShieldCheck,
+} from 'lucide-react'
 import { useLayoutEffect, useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
@@ -233,17 +241,19 @@ export function HomePage() {
             <FindForm hoods={hoods.map((hood) => hood.name)} />
           </div>
           <ul className="flex flex-wrap justify-center gap-x-6 gap-y-2">
-            {[t('discover.proof.held'), t('discover.proof.card'), t('discover.proof.invoice')].map(
-              (item) => (
-                <li
-                  key={item}
-                  className="inline-flex items-center gap-2 text-sm font-semibold text-ink-2"
-                >
-                  <Check aria-hidden className="size-4" />
-                  {item}
-                </li>
-              ),
-            )}
+            {[
+              { Icon: ShieldCheck, text: t('discover.proof.held') },
+              { Icon: CreditCard, text: t('discover.proof.card') },
+              { Icon: ReceiptText, text: t('discover.proof.invoice') },
+            ].map(({ Icon, text }) => (
+              <li
+                key={text}
+                className="inline-flex items-center gap-2 text-sm font-semibold text-ink-2"
+              >
+                <Icon aria-hidden className="size-4" />
+                {text}
+              </li>
+            ))}
           </ul>
         </div>
         {nearest ? (
