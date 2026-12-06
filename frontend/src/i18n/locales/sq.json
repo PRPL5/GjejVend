@@ -258,7 +258,39 @@
     },
     "perHourShort": "/orë",
     "km": "{{km}} km",
-    "mapLabel": "Harta e parkingjeve"
+    "mapLabel": "Harta e parkingjeve",
+    "proof": {
+      "held": "Vendi të mbahet",
+      "card": "Pagesë me kartë",
+      "invoice": "Faturë për çdo rezervim"
+    },
+    "promise": {
+      "title": "Çmimi që sheh është çmimi që paguan.",
+      "text": "Shuma e plotë shfaqet para se të paguash. Te hyrja nuk paguan asgjë.",
+      "held": "Vendi të mbahet",
+      "heldText": "Vendi është yti për gjithë kohën e rezervimit.",
+      "extend": "Zgjate nga bileta",
+      "extendText": "Je vonë? Shto kohë nga bileta pa ardhur te hyrja.",
+      "invoice": "Faturë për çdo rezervim",
+      "invoiceText": "Gjithë faturat të presin te llogaria, gati për shpenzimet e kompanisë."
+    },
+    "faq": {
+      "title": "Pyetje",
+      "q1": "Çka ndodh nëse vonohem?",
+      "a1": "Vendi të mbahet deri në fund të rezervimit. Nëse të duhet më shumë kohë, zgjate rezervimin nga bileta.",
+      "q2": "Si paguaj?",
+      "a2": "Me kartë, në faqen e sigurt të pagesës, para se të arrish. Te hyrja nuk paguan asgjë.",
+      "q3": "Sa të sakta janë vendet e lira?",
+      "a3": "Pronarët i përditësojnë nga telefoni dhe çdo rezervim i ul vetë.",
+      "q4": "Si funksionon anulimi?",
+      "a4": "Anuloje nga bileta. Para se ta konfirmosh, sheh sa para të kthehen."
+    },
+    "cols": {
+      "drivers": "Shoferët",
+      "owners": "Pronarët",
+      "dashboard": "Paneli"
+    },
+    "lang": "Gjuha"
   },
   "mapPage": {
     "count_one": "{{count}} parking",

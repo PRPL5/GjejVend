@@ -258,7 +258,39 @@
     },
     "perHourShort": "/h",
     "km": "{{km}} km",
-    "mapLabel": "Car park map"
+    "mapLabel": "Car park map",
+    "proof": {
+      "held": "Your spot is held",
+      "card": "Pay by card",
+      "invoice": "An invoice for every booking"
+    },
+    "promise": {
+      "title": "The price you see is the price you pay.",
+      "text": "The full amount shows before you pay. Nothing to pay at the gate.",
+      "held": "Your spot is held",
+      "heldText": "The spot is yours for the whole booking.",
+      "extend": "Extend from the ticket",
+      "extendText": "Running late? Add time from your ticket without going to the gate.",
+      "invoice": "An invoice for every booking",
+      "invoiceText": "All your invoices wait in your account, ready for company expenses."
+    },
+    "faq": {
+      "title": "Questions",
+      "q1": "What if I am late?",
+      "a1": "Your spot is held until the booking ends. If you need more time, extend the booking from your ticket.",
+      "q2": "How do I pay?",
+      "a2": "By card, on the secure payment page, before you arrive. Nothing to pay at the gate.",
+      "q3": "How accurate are the free spots?",
+      "a3": "Owners update them from their phone and every booking lowers them automatically.",
+      "q4": "How does cancelling work?",
+      "a4": "Cancel from your ticket. Before you confirm, you see how much you get back."
+    },
+    "cols": {
+      "drivers": "Drivers",
+      "owners": "Owners",
+      "dashboard": "Dashboard"
+    },
+    "lang": "Language"
   },
   "mapPage": {
     "count_one": "{{count}} car park",

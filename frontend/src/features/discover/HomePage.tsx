@@ -1,4 +1,4 @@
-import { ArrowRight, Check } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, Clock3, ReceiptText, ShieldCheck } from 'lucide-react'
 import { useLayoutEffect, useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
@@ -144,6 +144,30 @@ function LotTable({ hits }: { hits: SearchHit[] }) {
   )
 }
 
+function LanguageSwitch() {
+  const { t, i18n } = useTranslation()
+  return (
+    <div role="group" aria-label={t('discover.lang')} className="flex gap-1">
+      {['sq', 'en'].map((lng) => (
+        <button
+          key={lng}
+          type="button"
+          aria-pressed={i18n.language === lng}
+          onClick={() => {
+            document.documentElement.lang = lng
+            void i18n.changeLanguage(lng)
+          }}
+          className={`grid size-11 place-items-center rounded-full text-sm font-bold uppercase ${
+            i18n.language === lng ? 'bg-surface shadow-sh-1' : 'text-ink-3 hover:text-ink'
+          }`}
+        >
+          {lng}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export function HomePage() {
   const { t } = useTranslation()
   const search = useCitySearch()
@@ -152,11 +176,25 @@ export function HomePage() {
   const labels = useLotLabels()
   const navigate = useNavigate()
   const [measureContent, contentBottom] = useContentBottom()
+  const nearest = [...hits]
+    .filter((hit) => (hit.freeCapacity ?? 0) > 0)
+    .sort((a, b) => (a.distanceMeters ?? 0) - (b.distanceMeters ?? 0))[0]
   const free = hits.reduce((sum, hit) => sum + (hit.freeCapacity ?? 0), 0)
   const padding = useMemo(
-    () => ({ top: contentBottom + 32, bottom: 48, side: 48 }),
+    () => ({ top: contentBottom + 24, bottom: 24, side: 48 }),
     [contentBottom],
   )
+
+  const promises = [
+    { Icon: ShieldCheck, title: t('discover.promise.held'), text: t('discover.promise.heldText') },
+    { Icon: Clock3, title: t('discover.promise.extend'), text: t('discover.promise.extendText') },
+    {
+      Icon: ReceiptText,
+      title: t('discover.promise.invoice'),
+      text: t('discover.promise.invoiceText'),
+    },
+  ]
+  const faq = [1, 2, 3, 4].map((n) => ({ q: t(`discover.faq.q${n}`), a: t(`discover.faq.a${n}`) }))
 
   const steps = [
     { title: t('discover.steps.find'), text: t('discover.steps.findText') },
@@ -194,7 +232,40 @@ export function HomePage() {
           <div className="pointer-events-auto flex w-full justify-center">
             <FindForm hoods={hoods.map((hood) => hood.name)} />
           </div>
+          <ul className="flex flex-wrap justify-center gap-x-6 gap-y-2">
+            {[t('discover.proof.held'), t('discover.proof.card'), t('discover.proof.invoice')].map(
+              (item) => (
+                <li
+                  key={item}
+                  className="inline-flex items-center gap-2 text-sm font-semibold text-ink-2"
+                >
+                  <Check aria-hidden className="size-4" />
+                  {item}
+                </li>
+              ),
+            )}
+          </ul>
         </div>
+        {nearest ? (
+          <Link
+            to={lotPath(nearest)}
+            state={{ hit: nearest }}
+            className="absolute bottom-8 left-[max(1rem,calc(50vw-36rem))] hidden w-[min(21.25rem,calc(100%-3rem))] flex-col gap-1 rounded-card bg-surface p-4 text-ink no-underline shadow-sh-2 transition-transform hover:-translate-y-0.5 md:flex"
+          >
+            <span className="flex items-baseline justify-between gap-3">
+              <span className="truncate font-semibold">{nearest.name}</span>
+              <span className="tabular shrink-0 font-extrabold">
+                {labels.price(nearest)}
+                <span className="text-sm font-semibold text-ink-3">
+                  {t('discover.perHourShort')}
+                </span>
+              </span>
+            </span>
+            <span className="text-sm text-ink-3">
+              {labels.status(nearest)}, {t('lot.distance', { km: labels.km(nearest) })}
+            </span>
+          </Link>
+        ) : null}
       </section>
 
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-24 px-4 py-20 sm:px-6">
@@ -241,6 +312,33 @@ export function HomePage() {
               </li>
             ))}
           </ol>
+        </section>
+
+        <section className="grid gap-10 lg:grid-cols-[5fr_7fr]">
+          <div className="flex flex-col gap-4">
+            <h2 className="font-display text-4xl font-extrabold tracking-[-0.035em] text-balance sm:text-5xl">
+              {t('discover.promise.title')}
+            </h2>
+            <p className="max-w-[44ch] text-lg text-ink-3">{t('discover.promise.text')}</p>
+          </div>
+          <ul className="flex flex-col">
+            {promises.map(({ Icon, title, text }) => (
+              <li
+                key={title}
+                className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-4 border-b border-line py-6 first:pt-0 last:border-0"
+              >
+                <span className="grid size-11 place-items-center rounded-control bg-surface shadow-sh-1">
+                  <Icon aria-hidden className="size-5" />
+                </span>
+                <span className="flex flex-col gap-1">
+                  <span className="font-display text-xl font-extrabold tracking-[-0.02em]">
+                    {title}
+                  </span>
+                  <span className="text-ink-3">{text}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
         </section>
 
         {hoods.length > 0 ? (
@@ -300,20 +398,50 @@ export function HomePage() {
             ))}
           </ul>
         </section>
+
+        <section className="grid gap-10 lg:grid-cols-[5fr_7fr]">
+          <h2 className="font-display text-4xl font-extrabold tracking-[-0.035em] text-balance sm:text-5xl">
+            {t('discover.faq.title')}
+          </h2>
+          <div>
+            {faq.map((item) => (
+              <details key={item.q} className="group border-t border-line last:border-b">
+                <summary className="flex min-h-17 cursor-pointer list-none items-center justify-between gap-4 font-display text-lg font-bold tracking-[-0.015em] [&::-webkit-details-marker]:hidden">
+                  {item.q}
+                  <ChevronDown
+                    aria-hidden
+                    className="size-5 shrink-0 transition-transform group-open:rotate-180"
+                  />
+                </summary>
+                <p className="max-w-[60ch] pb-6 text-ink-3">{item.a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
       </main>
 
       <footer className="border-t border-line bg-paper-2">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-start justify-between gap-8 px-4 py-12 sm:px-6">
-          <div className="flex flex-col gap-3">
+        <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[2fr_1fr_1fr]">
+          <div className="flex flex-col items-start gap-3">
             <Logo />
             <p className="text-ink-3">{t('discover.footer')}</p>
             <HealthBadge />
           </div>
-          <nav aria-label={t('nav.menu')} className="flex flex-wrap gap-x-8 gap-y-3">
+          <nav aria-label={t('discover.cols.drivers')} className="flex flex-col gap-3">
+            <p className="font-semibold">{t('discover.cols.drivers')}</p>
             <Link to="/map">{t('nav.map')}</Link>
-            <Link to="/owners">{t('nav.forOwners')}</Link>
             <Link to="/bookings">{t('bookings:nav.bookings')}</Link>
           </nav>
+          <nav aria-label={t('discover.cols.owners')} className="flex flex-col gap-3">
+            <p className="font-semibold">{t('discover.cols.owners')}</p>
+            <Link to="/owners">{t('discover.owners.how')}</Link>
+            <Link to="/owner/listings/new">{t('discover.owners.list')}</Link>
+            <Link to="/owner">{t('discover.cols.dashboard')}</Link>
+          </nav>
+        </div>
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 border-t border-line px-4 py-6 sm:px-6">
+          <p className="text-sm text-ink-3">© {new Date().getFullYear()} GjejVend, Prishtinë</p>
+          <LanguageSwitch />
         </div>
       </footer>
     </>
