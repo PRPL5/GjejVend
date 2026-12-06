@@ -3,9 +3,12 @@ import { divIcon, latLngBounds, type PointExpression } from 'leaflet'
 import { useEffect, useMemo } from 'react'
 import { MapContainer, Marker, TileLayer, useMap } from 'react-leaflet'
 import { useFormat } from '@/features/booking/format'
+import { ARCGIS_API_KEY } from '@/lib/env'
 import { CITY_CENTER, pinStatus, type SearchHit } from './api'
 
 const TILES = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas'
+const LABELLED_TILES =
+  'https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/arcgis/light-gray/static/tile/{z}/{y}/{x}'
 type Props = {
   hits: SearchHit[]
   selectedId?: string
@@ -17,11 +20,22 @@ type Props = {
 }
 
 export function MapTiles() {
+  if (!ARCGIS_API_KEY) {
+    return (
+      <TileLayer
+        url={`${TILES}/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`}
+        attribution="© Esri, OpenStreetMap"
+        maxZoom={16}
+      />
+    )
+  }
   return (
     <TileLayer
-      url={`${TILES}/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`}
-      attribution="© Esri, OpenStreetMap"
-      maxZoom={16}
+      url={`${LABELLED_TILES}?language=en&token=${ARCGIS_API_KEY}`}
+      attribution="Powered by Esri | Esri, TomTom, Garmin, FAO, NOAA, USGS, © OpenStreetMap contributors, and the GIS User Community"
+      tileSize={512}
+      zoomOffset={-1}
+      maxZoom={19}
     />
   )
 }
