@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
-import { Button, Notice, PageShell } from '@/components/ui'
+import { ErrorBox } from '@/components/Feedback'
+import { TextField } from '@/components/Field'
+import { Logo } from '@/components/Logo'
+import { Button, Notice, PageHeader } from '@/components/ui'
 import { isSignInConfigured, signIn } from './session'
 
 /** Temporary email and password sign-in against Supabase Auth. The shared auth work replaces it. */
@@ -28,43 +31,52 @@ export function SignInPage() {
   }
 
   return (
-    <PageShell title={t('auth.title')}>
-      {isSignInConfigured() ? (
-        <form onSubmit={submit} className="flex max-w-sm flex-col gap-3">
-          <label className="flex flex-col gap-1 text-sm font-semibold">
-            {t('auth.email')}
-            <input
-              type="email"
-              autoComplete="username"
-              required
-              className="min-h-11 rounded-lg border border-slate-300 px-3 font-normal"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm font-semibold">
-            {t('auth.password')}
-            <input
-              type="password"
-              autoComplete="current-password"
-              required
-              className="min-h-11 rounded-lg border border-slate-300 px-3 font-normal"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-          </label>
-          {failed ? (
-            <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
-              {failed === 'invalid' ? t('auth.invalid') : t('common.errors.generic')}
-            </p>
-          ) : null}
-          <Button type="submit" disabled={busy}>
-            {busy ? t('auth.signingIn') : t('auth.submit')}
-          </Button>
-        </form>
-      ) : (
-        <Notice tone="warning">{t('auth.notConfigured')}</Notice>
-      )}
-    </PageShell>
+    <div className="grid min-h-dvh lg:grid-cols-2">
+      <main className="flex min-h-dvh flex-col gap-10 px-4 pt-3 pb-10 sm:px-8">
+        <Logo />
+        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-8">
+          <PageHeader title={t('auth.title')} />
+          {isSignInConfigured() ? (
+            <form onSubmit={submit} className="flex flex-col gap-4">
+              <TextField
+                label={t('auth.email')}
+                type="email"
+                autoComplete="username"
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+              <TextField
+                label={t('auth.password')}
+                type="password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+              {failed ? (
+                <ErrorBox>
+                  {failed === 'invalid' ? t('auth.invalid') : t('common.errors.generic')}
+                </ErrorBox>
+              ) : null}
+              <Button type="submit" loading={busy} className="mt-2">
+                {busy ? t('auth.signingIn') : t('auth.submit')}
+              </Button>
+            </form>
+          ) : (
+            <Notice tone="warning">{t('auth.notConfigured')}</Notice>
+          )}
+        </div>
+      </main>
+      <aside className="sticky top-4 m-4 hidden h-[calc(100dvh-2rem)] flex-col justify-between rounded-card bg-ink p-12 lg:flex">
+        <Logo inverted />
+        <p className="max-w-[12ch] font-display text-7xl leading-[0.98] font-extrabold tracking-[-0.045em] text-balance text-surface">
+          {t('auth.sideLine')}{' '}
+          <span className="box-decoration-clone rounded-[0.18em] bg-lime px-[0.12em] text-lime-ink">
+            {t('auth.sideMark')}
+          </span>
+        </p>
+      </aside>
+    </div>
   )
 }
