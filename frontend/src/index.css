@@ -1,22 +1,175 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-paper: #f7f4ee;
-  --color-paper-2: #efebe2;
-  --color-paper-3: #e3ded2;
-  --color-ink: #16150f;
-  --color-ink-2: #4f4b40;
-  --color-ink-3: #8a8577;
-  --color-lime: #c6f04a;
-  --color-lime-ink: #16150f;
+  --color-paper: oklch(98.6% 0.004 125);
+  --color-paper-2: oklch(96.2% 0.008 125);
+  --color-paper-3: oklch(92.5% 0.012 125);
+  --color-surface: oklch(100% 0 0);
+  --color-line: oklch(90.5% 0.01 125);
+  --color-line-strong: oklch(80% 0.014 140);
+  --color-field-edge: oklch(60% 0.02 150);
+  --color-ink: oklch(21% 0.025 160);
+  --color-ink-2: oklch(30% 0.025 160);
+  --color-ink-3: oklch(45% 0.022 160);
+  --color-ink-muted: oklch(82% 0.02 150);
+  --color-lime: oklch(89% 0.19 125);
+  --color-lime-hover: oklch(85% 0.19 125);
+  --color-lime-ink: oklch(21% 0.025 160);
+  --color-lime-tint: oklch(96% 0.07 125);
   --color-available: #1f6b2e;
   --color-success-tint: #e3f3df;
   --color-warning: #8a5a00;
   --color-warning-tint: #fbefd5;
   --color-danger: #b3261e;
+  --color-danger-hover: #93201a;
   --color-danger-tint: #fbe3e1;
-  --font-display: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'Geist Mono', ui-monospace, monospace;
-  --shadow-sh-1: 0 1px 2px rgb(22 21 15 / 0.08), 0 2px 6px rgb(22 21 15 / 0.06);
-  --shadow-sh-2: 0 8px 24px rgb(22 21 15 / 0.14), 0 2px 6px rgb(22 21 15 / 0.08);
+  --font-sans: 'Figtree', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Figtree', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --radius-card: 1.5rem;
+  --radius-control: 0.875rem;
+  --shadow-sh-1: 0 1px 2px oklch(21% 0.025 160 / 0.06), 0 6px 16px -8px oklch(21% 0.025 160 / 0.18);
+  --shadow-sh-2:
+    0 1px 2px oklch(21% 0.025 160 / 0.06), 0 14px 36px -14px oklch(21% 0.025 160 / 0.22);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-exit: 150ms;
+  --duration-enter: 250ms;
+  --animate-skeleton: skeleton 1.6s ease-in-out infinite;
+
+  @keyframes skeleton {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.55;
+    }
+  }
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    color-scheme: light;
+    -webkit-font-smoothing: antialiased;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.55;
+    position: relative;
+  }
+
+  ::selection {
+    background: var(--color-lime);
+    color: var(--color-lime-ink);
+  }
+
+  input,
+  textarea {
+    caret-color: var(--color-ink);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  a {
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--color-ink-3);
+    transition: text-decoration-color var(--duration-exit) var(--ease-out);
+  }
+
+  a:hover {
+    text-decoration-color: currentColor;
+  }
+
+  button:not(:disabled),
+  [role='button']:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after,
+    ::backdrop {
+      transition-duration: 0ms !important;
+      animation-duration: 0ms !important;
+      animation-iteration-count: 1 !important;
+    }
+  }
+}
+
+@layer components {
+  .sheet {
+    opacity: 0;
+    transform: translateY(100%);
+    transition:
+      opacity var(--duration-exit) var(--ease-out),
+      transform var(--duration-exit) var(--ease-out),
+      overlay var(--duration-exit) allow-discrete,
+      display var(--duration-exit) allow-discrete;
+  }
+
+  .sheet[open] {
+    opacity: 1;
+    transform: none;
+    transition-duration: var(--duration-enter);
+  }
+
+  @starting-style {
+    .sheet[open] {
+      opacity: 0;
+      transform: translateY(100%);
+    }
+  }
+
+  .sheet::backdrop {
+    background: oklch(21% 0.025 160 / 0);
+    transition:
+      background var(--duration-exit) var(--ease-out),
+      overlay var(--duration-exit) allow-discrete,
+      display var(--duration-exit) allow-discrete;
+  }
+
+  .sheet[open]::backdrop {
+    background: oklch(21% 0.025 160 / 0.45);
+    transition-duration: var(--duration-enter);
+  }
+
+  @starting-style {
+    .sheet[open]::backdrop {
+      background: oklch(21% 0.025 160 / 0);
+    }
+  }
+
+  @media (min-width: 40rem) {
+    .sheet {
+      transform: scale(0.96);
+    }
+
+    @starting-style {
+      .sheet[open] {
+        transform: scale(0.96);
+      }
+    }
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
 }
