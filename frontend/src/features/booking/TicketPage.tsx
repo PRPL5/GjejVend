@@ -1,8 +1,9 @@
+import { Navigation } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
-import { Button, Loading } from '@/components/ui'
+import { Button, buttonClass, Loading, Notice } from '@/components/ui'
 import { ErrorMessage, StatusDot } from '@/components/Feedback'
 import { TextAreaField, TextField } from '@/components/Field'
 import { Sheet } from '@/components/Sheet'
@@ -59,18 +60,21 @@ export function TicketPage() {
 
   return (
     <article className="flex flex-col gap-6">
-      {ticket.isError && (
-        <p role="status" className="rounded-2xl bg-warning-tint p-4 text-warning">
-          {t('ticket.offline')}
-        </p>
-      )}
+      {ticket.isError && <Notice tone="warning">{t('ticket.offline')}</Notice>}
 
-      <header className="flex flex-col gap-2">
+      <header className="flex flex-col gap-3">
         <StatusDot tone={statusTones[data.status]}>{t(`status.${data.status}`)}</StatusDot>
-        <h1 className="font-display text-3xl font-bold">{data.locationName}</h1>
-        <p className="text-ink-2">{data.addressLine}</p>
+        <div className="flex flex-col gap-1">
+          <h1 className="font-display text-4xl font-extrabold tracking-[-0.035em] sm:text-5xl">
+            {data.locationName}
+          </h1>
+          <p className="text-ink-2">{data.addressLine}</p>
+        </div>
         {timer && (
-          <p className="font-display text-2xl font-bold" aria-live="polite">
+          <p
+            className="tabular self-start rounded-2xl bg-ink px-5 py-3 font-display text-3xl font-extrabold tracking-[-0.03em] text-surface"
+            aria-live="polite"
+          >
             {t(timer.key, { time: formatDuration(timer.target - now) })}
           </p>
         )}
@@ -87,36 +91,54 @@ export function TicketPage() {
       </header>
 
       {data.ticketToken && (
-        <section className="flex flex-col items-start gap-2">
-          <div className="rounded-2xl bg-white p-4">
-            <QRCodeSVG value={data.ticketToken} size={208} title={t('ticket.qrHint')} />
+        <section className="flex flex-col items-start gap-4 rounded-card bg-ink p-5 sm:flex-row sm:items-center sm:gap-6 sm:p-6">
+          <div className="rounded-2xl bg-surface p-4">
+            <QRCodeSVG
+              value={data.ticketToken}
+              size={208}
+              fgColor="#10201a"
+              title={t('ticket.qrHint')}
+            />
           </div>
-          <p className="text-ink-2">{t('ticket.qrHint')}</p>
+          <p className="max-w-[32ch] text-ink-muted">{t('ticket.qrHint')}</p>
         </section>
       )}
 
-      <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
-        <dt className="text-ink-2">{t('ticket.reference')}</dt>
-        <dd className="font-mono">{data.reference}</dd>
-        <dt className="text-ink-2">{t('ticket.period')}</dt>
-        <dd>
-          {format.dateTime(data.startsAt)} – {format.time(data.endsAt)}
-        </dd>
-        <dt className="text-ink-2">{t('ticket.plate')}</dt>
-        <dd className="font-mono">{data.vehiclePlate}</dd>
-        <dt className="text-ink-2">{t('ticket.total')}</dt>
-        <dd className="font-semibold">{format.money(data.totalAmount, data.currency)}</dd>
+      <dl className="grid grid-cols-[auto_1fr] border-t border-line">
+        {[
+          [t('ticket.reference'), <span className="tabular font-semibold">{data.reference}</span>],
+          [t('ticket.period'), `${format.dateTime(data.startsAt)} – ${format.time(data.endsAt)}`],
+          [t('ticket.plate'), <span className="tabular font-semibold">{data.vehiclePlate}</span>],
+          [
+            t('ticket.total'),
+            <span className="tabular font-semibold">
+              {format.money(data.totalAmount, data.currency)}
+            </span>,
+          ],
+        ].map(([label, value]) => (
+          <div
+            key={String(label)}
+            className="col-span-2 grid grid-cols-subgrid gap-x-6 border-b border-line py-3"
+          >
+            <dt className="text-ink-2">{label}</dt>
+            <dd className="text-right sm:text-left">{value}</dd>
+          </div>
+        ))}
       </dl>
 
       {data.arrivalInstructions && (
         <section className="flex flex-col gap-1">
-          <h2 className="font-display text-xl font-bold">{t('ticket.arrivalInstructions')}</h2>
+          <h2 className="font-display text-xl font-extrabold tracking-[-0.02em]">
+            {t('ticket.arrivalInstructions')}
+          </h2>
           <p className="whitespace-pre-line">{data.arrivalInstructions}</p>
         </section>
       )}
       {data.accessInstructions && (
         <section className="flex flex-col gap-1">
-          <h2 className="font-display text-xl font-bold">{t('ticket.accessInstructions')}</h2>
+          <h2 className="font-display text-xl font-extrabold tracking-[-0.02em]">
+            {t('ticket.accessInstructions')}
+          </h2>
           <p className="whitespace-pre-line">{data.accessInstructions}</p>
         </section>
       )}
@@ -131,8 +153,9 @@ export function TicketPage() {
           href={mapsLink(data.latitude, data.longitude)}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex min-h-11 items-center rounded-xl bg-lime px-4 font-semibold text-lime-ink no-underline"
+          className={buttonClass('primary')}
         >
+          <Navigation aria-hidden className="size-4" />
           {t('ticket.navigate')}
         </a>
         {canExtend && (

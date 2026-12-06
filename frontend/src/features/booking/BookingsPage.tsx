@@ -1,6 +1,7 @@
+import { ChevronRight, Ticket } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { Loading } from '@/components/ui'
+import { Loading, PageHeader } from '@/components/ui'
 import { EmptyState, ErrorMessage, StatusDot } from '@/components/Feedback'
 import { useMyBookings, type BookingSummary } from '@/features/booking/bookingsApi'
 import { openStatuses, statusTones, useFormat } from '@/features/booking/format'
@@ -11,20 +12,26 @@ function BookingRow({ booking }: { booking: Summary }) {
   const { t } = useTranslation('bookings')
   const format = useFormat()
   return (
-    <li className="border-b border-paper-3 last:border-0">
+    <li>
       <Link
         to={`/bookings/${booking.id}`}
-        className="flex min-h-11 flex-col gap-1 py-4 no-underline"
+        className="group flex min-h-11 flex-col gap-1 rounded-card bg-surface px-5 py-4 no-underline shadow-sh-1 transition-shadow duration-150 hover:shadow-sh-2 sm:px-6"
       >
         <span className="flex items-center justify-between gap-4">
           <span className="font-semibold">{booking.locationName}</span>
-          <span className="text-right font-semibold">
-            {format.money(booking.totalAmount, booking.currency)}
+          <span className="flex items-center gap-2">
+            <span className="tabular text-right font-semibold">
+              {format.money(booking.totalAmount, booking.currency)}
+            </span>
+            <ChevronRight
+              aria-hidden
+              className="size-4 text-ink-3 transition-transform duration-150 ease-(--ease-out) group-hover:translate-x-0.5 group-hover:text-ink"
+            />
           </span>
         </span>
         <span className="text-ink-2">
           {format.dateTime(booking.startsAt)} – {format.time(booking.endsAt)} ·{' '}
-          <span className="font-mono">{booking.vehiclePlate}</span>
+          <span className="tabular font-semibold">{booking.vehiclePlate}</span>
         </span>
         <StatusDot tone={statusTones[booking.status]}>{t(`status.${booking.status}`)}</StatusDot>
       </Link>
@@ -45,29 +52,33 @@ export function BookingsPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <h1 className="font-display text-3xl font-bold">{t('list.title')}</h1>
+      <PageHeader title={t('list.title')} />
       {bookings.data.length === 0 ? (
-        <EmptyState>{t('list.empty')}</EmptyState>
+        <EmptyState icon={Ticket}>{t('list.empty')}</EmptyState>
       ) : (
         <>
-          <section className="flex flex-col gap-2">
-            <h2 className="font-display text-xl font-bold">{t('list.upcoming')}</h2>
+          <section className="flex flex-col gap-3">
+            <h2 className="font-display text-xl font-extrabold tracking-[-0.02em]">
+              {t('list.upcoming')}
+            </h2>
             {upcoming.length === 0 ? (
               <EmptyState>{t('list.empty')}</EmptyState>
             ) : (
-              <ul>
+              <ul className="flex flex-col gap-3">
                 {upcoming.map((b) => (
                   <BookingRow key={b.id} booking={b} />
                 ))}
               </ul>
             )}
           </section>
-          <section className="flex flex-col gap-2">
-            <h2 className="font-display text-xl font-bold">{t('list.past')}</h2>
+          <section className="flex flex-col gap-3">
+            <h2 className="font-display text-xl font-extrabold tracking-[-0.02em]">
+              {t('list.past')}
+            </h2>
             {past.length === 0 ? (
               <EmptyState>{t('list.emptyPast')}</EmptyState>
             ) : (
-              <ul>
+              <ul className="flex flex-col gap-3">
                 {past.map((b) => (
                   <BookingRow key={b.id} booking={b} />
                 ))}

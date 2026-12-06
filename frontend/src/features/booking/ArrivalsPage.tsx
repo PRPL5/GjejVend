@@ -1,6 +1,7 @@
+import { Car, ScanLine } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Loading } from '@/components/ui'
+import { Button, Loading, Notice, PageHeader } from '@/components/ui'
 import { EmptyState, ErrorMessage, StatusDot } from '@/components/Feedback'
 import { SelectField, TextField } from '@/components/Field'
 import { useArrivals, useDeskAction } from '@/features/booking/bookingsApi'
@@ -44,30 +45,32 @@ export function ArrivalsPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <h1 className="font-display text-3xl font-bold">{t('arrivals.title')}</h1>
+      <PageHeader title={t('arrivals.title')} />
 
       {desk.isError && <ErrorMessage error={desk.error} />}
       {desk.isSuccess && (
-        <p role="status" className="rounded-2xl bg-success-tint p-4 text-available">
+        <Notice tone="success">
           {t('arrivals.done', {
             plate: desk.data.vehiclePlate,
             status: t(`status.${desk.data.status}`),
           })}
-        </p>
+        </Notice>
       )}
 
       {arrivals.data.length === 0 ? (
-        <EmptyState>{t('arrivals.empty')}</EmptyState>
+        <EmptyState icon={Car}>{t('arrivals.empty')}</EmptyState>
       ) : (
         <>
-          <ul>
+          <ul className="rounded-card bg-surface px-5 shadow-sh-1 sm:px-6">
             {arrivals.data.map((arrival) => (
               <li
                 key={arrival.id}
-                className="flex flex-wrap items-center justify-between gap-4 border-b border-paper-3 py-4 last:border-0"
+                className="flex flex-wrap items-center justify-between gap-4 border-b border-line py-4 last:border-0"
               >
                 <div className="flex flex-col gap-1">
-                  <span className="font-mono text-lg">{arrival.vehiclePlate}</span>
+                  <span className="self-start tabular rounded-lg border border-field-edge bg-surface px-2.5 py-0.5 text-lg font-bold tracking-wide">
+                    {arrival.vehiclePlate}
+                  </span>
                   <span className="text-ink-2">
                     {format.time(arrival.startsAt)} – {format.time(arrival.endsAt)} ·{' '}
                     {arrival.locationName}
@@ -108,8 +111,14 @@ export function ArrivalsPage() {
             ))}
           </ul>
 
-          <form onSubmit={scan} className="flex flex-col gap-4 rounded-2xl bg-paper-2 p-4">
-            <h2 className="font-display text-xl font-bold">{t('arrivals.scanTitle')}</h2>
+          <form
+            onSubmit={scan}
+            className="flex flex-col gap-4 rounded-card bg-surface p-5 shadow-sh-2 sm:p-6"
+          >
+            <h2 className="flex items-center gap-2 font-display text-xl font-extrabold tracking-[-0.02em]">
+              <ScanLine aria-hidden className="size-5" />
+              {t('arrivals.scanTitle')}
+            </h2>
             <SelectField
               label={t('arrivals.location')}
               value={selectedLocation}
@@ -126,7 +135,7 @@ export function ArrivalsPage() {
               value={token}
               onChange={(e) => setToken(e.target.value)}
               autoComplete="off"
-              className="font-mono"
+              className="tabular uppercase"
               required
             />
             <div className="flex gap-2">

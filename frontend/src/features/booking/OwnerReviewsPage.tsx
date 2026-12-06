@@ -1,6 +1,8 @@
+import { MessageSquare } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Loading } from '@/components/ui'
+import { Button, Loading, PageHeader } from '@/components/ui'
+import { Stars } from '@/features/booking/ReviewForm'
 import { EmptyState, ErrorMessage } from '@/components/Feedback'
 import { TextAreaField } from '@/components/Field'
 import {
@@ -22,19 +24,21 @@ function ReviewItem({ review }: { review: OwnerReview }) {
   }
 
   return (
-    <li className="flex flex-col gap-2 border-b border-paper-3 py-4 last:border-0">
-      <p className="flex justify-between gap-4">
-        <span className="font-semibold">{review.locationName}</span>
-        <span>{t('review.stars', { count: review.rating })}</span>
-      </p>
-      <p className="text-sm text-ink-2">{format.dateTime(review.createdAt)}</p>
-      {review.comment && <p>{review.comment}</p>}
+    <li className="flex flex-col gap-3 border-b border-line py-6 last:border-0">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+        <div className="flex flex-col gap-1">
+          <span className="font-semibold">{review.locationName}</span>
+          <span className="text-sm text-ink-2">{format.dateTime(review.createdAt)}</span>
+        </div>
+        <Stars rating={review.rating} label={t('review.stars', { count: review.rating })} />
+      </div>
+      {review.comment && <p className="max-w-[66ch]">{review.comment}</p>}
       {review.providerResponse && (
-        <p className="text-ink-2">
+        <p className="rounded-2xl bg-paper-2 p-3 text-ink-2">
           {t('ownerReviews.yourReply', { reply: review.providerResponse })}
         </p>
       )}
-      <form onSubmit={submit} className="flex flex-col gap-2">
+      <form onSubmit={submit} className="flex flex-col gap-3">
         <TextAreaField
           label={t('ownerReviews.reply')}
           value={reply}
@@ -66,11 +70,11 @@ export function OwnerReviewsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-display text-3xl font-bold">{t('ownerReviews.title')}</h1>
+      <PageHeader title={t('ownerReviews.title')} />
       {reviews.data.length === 0 ? (
-        <EmptyState>{t('ownerReviews.empty')}</EmptyState>
+        <EmptyState icon={MessageSquare}>{t('ownerReviews.empty')}</EmptyState>
       ) : (
-        <ul>
+        <ul className="rounded-card bg-surface px-5 shadow-sh-1 sm:px-6 py-2">
           {reviews.data.map((review) => (
             <ReviewItem key={review.id} review={review} />
           ))}

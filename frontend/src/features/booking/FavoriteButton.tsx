@@ -1,3 +1,4 @@
+import { Heart } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui'
 import { useFavorites, useToggleFavorite } from '@/features/booking/bookingsApi'
@@ -17,6 +18,7 @@ export function FavoriteButton({ locationId }: { locationId: string }) {
       disabled={!favorites.isSuccess}
       onClick={() => toggle.mutate({ locationId, saved })}
     >
+      {!toggle.isPending && <Heart aria-hidden className={`size-4 ${saved ? 'fill-ink' : ''}`} />}
       {saved ? t('favorites.saved') : t('favorites.save')}
     </Button>
   )

@@ -1,3 +1,4 @@
+import { Lock } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button, ErrorNotice } from '@/components/ui'
 import { formatMoney } from '@/lib/format'
@@ -38,7 +39,7 @@ export function PaymentStep({
   return (
     <div className="flex flex-col gap-3">
       <ErrorNotice error={pay.error} />
-      <Button onClick={start} disabled={pay.isPending || pay.isSuccess}>
+      <Button onClick={start} loading={pay.isPending || pay.isSuccess}>
         {pay.isPending || pay.isSuccess ? t('payment.redirecting') : label}
       </Button>
       {pay.isError ? (
@@ -46,7 +47,10 @@ export function PaymentStep({
           {t('common.retry')}
         </Button>
       ) : null}
-      <p className="text-xs text-slate-500">{t('payment.secure')}</p>
+      <p className="flex items-center gap-2 text-sm text-ink-2">
+        <Lock aria-hidden className="size-4 shrink-0" />
+        {t('payment.secure')}
+      </p>
     </div>
   )
 }

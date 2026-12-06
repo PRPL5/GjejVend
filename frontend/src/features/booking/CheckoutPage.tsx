@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Button, Loading } from '@/components/ui'
+import { Button, Loading, PageHeader } from '@/components/ui'
 import { ErrorMessage, StatusDot } from '@/components/Feedback'
 import { SelectField, TextField } from '@/components/Field'
 import {
@@ -70,15 +70,11 @@ export function CheckoutPage() {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-6 pb-28">
-      <header className="flex items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="font-display text-3xl font-bold">
-            {preview.data?.locationName ?? t('checkout.title')}
-          </h1>
-          {preview.data && <p className="text-ink-2">{preview.data.addressLine}</p>}
-        </div>
-        <FavoriteButton locationId={locationId} />
-      </header>
+      <PageHeader
+        title={preview.data?.locationName ?? t('checkout.title')}
+        description={preview.data?.addressLine}
+        actions={<FavoriteButton locationId={locationId} />}
+      />
 
       <section className="grid gap-4 sm:grid-cols-2">
         <TextField
@@ -97,7 +93,11 @@ export function CheckoutPage() {
           aria-invalid={!validPeriod}
           required
         />
-        {!validPeriod && <p className="text-danger sm:col-span-2">{t('checkout.invalidPeriod')}</p>}
+        {!validPeriod && (
+          <p role="alert" className="text-sm font-medium text-danger sm:col-span-2">
+            {t('checkout.invalidPeriod')}
+          </p>
+        )}
       </section>
 
       {preview.isLoading && <Loading />}
@@ -124,7 +124,7 @@ export function CheckoutPage() {
           autoCapitalize="characters"
           autoComplete="off"
           pattern="[A-Za-z0-9][A-Za-z0-9 \-]{1,14}"
-          className="font-mono"
+          className="tabular font-semibold"
           required
         />
         <SelectField
@@ -141,17 +141,19 @@ export function CheckoutPage() {
       </section>
 
       <section className="flex flex-col gap-1">
-        <h2 className="font-display text-xl font-bold">{t('checkout.payment')}</h2>
+        <h2 className="font-display text-xl font-extrabold tracking-[-0.02em]">
+          {t('checkout.payment')}
+        </h2>
         <p className="text-ink-2">{t('checkout.paymentNote')}</p>
       </section>
 
       {create.isError && <ErrorMessage error={create.error} />}
 
-      <div className="fixed inset-x-0 bottom-0 border-t border-paper-3 bg-paper p-4 shadow-sh-1">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-4">
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
           <p className="flex flex-col">
             <span className="text-sm text-ink-2">{t('checkout.total')}</span>
-            <span className="font-display text-2xl font-bold">
+            <span className="tabular font-display text-3xl font-extrabold tracking-[-0.03em]">
               {preview.isSuccess
                 ? format.money(preview.data.totalAmount, preview.data.currency)
                 : '–'}
