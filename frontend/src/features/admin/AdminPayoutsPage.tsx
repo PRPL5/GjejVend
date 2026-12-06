@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, ErrorNotice, Loading, PageShell } from '@/components/ui'
+import { EmptyState, StatusDot } from '@/components/Feedback'
+import { SelectField, TextField } from '@/components/Field'
 import { formatDate, formatMoney, lastFinishedWeek } from '@/lib/format'
 import { AdminNav } from './AdminNav'
 import { useAdminPayouts, useRunPayouts, type PayoutStatus } from './api'
+import { outcomeTones, payoutTones } from './tones'
 
 const statuses: PayoutStatus[] = ['Pending', 'Processing', 'Paid', 'Failed']
 
@@ -14,40 +17,49 @@ function RunPayoutsCard() {
 
   return (
     <Card title={t('admin.runPayouts')}>
-      <p className="mb-3 text-sm text-slate-600">{t('admin.runHint')}</p>
-      <div className="mb-3 flex flex-wrap gap-3">
-        <label className="flex flex-col text-sm">
-          {t('admin.from')}
-          <input
-            type="date"
-            className="min-h-11 rounded-lg border border-slate-300 px-3"
-            value={period.start}
-            onChange={(event) => setPeriod({ ...period, start: event.target.value })}
-          />
-        </label>
-        <label className="flex flex-col text-sm">
-          {t('admin.to')}
-          <input
-            type="date"
-            className="min-h-11 rounded-lg border border-slate-300 px-3"
-            value={period.end}
-            onChange={(event) => setPeriod({ ...period, end: event.target.value })}
-          />
-        </label>
+      <p className="max-w-[60ch] text-ink-2">{t('admin.runHint')}</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextField
+          label={t('admin.from')}
+          type="date"
+          value={period.start}
+          onChange={(event) => setPeriod({ ...period, start: event.target.value })}
+        />
+        <TextField
+          label={t('admin.to')}
+          type="date"
+          value={period.end}
+          onChange={(event) => setPeriod({ ...period, end: event.target.value })}
+        />
       </div>
       <ErrorNotice error={run.error} />
-      <Button onClick={() => run.mutate({ periodStart: period.start, periodEnd: period.end })} disabled={run.isPending}>
+      <Button
+        className="self-start"
+        loading={run.isPending}
+        onClick={() => run.mutate({ periodStart: period.start, periodEnd: period.end })}
+      >
         {run.isPending ? t('admin.running') : t('admin.runPayouts')}
       </Button>
 
       {run.data ? (
-        <ul className="mt-4 flex flex-col divide-y divide-slate-100 text-sm">
+        <ul className="rounded-card bg-surface px-5 shadow-sh-1 sm:px-6">
           {run.data.map((item) => (
-            <li key={item.providerId} className="flex items-center justify-between gap-3 py-2">
-              <span className="font-semibold">{item.providerName}</span>
-              <span>{t(`admin.outcomes.${item.outcome ?? 'skipped'}`, { defaultValue: item.outcome ?? '' })}</span>
-              <span>{formatMoney(item.amount, 'EUR')}</span>
-              {item.detail ? <span className="text-xs text-slate-500">{item.detail}</span> : null}
+            <li
+              key={item.providerId}
+              className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line py-3 last:border-0"
+            >
+              <span className="min-w-0 flex-1 font-semibold">{item.providerName}</span>
+              <StatusDot tone={outcomeTones[item.outcome ?? 'skipped'] ?? 'muted'}>
+                {t(`admin.outcomes.${item.outcome ?? 'skipped'}`, {
+                  defaultValue: item.outcome ?? '',
+                })}
+              </StatusDot>
+              <span className="tabular w-24 text-right font-semibold">
+                {formatMoney(item.amount, 'EUR')}
+              </span>
+              {item.detail ? (
+                <span className="w-full text-sm text-ink-2">{item.detail}</span>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -66,13 +78,14 @@ export function AdminPayoutsPage() {
       <AdminNav />
       <RunPayoutsCard />
 
-      <Card>
-        <label className="mb-3 flex items-center gap-2 text-sm">
-          {t('admin.filter')}
-          <select
-            className="min-h-11 rounded-lg border border-slate-300 px-3"
+      <section className="flex flex-col gap-4">
+        <div className="max-w-xs">
+          <SelectField
+            label={t('admin.filter')}
             value={status ?? ''}
-            onChange={(event) => setStatus((event.target.value || undefined) as PayoutStatus | undefined)}
+            onChange={(event) =>
+              setStatus((event.target.value || undefined) as PayoutStatus | undefined)
+            }
           >
             <option value="">{t('admin.allStatuses')}</option>
             {statuses.map((value) => (
@@ -80,25 +93,36 @@ export function AdminPayoutsPage() {
                 {t(`admin.payoutStatus.${value}`)}
               </option>
             ))}
-          </select>
-        </label>
+          </SelectField>
+        </div>
 
         {payouts.isPending ? <Loading /> : null}
         <ErrorNotice error={payouts.error} />
-        {payouts.data?.length === 0 ? <p className="text-sm text-slate-500">{t('owner.noPayouts')}</p> : null}
-        <ul className="flex flex-col divide-y divide-slate-100 text-sm">
-          {payouts.data?.map((payout) => (
-            <li key={payout.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-              <span className="font-semibold">{payout.providerName}</span>
-              <span>
-                {formatDate(payout.periodStart)} – {formatDate(payout.periodEnd)}
-              </span>
-              <span>{formatMoney(payout.amount, payout.currency)}</span>
-              <span className="text-slate-500">{t(`admin.payoutStatus.${payout.status ?? 'Pending'}`)}</span>
-            </li>
-          ))}
-        </ul>
-      </Card>
+        {payouts.data?.length === 0 ? <EmptyState>{t('owner.noPayouts')}</EmptyState> : null}
+        {payouts.data?.length ? (
+          <ul className="rounded-card bg-surface px-5 shadow-sh-1 sm:px-6">
+            {payouts.data.map((payout) => (
+              <li
+                key={payout.id}
+                className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line py-4 last:border-0"
+              >
+                <span className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span className="font-semibold">{payout.providerName}</span>
+                  <span className="text-sm text-ink-2">
+                    {formatDate(payout.periodStart)} – {formatDate(payout.periodEnd)}
+                  </span>
+                </span>
+                <StatusDot tone={payoutTones[payout.status ?? 'Pending'] ?? 'muted'}>
+                  {t(`admin.payoutStatus.${payout.status ?? 'Pending'}`)}
+                </StatusDot>
+                <span className="tabular w-24 text-right font-semibold">
+                  {formatMoney(payout.amount, payout.currency)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
     </PageShell>
   )
 }

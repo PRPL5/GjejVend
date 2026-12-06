@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, ErrorNotice, Loading, PageShell } from '@/components/ui'
+import { EmptyState, StatusDot } from '@/components/Feedback'
+import { SelectField, TextAreaField } from '@/components/Field'
 import { formatDate } from '@/lib/format'
 import { AdminNav } from './AdminNav'
 import { useReports, useResolveReport, type ReportAction, type ReportStatus } from './api'
+import { reportTones } from './tones'
 
 const statuses: ReportStatus[] = ['Open', 'Reviewing', 'Resolved', 'Dismissed']
 
@@ -33,32 +36,30 @@ function ResolveForm({ id, report }: { id: string; report: ReportTargets }) {
   const [resolution, setResolution] = useState('')
 
   return (
-    <div className="mt-3 flex flex-col gap-2">
-      <label className="flex flex-col gap-1 text-sm font-semibold">
-        {t('admin.reports.action')}
-        <select
-          className="min-h-11 rounded-lg border border-slate-300 px-3 font-normal"
-          value={action}
-          onChange={(event) => setAction(event.target.value as ReportAction)}
-        >
-          {options.map((value) => (
-            <option key={value} value={value}>
-              {t(`admin.reports.actions.${value}`)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 text-sm font-semibold">
-        {t('admin.reports.resolution')}
-        <textarea
-          rows={2}
-          className="rounded-lg border border-slate-300 p-3 font-normal"
-          value={resolution}
-          onChange={(event) => setResolution(event.target.value)}
-        />
-      </label>
+    <div className="flex flex-col gap-4 border-t border-line pt-4">
+      <SelectField
+        label={t('admin.reports.action')}
+        value={action}
+        onChange={(event) => setAction(event.target.value as ReportAction)}
+      >
+        {options.map((value) => (
+          <option key={value} value={value}>
+            {t(`admin.reports.actions.${value}`)}
+          </option>
+        ))}
+      </SelectField>
+      <TextAreaField
+        label={t('admin.reports.resolution')}
+        value={resolution}
+        onChange={(event) => setResolution(event.target.value)}
+      />
       <ErrorNotice error={resolve.error} />
-      <Button disabled={resolve.isPending || resolution.trim() === ''} onClick={() => resolve.mutate({ id, action, resolution })}>
+      <Button
+        className="self-start"
+        loading={resolve.isPending}
+        disabled={resolution.trim() === ''}
+        onClick={() => resolve.mutate({ id, action, resolution })}
+      >
         {t('admin.reports.submit')}
       </Button>
     </div>
@@ -73,10 +74,9 @@ export function ReportsQueuePage() {
   return (
     <PageShell title={t('admin.reports.title')}>
       <AdminNav />
-      <label className="flex items-center gap-2 text-sm">
-        {t('admin.filter')}
-        <select
-          className="min-h-11 rounded-lg border border-slate-300 px-3"
+      <div className="max-w-xs">
+        <SelectField
+          label={t('admin.filter')}
           value={status}
           onChange={(event) => setStatus(event.target.value as ReportStatus)}
         >
@@ -85,26 +85,32 @@ export function ReportsQueuePage() {
               {t(`admin.reports.status.${value}`)}
             </option>
           ))}
-        </select>
-      </label>
+        </SelectField>
+      </div>
 
       {reports.isPending ? <Loading /> : null}
       <ErrorNotice error={reports.error} />
-      {reports.data?.length === 0 ? <p className="text-slate-500">{t('admin.reports.empty')}</p> : null}
+      {reports.data?.length === 0 ? <EmptyState>{t('admin.reports.empty')}</EmptyState> : null}
 
       <ul className="flex flex-col gap-3">
         {reports.data?.map((report) => (
           <li key={report.id}>
             <Card>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-semibold">
-                  {t(`report.categories.${report.category ?? 'Other'}`)} · {t(`admin.reports.target.${targetKind(report)}`)}
-                </p>
-                <span className="text-sm text-slate-500">{formatDate(report.createdAt)}</span>
+              <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                <div className="flex flex-col gap-1">
+                  <p className="font-semibold">
+                    {t(`report.categories.${report.category ?? 'Other'}`)} ·{' '}
+                    {t(`admin.reports.target.${targetKind(report)}`)}
+                  </p>
+                  <p className="text-sm text-ink-2">{formatDate(report.createdAt)}</p>
+                </div>
+                <StatusDot tone={reportTones[report.status ?? 'Open'] ?? 'muted'}>
+                  {t(`admin.reports.status.${report.status ?? 'Open'}`)}
+                </StatusDot>
               </div>
-              <p className="mt-2 text-sm">{report.description}</p>
+              <p className="max-w-[66ch]">{report.description}</p>
               {report.resolution ? (
-                <p className="mt-2 text-sm text-slate-600">
+                <p className="text-sm text-ink-2">
                   {t('admin.reports.resolved')}: {report.resolution}
                 </p>
               ) : null}

@@ -1,6 +1,9 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, ErrorNotice, Loading, PageShell } from '@/components/ui'
+import { Button, ErrorNotice, Loading, PageShell } from '@/components/ui'
+import { EmptyState } from '@/components/Feedback'
+import { SelectField, TextField } from '@/components/Field'
 import { AdminNav } from './AdminNav'
 import { useAuditLogs } from './api'
 
@@ -47,7 +50,12 @@ export function AuditLogPage() {
   const [page, setPage] = useState(1)
   const [openRow, setOpenRow] = useState<string | null>(null)
 
-  const logs = useAuditLogs({ entityType: entityType || undefined, from: startOfDay(from), to: dayAfter(to), page })
+  const logs = useAuditLogs({
+    entityType: entityType || undefined,
+    from: startOfDay(from),
+    to: dayAfter(to),
+    page,
+  })
   const total = logs.data?.total ?? 0
   const pageSize = logs.data?.pageSize ?? 25
   const lastPage = Math.max(1, Math.ceil(total / pageSize))
@@ -61,81 +69,91 @@ export function AuditLogPage() {
   return (
     <PageShell title={t('admin.audit.title')}>
       <AdminNav />
-      <Card>
-        <div className="flex flex-wrap gap-3">
-          <label className="flex flex-col text-sm">
-            {t('admin.audit.entity')}
-            <select
-              className="min-h-11 rounded-lg border border-slate-300 px-3"
-              value={entityType}
-              onChange={(event) => changeFilter(() => setEntityType(event.target.value))}
-            >
-              <option value="">{t('admin.allStatuses')}</option>
-              {entityTypes.map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col text-sm">
-            {t('admin.from')}
-            <input
-              type="date"
-              className="min-h-11 rounded-lg border border-slate-300 px-3"
-              value={from}
-              onChange={(event) => changeFilter(() => setFrom(event.target.value))}
-            />
-          </label>
-          <label className="flex flex-col text-sm">
-            {t('admin.to')}
-            <input
-              type="date"
-              className="min-h-11 rounded-lg border border-slate-300 px-3"
-              value={to}
-              onChange={(event) => changeFilter(() => setTo(event.target.value))}
-            />
-          </label>
-        </div>
-      </Card>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <SelectField
+          label={t('admin.audit.entity')}
+          value={entityType}
+          onChange={(event) => changeFilter(() => setEntityType(event.target.value))}
+        >
+          <option value="">{t('admin.allStatuses')}</option>
+          {entityTypes.map((value) => (
+            <option key={value} value={value}>
+              {value}
+            </option>
+          ))}
+        </SelectField>
+        <TextField
+          label={t('admin.from')}
+          type="date"
+          value={from}
+          onChange={(event) => changeFilter(() => setFrom(event.target.value))}
+        />
+        <TextField
+          label={t('admin.to')}
+          type="date"
+          value={to}
+          onChange={(event) => changeFilter(() => setTo(event.target.value))}
+        />
+      </div>
 
       {logs.isPending ? <Loading /> : null}
       <ErrorNotice error={logs.error} />
-      {logs.data?.items?.length === 0 ? <p className="text-slate-500">{t('admin.audit.empty')}</p> : null}
+      {logs.data?.items?.length === 0 ? <EmptyState>{t('admin.audit.empty')}</EmptyState> : null}
 
-      <ul className="flex flex-col gap-2">
-        {logs.data?.items?.map((entry) => (
-          <li key={entry.id}>
-            <Card>
-              <button
-                type="button"
-                className="flex w-full flex-wrap items-center justify-between gap-2 text-left text-sm"
-                aria-expanded={openRow === entry.id}
-                onClick={() => setOpenRow(openRow === entry.id ? null : (entry.id ?? null))}
-              >
-                <span className="font-semibold">
-                  {entry.action} · {entry.entityType}
-                </span>
-                <span className="text-slate-500">{entry.createdAt ? new Date(entry.createdAt).toLocaleString('sq') : ''}</span>
-              </button>
-              <p className="mt-1 text-xs text-slate-500">
-                {t('admin.audit.actor')}: {entry.actorId ?? t('admin.audit.system')}
-              </p>
-              {openRow === entry.id ? (
-                <pre className="mt-2 max-h-72 overflow-auto rounded-lg bg-slate-100 p-3 text-xs">{prettyMetadata(entry.metadata)}</pre>
-              ) : null}
-            </Card>
-          </li>
-        ))}
-      </ul>
+      {logs.data?.items?.length ? (
+        <ul className="rounded-card bg-surface px-5 shadow-sh-1 sm:px-6">
+          {logs.data.items.map((entry) => {
+            const open = openRow === entry.id
+            return (
+              <li key={entry.id} className="border-b border-line last:border-0">
+                <button
+                  type="button"
+                  className="group flex w-full items-start gap-3 py-4 text-left"
+                  aria-expanded={open}
+                  onClick={() => setOpenRow(open ? null : (entry.id ?? null))}
+                >
+                  <ChevronRight
+                    aria-hidden
+                    className={`mt-0.5 size-5 shrink-0 text-ink-2 transition-transform duration-200 ease-(--ease-out) ${open ? 'rotate-90' : ''}`}
+                  />
+                  <span className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="flex flex-wrap items-baseline justify-between gap-x-4">
+                      <span className="font-semibold group-hover:underline">
+                        {entry.action} ·{' '}
+                        <span className="font-mono text-sm font-medium">{entry.entityType}</span>
+                      </span>
+                      <span className="tabular text-sm text-ink-2">
+                        {entry.createdAt ? new Date(entry.createdAt).toLocaleString('sq') : ''}
+                      </span>
+                    </span>
+                    <span className="text-sm text-ink-2">
+                      {t('admin.audit.actor')}:{' '}
+                      <span className="font-mono">{entry.actorId ?? t('admin.audit.system')}</span>
+                    </span>
+                  </span>
+                </button>
+                {open ? (
+                  <pre className="mb-4 ml-8 max-h-72 overflow-auto rounded-2xl bg-paper-2 p-4 font-mono text-xs leading-relaxed">
+                    {prettyMetadata(entry.metadata)}
+                  </pre>
+                ) : null}
+              </li>
+            )
+          })}
+        </ul>
+      ) : null}
 
-      <div className="flex items-center justify-between text-sm">
+      <div className="flex items-center justify-between gap-4">
         <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+          <ChevronLeft aria-hidden className="size-4" />
           {t('admin.audit.previous')}
         </Button>
-        <span>{t('admin.audit.page', { page, pages: lastPage })}</span>
+        <span className="tabular text-sm text-ink-2">
+          {t('admin.audit.page', { page, pages: lastPage })}
+        </span>
         <Button variant="secondary" disabled={page >= lastPage} onClick={() => setPage(page + 1)}>
           {t('admin.audit.next')}
+          <ChevronRight aria-hidden className="size-4" />
         </Button>
       </div>
     </PageShell>

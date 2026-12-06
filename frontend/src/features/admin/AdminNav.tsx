@@ -1,29 +1,33 @@
 import { useTranslation } from 'react-i18next'
 import { NavLink } from 'react-router-dom'
 
-/** Tabs between the M3 admin screens. The shared admin layout can replace this later. */
+const tabs = [
+  { to: '/admin/verifications', key: 'nav.adminVerifications' },
+  { to: '/admin/reports', key: 'nav.adminReports' },
+  { to: '/admin/settings', key: 'nav.adminSettings' },
+  { to: '/admin/payouts', key: 'nav.adminPayouts' },
+  { to: '/admin/audit', key: 'nav.adminAudit' },
+]
+
+const tab = ({ isActive }: { isActive: boolean }) =>
+  `inline-flex h-10 shrink-0 items-center rounded-full px-4 font-semibold whitespace-nowrap no-underline transition-colors ${
+    isActive ? 'bg-ink text-surface' : 'text-ink-2 hover:bg-paper-2 hover:text-ink'
+  }`
+
 export function AdminNav() {
   const { t } = useTranslation()
-  const link = ({ isActive }: { isActive: boolean }) =>
-    `rounded-lg px-3 py-2 text-sm font-semibold ${isActive ? 'bg-emerald-600 text-white' : 'bg-white text-slate-700 border border-slate-300'}`
-
   return (
-    <nav className="flex flex-wrap gap-2" aria-label="Admin">
-      <NavLink to="/admin/verifications" className={link}>
-        {t('nav.adminVerifications')}
-      </NavLink>
-      <NavLink to="/admin/reports" className={link}>
-        {t('nav.adminReports')}
-      </NavLink>
-      <NavLink to="/admin/settings" className={link}>
-        {t('nav.adminSettings')}
-      </NavLink>
-      <NavLink to="/admin/payouts" className={link}>
-        {t('nav.adminPayouts')}
-      </NavLink>
-      <NavLink to="/admin/audit" className={link}>
-        {t('nav.adminAudit')}
-      </NavLink>
+    <nav
+      aria-label="Admin"
+      className="-mx-4 overflow-x-auto overflow-y-hidden px-4 [scrollbar-width:none] sm:mx-0 sm:px-0"
+    >
+      <div className="flex min-w-max gap-1">
+        {tabs.map(({ to, key }) => (
+          <NavLink key={to} to={to} className={tab}>
+            {t(key)}
+          </NavLink>
+        ))}
+      </div>
     </nav>
   )
 }

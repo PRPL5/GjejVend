@@ -1,9 +1,15 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, ErrorNotice, Loading, Notice, PageShell, Stat } from '@/components/ui'
+import { SelectField, TextField } from '@/components/Field'
 import { formatMoney } from '@/lib/format'
 import { AdminNav } from './AdminNav'
-import { useAdminSettings, useCommissionSummary, useSetCommissionRate, useSetRefundPolicy } from './api'
+import {
+  useAdminSettings,
+  useCommissionSummary,
+  useSetCommissionRate,
+  useSetRefundPolicy,
+} from './api'
 
 /** Turns "12,5" or "12.5" into 0.125, or null when it is not a percentage between 0 and 100. */
 export function parsePercent(input: string): number | null {
@@ -13,7 +19,13 @@ export function parsePercent(input: string): number | null {
 }
 
 // The mutation lives in the page: the form remounts when the saved rate comes back, which would drop its state.
-function CommissionForm({ rate, save }: { rate: number; save: ReturnType<typeof useSetCommissionRate> }) {
+function CommissionForm({
+  rate,
+  save,
+}: {
+  rate: number
+  save: ReturnType<typeof useSetCommissionRate>
+}) {
   const { t } = useTranslation()
   const [value, setValue] = useState(String(Math.round(rate * 10_000) / 100))
   const [invalid, setInvalid] = useState(false)
@@ -26,23 +38,26 @@ function CommissionForm({ rate, save }: { rate: number; save: ReturnType<typeof 
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-2">
-      <label className="text-sm font-semibold" htmlFor="commission-rate">
-        {t('admin.commissionRate')}
-      </label>
-      <input
-        id="commission-rate"
-        inputMode="decimal"
-        className="min-h-11 rounded-lg border border-slate-300 px-3"
-        value={value}
-        onChange={(event) => setValue(event.target.value)}
-        aria-invalid={invalid}
-      />
-      <p className="text-xs text-slate-500">{t('admin.commissionHelp')}</p>
-      {invalid ? <p role="alert" className="text-sm text-red-700">{t('admin.invalidRate')}</p> : null}
+    <form onSubmit={submit} className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1.5">
+        <TextField
+          label={t('admin.commissionRate')}
+          inputMode="decimal"
+          className="tabular max-w-40"
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          aria-invalid={invalid}
+        />
+        <p className="text-sm text-ink-2">{t('admin.commissionHelp')}</p>
+      </div>
+      {invalid ? (
+        <p role="alert" className="text-sm font-medium text-danger">
+          {t('admin.invalidRate')}
+        </p>
+      ) : null}
       <ErrorNotice error={save.error} />
       {save.isSuccess ? <Notice tone="success">{t('admin.saved')}</Notice> : null}
-      <Button type="submit" disabled={save.isPending}>
+      <Button type="submit" className="self-start" loading={save.isPending}>
         {t('common.save')}
       </Button>
     </form>
@@ -54,13 +69,9 @@ function RefundPolicyForm({ current, options }: { current: string; options: stri
   const save = useSetRefundPolicy()
 
   return (
-    <div className="flex flex-col gap-2">
-      <label className="text-sm font-semibold" htmlFor="refund-policy">
-        {t('admin.refundPolicy')}
-      </label>
-      <select
-        id="refund-policy"
-        className="min-h-11 rounded-lg border border-slate-300 px-3"
+    <div className="flex flex-col gap-3">
+      <SelectField
+        label={t('admin.refundPolicy')}
         value={current}
         disabled={save.isPending}
         onChange={(event) => save.mutate(event.target.value)}
@@ -70,7 +81,7 @@ function RefundPolicyForm({ current, options }: { current: string; options: stri
             {t(`admin.policies.${policy}`, { defaultValue: policy })}
           </option>
         ))}
-      </select>
+      </SelectField>
       <ErrorNotice error={save.error} />
     </div>
   )
@@ -81,7 +92,10 @@ export function CommissionSettingsPage() {
   const settings = useAdminSettings()
   const saveCommission = useSetCommissionRate()
   const [now] = useState(() => new Date())
-  const summary = useCommissionSummary(new Date(now.getTime() - 30 * 86_400_000).toISOString(), now.toISOString())
+  const summary = useCommissionSummary(
+    new Date(now.getTime() - 30 * 86_400_000).toISOString(),
+    now.toISOString(),
+  )
 
   return (
     <PageShell title={t('admin.settingsTitle')}>
@@ -91,8 +105,12 @@ export function CommissionSettingsPage() {
 
       {settings.data ? (
         <Card>
-          <div className="flex flex-col gap-6">
-            <CommissionForm key={settings.data.commissionRate} rate={settings.data.commissionRate ?? 0} save={saveCommission} />
+          <CommissionForm
+            key={settings.data.commissionRate}
+            rate={settings.data.commissionRate ?? 0}
+            save={saveCommission}
+          />
+          <div className="border-t border-line pt-4">
             <RefundPolicyForm
               current={settings.data.refundPolicy ?? ''}
               options={settings.data.availableRefundPolicies ?? []}
@@ -101,17 +119,32 @@ export function CommissionSettingsPage() {
         </Card>
       ) : null}
 
-      <Card title={t('admin.last30')}>
+      <section className="flex flex-col gap-4">
+        <h2 className="font-display text-xl font-extrabold tracking-[-0.02em]">
+          {t('admin.last30')}
+        </h2>
         <ErrorNotice error={summary.error} />
         {summary.data ? (
-          <dl className="grid grid-cols-2 gap-4">
-            <Stat label={t('admin.platformCommission')} value={formatMoney(summary.data.commission, summary.data.currency)} />
-            <Stat label={t('owner.gross')} value={formatMoney(summary.data.gross, summary.data.currency)} />
-            <Stat label={t('owner.refunded')} value={formatMoney(summary.data.refunded, summary.data.currency)} />
-            <Stat label={t('owner.bookings', { count: summary.data.paidBookings ?? 0 })} value={String(summary.data.paidBookings ?? 0)} />
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-6 rounded-card bg-surface p-5 shadow-sh-2 sm:grid-cols-4 sm:p-6">
+            <Stat
+              label={t('admin.platformCommission')}
+              value={formatMoney(summary.data.commission, summary.data.currency)}
+            />
+            <Stat
+              label={t('owner.gross')}
+              value={formatMoney(summary.data.gross, summary.data.currency)}
+            />
+            <Stat
+              label={t('owner.refunded')}
+              value={formatMoney(summary.data.refunded, summary.data.currency)}
+            />
+            <Stat
+              label={t('owner.bookings', { count: summary.data.paidBookings ?? 0 })}
+              value={String(summary.data.paidBookings ?? 0)}
+            />
           </dl>
         ) : null}
-      </Card>
+      </section>
     </PageShell>
   )
 }
