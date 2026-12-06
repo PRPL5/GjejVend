@@ -462,6 +462,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/listings/{locationId}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path: {
+                    locationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AvailabilityResponse"];
+                        "application/json": components["schemas"]["AvailabilityResponse"];
+                        "text/json": components["schemas"]["AvailabilityResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bookings/preview": {
         parameters: {
             query?: never;
@@ -992,6 +1034,172 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/amenities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AmenityResponse"][];
+                        "application/json": components["schemas"]["AmenityResponse"][];
+                        "text/json": components["schemas"]["AmenityResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/listings/{locationId}/features": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    locationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["LotFeaturesResponse"];
+                        "application/json": components["schemas"]["LotFeaturesResponse"];
+                        "text/json": components["schemas"]["LotFeaturesResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/listings/{locationId}/amenities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    locationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": string[];
+                    "text/json": string[];
+                    "application/*+json": string[];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["LotFeaturesResponse"];
+                        "application/json": components["schemas"]["LotFeaturesResponse"];
+                        "text/json": components["schemas"]["LotFeaturesResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/listings/{locationId}/vehicle-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    locationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["VehicleType"][];
+                    "text/json": components["schemas"]["VehicleType"][];
+                    "application/*+json": components["schemas"]["VehicleType"][];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["LotFeaturesResponse"];
+                        "application/json": components["schemas"]["LotFeaturesResponse"];
+                        "text/json": components["schemas"]["LotFeaturesResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/listings": {
         parameters: {
             query?: never;
@@ -1299,6 +1507,74 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/listings/{locationId}/occupancy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    locationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["OccupancyResponse"];
+                        "application/json": components["schemas"]["OccupancyResponse"];
+                        "text/json": components["schemas"]["OccupancyResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    locationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["OccupancyRequest"];
+                    "text/json": components["schemas"]["OccupancyRequest"];
+                    "application/*+json": components["schemas"]["OccupancyRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["OccupancyResponse"];
+                        "application/json": components["schemas"]["OccupancyResponse"];
+                        "text/json": components["schemas"]["OccupancyResponse"];
+                    };
+                };
+            };
+        };
         trace?: never;
     };
     "/owner/arrivals": {
@@ -1685,6 +1961,195 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/listings/{locationId}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    locationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PhotoResponse"][];
+                        "application/json": components["schemas"]["PhotoResponse"][];
+                        "text/json": components["schemas"]["PhotoResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    locationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["PhotoRequest"];
+                    "text/json": components["schemas"]["PhotoRequest"];
+                    "application/*+json": components["schemas"]["PhotoRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PhotoResponse"];
+                        "application/json": components["schemas"]["PhotoResponse"];
+                        "text/json": components["schemas"]["PhotoResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/listings/{locationId}/photos/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    locationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": string[];
+                    "text/json": string[];
+                    "application/*+json": string[];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PhotoResponse"][];
+                        "application/json": components["schemas"]["PhotoResponse"][];
+                        "text/json": components["schemas"]["PhotoResponse"][];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/listings/{locationId}/photos/{photoId}/primary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    locationId: string;
+                    photoId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PhotoResponse"][];
+                        "application/json": components["schemas"]["PhotoResponse"][];
+                        "text/json": components["schemas"]["PhotoResponse"][];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/listings/{locationId}/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    locationId: string;
+                    photoId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/providers": {
         parameters: {
             query?: never;
@@ -1792,6 +2257,116 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/listings/{locationId}/rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    locationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RateResponse"][];
+                        "application/json": components["schemas"]["RateResponse"][];
+                        "text/json": components["schemas"]["RateResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    locationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RateRequest"];
+                    "text/json": components["schemas"]["RateRequest"];
+                    "application/*+json": components["schemas"]["RateRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RateResponse"];
+                        "application/json": components["schemas"]["RateResponse"];
+                        "text/json": components["schemas"]["RateResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/listings/{locationId}/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path: {
+                    locationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["QuoteResponse"];
+                        "application/json": components["schemas"]["QuoteResponse"];
+                        "text/json": components["schemas"]["QuoteResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reports": {
         parameters: {
             query?: never;
@@ -1829,6 +2404,90 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/listings/{locationId}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    locationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SubmitRequest"];
+                    "text/json": components["schemas"]["SubmitRequest"];
+                    "application/*+json": components["schemas"]["SubmitRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ReviewStatusResponse"];
+                        "application/json": components["schemas"]["ReviewStatusResponse"];
+                        "text/json": components["schemas"]["ReviewStatusResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/listings/{locationId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    locationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ReviewStatusResponse"];
+                        "application/json": components["schemas"]["ReviewStatusResponse"];
+                        "text/json": components["schemas"]["ReviewStatusResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1919,10 +2578,414 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/listings/{locationId}/hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    locationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["DayHoursDto"][];
+                        "application/json": components["schemas"]["DayHoursDto"][];
+                        "text/json": components["schemas"]["DayHoursDto"][];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    locationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["DayHoursDto"][];
+                    "text/json": components["schemas"]["DayHoursDto"][];
+                    "application/*+json": components["schemas"]["DayHoursDto"][];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["DayHoursDto"][];
+                        "application/json": components["schemas"]["DayHoursDto"][];
+                        "text/json": components["schemas"]["DayHoursDto"][];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/listings/{locationId}/overrides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    locationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["OverrideResponse"][];
+                        "application/json": components["schemas"]["OverrideResponse"][];
+                        "text/json": components["schemas"]["OverrideResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    locationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["OverrideRequest"];
+                    "text/json": components["schemas"]["OverrideRequest"];
+                    "application/*+json": components["schemas"]["OverrideRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["OverrideResponse"];
+                        "application/json": components["schemas"]["OverrideResponse"];
+                        "text/json": components["schemas"]["OverrideResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/listings/{locationId}/overrides/{overrideId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    locationId: string;
+                    overrideId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    Lat?: number;
+                    Lng?: number;
+                    Radius?: number;
+                    From?: string;
+                    To?: string;
+                    VehicleType?: components["schemas"]["VehicleType"];
+                    MaxPrice?: number;
+                    Limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SearchHit"][];
+                        "application/json": components["schemas"]["SearchHit"][];
+                        "text/json": components["schemas"]["SearchHit"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/search/area": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    MinLat?: number;
+                    MinLng?: number;
+                    MaxLat?: number;
+                    MaxLng?: number;
+                    From?: string;
+                    To?: string;
+                    VehicleType?: components["schemas"]["VehicleType"];
+                    MaxPrice?: number;
+                    Limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SearchHit"][];
+                        "application/json": components["schemas"]["SearchHit"][];
+                        "text/json": components["schemas"]["SearchHit"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/listings/{locationId}/spaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    locationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SpaceResponse"][];
+                        "application/json": components["schemas"]["SpaceResponse"][];
+                        "text/json": components["schemas"]["SpaceResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    locationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SpaceRequest"];
+                    "text/json": components["schemas"]["SpaceRequest"];
+                    "application/*+json": components["schemas"]["SpaceRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SpaceResponse"];
+                        "application/json": components["schemas"]["SpaceResponse"];
+                        "text/json": components["schemas"]["SpaceResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/listings/{locationId}/spaces/{spaceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    locationId: string;
+                    spaceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SpaceRequest"];
+                    "text/json": components["schemas"]["SpaceRequest"];
+                    "application/*+json": components["schemas"]["SpaceRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SpaceResponse"];
+                        "application/json": components["schemas"]["SpaceResponse"];
+                        "text/json": components["schemas"]["SpaceResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    locationId: string;
+                    spaceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AmenityResponse: {
+            code?: string | null;
+            name?: string | null;
+            icon?: string | null;
+        };
         ArrivalView: {
             /** Format: uuid */
             id?: string;
@@ -1963,6 +3026,18 @@ export interface components {
             pageSize?: number;
             /** Format: int32 */
             total?: number;
+        };
+        AvailabilityResponse: {
+            /** Format: uuid */
+            locationId?: string;
+            /** Format: date-time */
+            startsAt?: string;
+            /** Format: date-time */
+            endsAt?: string;
+            isOpen?: boolean;
+            /** Format: int32 */
+            freeCapacity?: number;
+            isAvailable?: boolean;
         };
         BookingInvoice: {
             /** Format: uuid */
@@ -2036,6 +3111,14 @@ export interface components {
             reviewId?: string | null;
             category?: components["schemas"]["ReportCategory"];
             description?: string | null;
+        };
+        DayHoursDto: {
+            /** Format: int32 */
+            weekday?: number;
+            /** Format: time */
+            opensAt?: string;
+            /** Format: time */
+            closesAt?: string;
         };
         DefaultVehicle: {
             /** Format: uuid */
@@ -2141,6 +3224,10 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
         };
+        LotFeaturesResponse: {
+            amenities?: string[] | null;
+            vehicleTypes?: components["schemas"]["VehicleType"][] | null;
+        };
         MeResponse: {
             /** Format: uuid */
             id?: string;
@@ -2165,6 +3252,20 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
         };
+        OccupancyRequest: {
+            /** Format: int32 */
+            offlineOccupied?: number;
+        };
+        OccupancyResponse: {
+            /** Format: uuid */
+            locationId?: string;
+            /** Format: int32 */
+            totalCapacity?: number;
+            /** Format: int32 */
+            offlineOccupied?: number;
+            /** Format: int32 */
+            availableOnline?: number;
+        };
         OnboardingLink: {
             /** Format: uuid */
             providerId?: string;
@@ -2173,6 +3274,32 @@ export interface components {
         OnboardingRequest: {
             /** Format: uuid */
             providerId?: string | null;
+        };
+        /** @enum {string} */
+        OverrideKind: "Closed" | "ReducedCapacity" | "ExtraHours";
+        OverrideRequest: {
+            /** Format: date-time */
+            startsAt?: string;
+            /** Format: date-time */
+            endsAt?: string;
+            kind?: components["schemas"]["OverrideKind"];
+            /** Format: int32 */
+            capacity?: number | null;
+            reason?: string | null;
+        };
+        OverrideResponse: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: date-time */
+            startsAt?: string;
+            /** Format: date-time */
+            endsAt?: string;
+            kind?: components["schemas"]["OverrideKind"];
+            /** Format: int32 */
+            capacity?: number | null;
+            reason?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
         };
         OwnerReviewView: {
             /** Format: uuid */
@@ -2240,6 +3367,17 @@ export interface components {
         };
         /** @enum {string} */
         PayoutStatus: "Pending" | "Processing" | "Paid" | "Failed";
+        PhotoRequest: {
+            storagePath?: string | null;
+        };
+        PhotoResponse: {
+            /** Format: uuid */
+            id?: string;
+            storagePath?: string | null;
+            /** Format: int32 */
+            sortOrder?: number;
+            isPrimary?: boolean;
+        };
         PlatformSettingsView: {
             /** Format: double */
             commissionRate?: number;
@@ -2271,6 +3409,44 @@ export interface components {
         };
         /** @enum {string} */
         ProviderType: "Individual" | "Business";
+        QuoteResponse: {
+            /** Format: uuid */
+            rateId?: string;
+            currency?: string | null;
+            /** Format: int32 */
+            minutes?: number;
+            /** Format: double */
+            totalAmount?: number;
+        };
+        RateRequest: {
+            /** Format: double */
+            hourlyRate?: number;
+            /** Format: double */
+            dailyRate?: number | null;
+            /** Format: int32 */
+            minMinutes?: number | null;
+            /** Format: int32 */
+            maxMinutes?: number | null;
+            /** Format: date-time */
+            validFrom?: string | null;
+        };
+        RateResponse: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: double */
+            hourlyRate?: number;
+            /** Format: double */
+            dailyRate?: number | null;
+            currency?: string | null;
+            /** Format: int32 */
+            minMinutes?: number;
+            /** Format: int32 */
+            maxMinutes?: number | null;
+            /** Format: date-time */
+            validFrom?: string;
+            /** Format: date-time */
+            validTo?: string | null;
+        };
         RefundPreview: {
             /** Format: uuid */
             bookingId?: string;
@@ -2320,6 +3496,19 @@ export interface components {
         ReviewResponseRequest: {
             response?: string | null;
         };
+        ReviewStatusResponse: {
+            /** Format: uuid */
+            locationId?: string;
+            listingStatus?: components["schemas"]["ListingStatus"];
+            verificationStatus?: components["schemas"]["VerificationStatus"];
+            requestStatus?: components["schemas"]["VerificationRequestStatus"];
+            reviewNotes?: string | null;
+            /** Format: date-time */
+            submittedAt?: string | null;
+            /** Format: date-time */
+            reviewedAt?: string | null;
+            documentPaths?: string[] | null;
+        };
         ReviewVerificationRequest: {
             approve?: boolean;
             notes?: string | null;
@@ -2332,12 +3521,75 @@ export interface components {
             /** Format: date */
             periodEnd?: string;
         };
+        SearchHit: {
+            /** Format: uuid */
+            locationId?: string;
+            name?: string | null;
+            slug?: string | null;
+            addressLine?: string | null;
+            neighbourhood?: string | null;
+            /** Format: double */
+            latitude?: number;
+            /** Format: double */
+            longitude?: number;
+            /** Format: double */
+            distanceMeters?: number;
+            parkingType?: components["schemas"]["ParkingType"];
+            inventoryMode?: components["schemas"]["InventoryMode"];
+            /** Format: double */
+            hourlyRate?: number | null;
+            /** Format: double */
+            dailyRate?: number | null;
+            currency?: string | null;
+            isOpen?: boolean | null;
+            /** Format: int32 */
+            freeCapacity?: number | null;
+            /** Format: double */
+            ratingAverage?: number | null;
+            /** Format: int32 */
+            ratingCount?: number;
+        };
         SetCommissionRequest: {
             /** Format: double */
             rate?: number;
         };
         SetRefundPolicyRequest: {
             policy?: string | null;
+        };
+        SpaceRequest: {
+            label?: string | null;
+            vehicleType?: components["schemas"]["VehicleType"];
+            isCovered?: boolean;
+            isAccessible?: boolean;
+            hasEvCharger?: boolean;
+            /** Format: int32 */
+            lengthCm?: number | null;
+            /** Format: int32 */
+            widthCm?: number | null;
+            /** Format: int32 */
+            heightLimitCm?: number | null;
+            status?: components["schemas"]["SpaceStatus"];
+        };
+        SpaceResponse: {
+            /** Format: uuid */
+            id?: string;
+            label?: string | null;
+            vehicleType?: components["schemas"]["VehicleType"];
+            isCovered?: boolean;
+            isAccessible?: boolean;
+            hasEvCharger?: boolean;
+            /** Format: int32 */
+            lengthCm?: number | null;
+            /** Format: int32 */
+            widthCm?: number | null;
+            /** Format: int32 */
+            heightLimitCm?: number | null;
+            status?: components["schemas"]["SpaceStatus"];
+        };
+        /** @enum {string} */
+        SpaceStatus: "Active" | "OutOfService";
+        SubmitRequest: {
+            documentPaths?: string[] | null;
         };
         TicketScanRequest: {
             /** Format: uuid */
