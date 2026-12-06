@@ -2,7 +2,7 @@ using GjejVend.Application.Bookings;
 
 namespace GjejVend.Api.Workers;
 
-internal sealed class BookingLifecycleWorker(IServiceScopeFactory scopes, ILogger<BookingLifecycleWorker> logger) : BackgroundService
+internal sealed partial class BookingLifecycleWorker(IServiceScopeFactory scopes, ILogger<BookingLifecycleWorker> logger) : BackgroundService
 {
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
 
@@ -17,14 +17,20 @@ internal sealed class BookingLifecycleWorker(IServiceScopeFactory scopes, ILogge
                 var closed = await scope.ServiceProvider.GetRequiredService<BookingLifecycleService>().CloseOverdueAsync(stoppingToken);
                 if (closed > 0)
                 {
-                    logger.LogInformation("Closed {Count} overdue bookings", closed);
+                    LogClosed(logger, closed);
                 }
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                logger.LogError(exception, "Closing overdue bookings failed");
+                LogCloseFailed(logger, exception);
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Closed {Count} overdue bookings")]
+    private static partial void LogClosed(ILogger logger, int count);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Closing overdue bookings failed")]
+    private static partial void LogCloseFailed(ILogger logger, Exception exception);
 }
