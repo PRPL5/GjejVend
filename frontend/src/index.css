@@ -16,6 +16,7 @@
   --color-lime-hover: oklch(85% 0.19 125);
   --color-lime-ink: oklch(21% 0.025 160);
   --color-lime-tint: oklch(96% 0.07 125);
+  --color-pin-few: oklch(90% 0.13 85);
   --color-available: #1f6b2e;
   --color-success-tint: #e3f3df;
   --color-warning: #8a5a00;
@@ -171,5 +172,98 @@
 
   .tabular {
     font-variant-numeric: tabular-nums;
+  }
+
+  .hero-map {
+    mask-image: linear-gradient(to bottom, transparent 0%, transparent 34%, black 62%);
+  }
+
+  @media (max-width: 47.99rem) {
+    .hero-map {
+      mask-image: linear-gradient(to bottom, transparent 0%, transparent 58%, black 74%);
+    }
+  }
+
+  .lot-map .leaflet-container {
+    font-family: var(--font-sans);
+    background: var(--color-paper-2);
+  }
+
+  .lot-map .leaflet-tile-pane {
+    filter: sepia(0.14) contrast(0.94) brightness(1.02);
+  }
+
+  .lot-map .leaflet-control-attribution {
+    background: var(--color-surface);
+    border-radius: 999px 0 0 0;
+    padding: 0 0.5rem;
+    font-size: 0.6875rem;
+  }
+
+  .lot-map .leaflet-control-zoom a {
+    background: var(--color-surface);
+    color: var(--color-ink);
+  }
+
+  .lot-pin .marker {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    line-height: 1;
+    font-weight: 800;
+    white-space: nowrap;
+    background: var(--color-lime);
+    color: var(--color-lime-ink);
+    box-shadow: var(--shadow-sh-1);
+    transform: translate(-50%, -100%);
+    transition: transform var(--duration-exit) var(--ease-out);
+    cursor: pointer;
+  }
+
+  .lot-pin .marker::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -4px;
+    width: 10px;
+    height: 10px;
+    background: inherit;
+    border-radius: 2px;
+    transform: translateX(-50%) rotate(45deg);
+  }
+
+  .lot-pin .marker:hover {
+    transform: translate(-50%, -100%) translateY(-2px);
+  }
+
+  .lot-pin .marker.few {
+    background: var(--color-pin-few);
+    color: var(--color-ink);
+  }
+
+  .lot-pin .marker.full {
+    background: var(--color-surface);
+    color: var(--color-ink-3);
+    text-decoration: line-through;
+    text-decoration-thickness: 2px;
+  }
+
+  .lot-pin .marker.sel {
+    background: var(--color-ink);
+    color: var(--color-surface);
+    text-decoration: none;
+    transform: translate(-50%, -100%) scale(1.12);
+  }
+
+  .lot-pin .marker.sel::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--color-lime);
   }
 }
