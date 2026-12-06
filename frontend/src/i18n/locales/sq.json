@@ -14,7 +14,6 @@
     }
   },
   "nav": {
-    "home": "Kryefaqja",
     "invoices": "Faturat",
     "owner": "Paneli i pronarit",
     "adminSettings": "Komisioni",
@@ -24,7 +23,13 @@
     "admin": "Admin",
     "adminVerifications": "Verifikimet",
     "adminReports": "Raportimet",
-    "adminAudit": "Regjistri"
+    "adminAudit": "Regjistri",
+    "menu": "Menyja",
+    "groups": {
+      "drive": "Parkimi",
+      "owner": "Për pronarët",
+      "account": "Llogaria"
+    }
   },
   "payment": {
     "title": "Paguaj rezervimin",
@@ -186,6 +191,8 @@
     "signingIn": "Duke hyrë…",
     "invalid": "Email ose fjalëkalim i gabuar.",
     "notConfigured": "Hyrja nuk është konfiguruar. Shto VITE_SUPABASE_URL dhe VITE_SUPABASE_ANON_KEY te frontend/.env.",
-    "signedInAs": "Hyrë si {{email}}"
+    "signedInAs": "Hyrë si {{email}}",
+    "sideLine": "Mos u sill rreth e rrotull.",
+    "sideMark": "Gjej vend."
   }
 }

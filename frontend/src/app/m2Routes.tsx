@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { RouteObject } from 'react-router-dom'
+import { pageClass } from '@/components/ui'
 import { ArrivalsPage } from '@/features/booking/ArrivalsPage'
 import { BookingsPage } from '@/features/booking/BookingsPage'
 import { CheckoutPage } from '@/features/booking/CheckoutPage'
@@ -10,7 +11,7 @@ import { RequireSession } from '@/features/booking/RequireSession'
 import { TicketPage } from '@/features/booking/TicketPage'
 
 const page = (content: ReactNode) => (
-  <main className="mx-auto w-full max-w-3xl p-4">
+  <main className={pageClass}>
     <RequireSession>{content}</RequireSession>
   </main>
 )

@@ -14,7 +14,6 @@
     }
   },
   "nav": {
-    "home": "Home",
     "invoices": "Invoices",
     "owner": "Owner dashboard",
     "adminSettings": "Commission",
@@ -24,7 +23,13 @@
     "admin": "Admin",
     "adminVerifications": "Verifications",
     "adminReports": "Reports",
-    "adminAudit": "Audit log"
+    "adminAudit": "Audit log",
+    "menu": "Menu",
+    "groups": {
+      "drive": "Parking",
+      "owner": "For owners",
+      "account": "Account"
+    }
   },
   "payment": {
     "title": "Pay for your booking",
@@ -186,6 +191,8 @@
     "signingIn": "Signing in…",
     "invalid": "Wrong email or password.",
     "notConfigured": "Sign-in is not set up. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to frontend/.env.",
-    "signedInAs": "Signed in as {{email}}"
+    "signedInAs": "Signed in as {{email}}",
+    "sideLine": "Stop circling the block.",
+    "sideMark": "Find a spot."
   }
 }
