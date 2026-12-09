@@ -11,6 +11,7 @@ import { OverridesSection } from './edit/OverridesSection'
 import { PhotosSection } from './edit/PhotosSection'
 import { PriceSection } from './edit/PriceSection'
 import { SpacesSection } from './edit/SpacesSection'
+import { SubmitSection } from './edit/SubmitSection'
 import { useLot, useReviewStatus, type Lot } from './lotsApi'
 import { listingTones } from './MyLotsPage'
 
@@ -73,6 +74,7 @@ function LotEditor({ lot }: { lot: Lot }) {
       <SpacesSection lot={lot} />
       <FeaturesSection locationId={lot.id} />
       <PhotosSection locationId={lot.id} />
+      {status === 'Draft' ? <SubmitSection locationId={lot.id} /> : null}
     </>
   )
 }

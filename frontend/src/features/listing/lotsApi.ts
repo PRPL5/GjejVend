@@ -352,6 +352,89 @@ export function useDeletePhoto(locationId: string) {
   )
 }
 
+const DOCUMENT_TYPES: Record<string, string> = {
+  'application/pdf': 'pdf',
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+}
+export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024
+export const MAX_DOCUMENTS = 5
+
+/** The signed-in user's id (the token's `sub`), which the documents bucket uses as the folder. */
+export function userIdFromToken(token: string): string {
+  try {
+    const payload = (token.split('.')[1] ?? '').replace(/-/g, '+').replace(/_/g, '/')
+    const sub = (JSON.parse(atob(payload)) as { sub?: unknown }).sub
+    if (typeof sub === 'string' && sub) return sub
+  } catch {
+    // fall through
+  }
+  throw new ApiError(401, 'unauthorized')
+}
+
+/** Where a verification document is stored: `<userId>/<random>.<ext>` (the bucket policy needs the user folder). */
+export function documentPath(userId: string, file: File, id: string = crypto.randomUUID()): string {
+  const extension = DOCUMENT_TYPES[file.type]
+  if (!extension) throw new ApiError(400, 'document_type')
+  return `${userId}/${id}.${extension}`
+}
+
+/**
+ * Uploads a verification document (ownership deed, business licence…) to the private
+ * verification-documents bucket with the owner's own token and returns its path. Only the owner and
+ * the admins can read it; the path is sent with the submit request.
+ */
+export function useUploadDocument() {
+  return useMutation({
+    mutationFn: async (file: File) => {
+      if (file.size > MAX_DOCUMENT_BYTES) throw new ApiError(400, 'document_size')
+      const token = await getAccessToken()
+      if (!token) throw new ApiError(401, 'unauthorized')
+      const storagePath = documentPath(userIdFromToken(token), file)
+      let response: Response
+      try {
+        response = await fetch(
+          `${SUPABASE_URL.replace(/\/$/, '')}/storage/v1/object/verification-documents/${storagePath}`,
+          {
+            method: 'POST',
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${token}`,
+              'Content-Type': file.type,
+            },
+            body: file,
+          },
+        )
+      } catch {
+        throw new ApiError(0, 'network')
+      }
+      if (!response.ok) throw new ApiError(response.status, 'document_upload')
+      return storagePath
+    },
+  })
+}
+
+/** Sends a draft (or rejected) lot to the admins: Draft → PendingReview (POST /submit). */
+export function useSubmitForReview(locationId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (documentPaths: string[]) =>
+      unwrap(
+        api.POST('/api/listings/{locationId}/submit', {
+          ...path(locationId),
+          body: { documentPaths },
+        }),
+      ),
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: lotKeys.lot(locationId) }),
+        client.invalidateQueries({ queryKey: lotKeys.part(locationId, 'review') }),
+        client.invalidateQueries({ queryKey: lotKeys.mine }),
+      ])
+    },
+  })
+}
+
 /** The request body for PUT /api/listings/{id}: the saved lot with the edited fields on top. */
 export function toLotRequest(lot: Lot, changes: Partial<LotRequest>): LotRequest {
   return {

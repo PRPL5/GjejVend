@@ -55,11 +55,16 @@ export function Section({
   )
 }
 
-/** Shows our own photo errors in words; everything else uses the shared API error text. */
+/** Shows our own photo and document errors in words; everything else uses the shared API error text. */
 export function SaveError({ error }: { error: unknown }) {
   const { t, i18n } = useTranslation('listings')
-  if (error instanceof ApiError && i18n.exists(`listings:photos.errors.${error.message}`)) {
-    return <ErrorMessage error={new ApiError(400, t(`photos.errors.${error.message}`))} />
+  if (error instanceof ApiError) {
+    for (const group of ['photos', 'submit']) {
+      const key = `${group}.errors.${error.message}`
+      if (i18n.exists(`listings:${key}`)) {
+        return <ErrorMessage error={new ApiError(400, t(key))} />
+      }
+    }
   }
   return <ErrorMessage error={error} />
 }

@@ -154,5 +154,31 @@
     "hours": "Orari",
     "closed": "Mbyllur",
     "allDay": "24 orë"
+  },
+  "submit": {
+    "title": "Dërgo për shqyrtim",
+    "intro": "Ngarko dokumentet që tregojnë se mund ta japësh parkingun me qira, p.sh. fletën e pronësisë, kontratën e qirasë ose licencën e biznesit. I shohin vetëm ti dhe ekipi ynë.",
+    "upload": "Ngarko dokument",
+    "uploading": "Duke ngarkuar…",
+    "hint": "PDF, JPG ose PNG, deri në 10 MB. 1 deri në 5 dokumente.",
+    "remove": "Hiq {{name}}",
+    "send": "Dërgo për shqyrtim",
+    "sending": "Duke dërguar…",
+    "sent": "U dërgua. Parkingu është në shqyrtim dhe do të shfaqet në hartë pasi ta aprovojë ekipi ynë.",
+    "errors": {
+      "document_type": "Lloji i skedarit nuk pranohet. Zgjidh PDF, JPG ose PNG.",
+      "document_size": "Dokumenti është më i madh se 10 MB.",
+      "document_upload": "Ngarkimi i dokumentit dështoi. Provo përsëri."
+    }
+  },
+  "wizard": {
+    "s4Title": "Pajisjet dhe fotot",
+    "s4Sub": "Shoferët zgjedhin më lehtë kur shohin hyrjen dhe çfarë ofron parkingu.",
+    "s5Title": "Dokumentet",
+    "s5Sub": "Ekipi ynë i verifikon para se parkingu të dalë në hartë.",
+    "later": "E përfundoj më vonë",
+    "sentTitle": "Parkingu u dërgua për shqyrtim",
+    "sentText": "Do të të njoftojmë kur ta aprovojë ekipi ynë. Deri atëherë mund t’i ndryshosh të dhënat te “Parkingjet e mia”.",
+    "openLot": "Hap parkingun"
   }
 }

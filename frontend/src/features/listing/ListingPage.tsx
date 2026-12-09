@@ -1,15 +1,14 @@
 import 'leaflet/dist/leaflet.css'
 import { divIcon } from 'leaflet'
-import { CircleCheck } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
 import { MapContainer, Marker, useMapEvents } from 'react-leaflet'
-import { ErrorNotice, Button, buttonClass, PageHeader } from '@/components/ui'
+import { ErrorNotice, Button } from '@/components/ui'
 import { SelectField, TextAreaField, TextField } from '@/components/Field'
 import { CITY_CENTER } from '@/features/search/api'
 import { MapTiles } from '@/features/search/LotMap'
 import { useCreateListing, type ListingDraft, type ParkingType } from './api'
+import { WizardFinish, WizardStep } from './WizardFinish'
 
 const PARKING_TYPES: ParkingType[] = [
   'OutdoorLot',
@@ -70,38 +69,15 @@ export function ListingPage() {
     create.mutate(draft)
   }
 
-  if (create.isSuccess) {
-    return (
-      <section className="flex flex-col items-start gap-4 rounded-card bg-surface p-6 shadow-sh-2 sm:p-8">
-        <CircleCheck aria-hidden className="size-10 text-available" />
-        <h1 className="font-display text-3xl font-extrabold tracking-[-0.03em]">
-          {t('listing.doneTitle')}
-        </h1>
-        <p className="max-w-[52ch] text-ink-3">{t('listing.doneText')}</p>
-        <Link to="/owner" className={buttonClass('primary')}>
-          {t('listing.openDashboard')}
-        </Link>
-      </section>
-    )
-  }
+  // The draft lot exists now: steps 4 and 5 (amenities, photos, documents, submit) continue on it.
+  if (create.isSuccess) return <WizardFinish locationId={create.data.id ?? ''} />
 
   const title = t(`listing.s${step}Title`)
   const sub = t(`listing.s${step}Sub`)
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-8">
-      <div className="flex flex-col gap-3">
-        <p className="text-sm font-semibold text-ink-3">{t('listing.step', { n: step })}</p>
-        <div className="flex gap-1" aria-hidden>
-          {[1, 2, 3].map((n) => (
-            <span
-              key={n}
-              className={`h-1.5 flex-1 rounded-full ${n <= step ? 'bg-ink' : 'bg-paper-3'}`}
-            />
-          ))}
-        </div>
-        <PageHeader title={title} description={sub} />
-      </div>
+      <WizardStep step={step} title={title} sub={sub} />
 
       {step === 1 ? (
         <section className="flex flex-col gap-4 rounded-card bg-surface p-5 shadow-sh-2 sm:p-6">

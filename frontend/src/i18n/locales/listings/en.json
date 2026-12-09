@@ -154,5 +154,31 @@
     "hours": "Opening hours",
     "closed": "Closed",
     "allDay": "24 hours"
+  },
+  "submit": {
+    "title": "Send for review",
+    "intro": "Upload documents that show you may rent out this car park, for example the ownership deed, the lease or the business licence. Only you and our team can see them.",
+    "upload": "Upload document",
+    "uploading": "Uploading…",
+    "hint": "PDF, JPG or PNG, up to 10 MB. 1 to 5 documents.",
+    "remove": "Remove {{name}}",
+    "send": "Send for review",
+    "sending": "Sending…",
+    "sent": "Sent. The car park is under review and shows on the map once our team approves it.",
+    "errors": {
+      "document_type": "This file type is not accepted. Choose PDF, JPG or PNG.",
+      "document_size": "The document is larger than 10 MB.",
+      "document_upload": "The upload failed. Try again."
+    }
+  },
+  "wizard": {
+    "s4Title": "Amenities and photos",
+    "s4Sub": "Drivers choose more easily when they see the entrance and what the car park offers.",
+    "s5Title": "Documents",
+    "s5Sub": "Our team checks them before the car park goes on the map.",
+    "later": "Finish later",
+    "sentTitle": "Your car park was sent for review",
+    "sentText": "We will let you know once our team approves it. Until then you can edit it in \"My car parks\".",
+    "openLot": "Open the car park"
   }
 }
