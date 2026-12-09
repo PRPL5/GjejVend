@@ -1,0 +1,151 @@
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Route, Routes, useLocation } from 'react-router-dom'
+import { afterEach, expect, test, vi } from 'vitest'
+import { MapPage } from '@/features/discover/MapPage'
+import { json, mockApi, renderWithProviders, route } from '@/test-utils'
+import { searchableArea, type Bounds, type SearchHit } from './api'
+import { readFilters } from './MapFilters'
+
+// Leaflet does not run in jsdom: the fake map shows one button per pin and one that "moves" the map.
+vi.mock('./LotMap', () => ({
+  MapTiles: () => null,
+  LotMap: ({
+    hits,
+    onSelect,
+    onMove,
+  }: {
+    hits: SearchHit[]
+    onSelect?: (hit: SearchHit) => void
+    onMove?: (bounds: Bounds) => void
+  }) => (
+    <div>
+      {hits.map((hit) => (
+        <button key={hit.locationId} type="button" onClick={() => onSelect?.(hit)}>
+          pin {hit.name}
+        </button>
+      ))}
+      <button
+        type="button"
+        onClick={() => onMove?.({ minLat: 42.65, minLng: 21.15, maxLat: 42.67, maxLng: 21.18 })}
+      >
+        move map
+      </button>
+    </div>
+  ),
+}))
+
+afterEach(() => vi.unstubAllGlobals())
+
+const hit = (id: string, name: string, free: number) => ({
+  locationId: id,
+  name,
+  addressLine: 'Rr. Agim Ramadani',
+  neighbourhood: 'Qendra',
+  latitude: 42.66,
+  longitude: 21.16,
+  distanceMeters: 400,
+  parkingType: 'OutdoorLot',
+  hourlyRate: 1,
+  currency: 'EUR',
+  isOpen: true,
+  freeCapacity: free,
+  ratingCount: 0,
+})
+
+function LotStub() {
+  const location = useLocation()
+  return <p>lot page {location.pathname + location.search}</p>
+}
+
+function renderMap(path = '/map') {
+  return renderWithProviders(
+    <Routes>
+      <Route path="/map" element={<MapPage />} />
+      <Route path="/parking/:locationId" element={<LotStub />} />
+    </Routes>,
+    path,
+  )
+}
+
+test('moving the map searches the visible area', async () => {
+  const calls = mockApi((request) => {
+    if (route(request, 'GET', '/api/search')) return json([hit('a', 'Parking Qendra', 12)])
+    if (route(request, 'GET', '/api/search/area')) return json([hit('c', 'Parking Arbëria', 4)])
+    return undefined
+  })
+  renderMap()
+
+  expect(await screen.findByText('Parking Qendra')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'move map' }))
+
+  expect(await screen.findByText('Parking Arbëria')).toBeInTheDocument()
+  expect(screen.queryByText('Parking Qendra')).not.toBeInTheDocument()
+  const area = new URL(calls.find((c) => c.url.includes('/api/search/area'))!.url)
+  expect(area.searchParams.get('MinLat')).toBe('42.65')
+  expect(area.searchParams.get('MaxLng')).toBe('21.18')
+})
+
+test('tapping a pin opens the parking page with the chosen time', async () => {
+  mockApi((request) =>
+    route(request, 'GET', '/api/search') ? json([hit('a', 'Parking Qendra', 12)]) : undefined,
+  )
+  renderMap('/map?from=2026-12-10T10:00:00.000Z&to=2026-12-10T12:00:00.000Z')
+
+  await userEvent.click(await screen.findByRole('button', { name: 'pin Parking Qendra' }))
+
+  expect(
+    screen.getByText(
+      'lot page /parking/a?from=2026-12-10T10%3A00%3A00.000Z&to=2026-12-10T12%3A00%3A00.000Z',
+    ),
+  ).toBeInTheDocument()
+})
+
+test('vehicle type and max price are sent to the search', async () => {
+  const calls = mockApi((request) =>
+    route(request, 'GET', '/api/search') ? json([hit('a', 'Parking Qendra', 12)]) : undefined,
+  )
+  renderMap()
+  await screen.findByText('Parking Qendra')
+
+  await userEvent.selectOptions(screen.getByLabelText('Automjeti'), 'Van')
+  await userEvent.selectOptions(screen.getByLabelText('Çmimi maks. / orë'), '2')
+
+  await waitFor(() => {
+    const last = new URL(calls.at(-1)!.url)
+    expect(last.searchParams.get('VehicleType')).toBe('Van')
+    expect(last.searchParams.get('MaxPrice')).toBe('2')
+  })
+})
+
+test('picking a duration searches that time window from the next quarter hour', async () => {
+  const calls = mockApi((request) =>
+    route(request, 'GET', '/api/search') ? json([hit('a', 'Parking Qendra', 12)]) : undefined,
+  )
+  renderMap()
+  await screen.findByText('Parking Qendra')
+
+  await userEvent.selectOptions(screen.getByLabelText('Sa gjatë'), '3')
+
+  await waitFor(() => {
+    const last = new URL(calls.at(-1)!.url)
+    const from = new Date(last.searchParams.get('From')!)
+    const to = new Date(last.searchParams.get('To')!)
+    expect(to.getTime() - from.getTime()).toBe(3 * 3_600_000)
+    expect(from.getMinutes() % 15).toBe(0)
+  })
+})
+
+test('an area wider than the API allows falls back to the city search', () => {
+  expect(
+    searchableArea({ minLat: 42.65, minLng: 21.15, maxLat: 42.67, maxLng: 21.18 }),
+  ).toBeDefined()
+  expect(searchableArea({ minLat: 42.3, minLng: 20.7, maxLat: 43.0, maxLng: 21.6 })).toBeUndefined()
+  expect(searchableArea(undefined)).toBeUndefined()
+})
+
+test('unknown filter values in the address are ignored', () => {
+  const filters = readFilters(new URLSearchParams('vehicle=Tank&maxPrice=abc'))
+  expect(filters.vehicleType).toBeUndefined()
+  expect(filters.maxPrice).toBeUndefined()
+})

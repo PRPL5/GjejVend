@@ -1,10 +1,10 @@
 import 'leaflet/dist/leaflet.css'
 import { divIcon, latLngBounds, type PointExpression } from 'leaflet'
-import { useEffect, useMemo } from 'react'
-import { MapContainer, Marker, TileLayer, useMap } from 'react-leaflet'
+import { useEffect, useMemo, useRef, type RefObject } from 'react'
+import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet'
 import { useFormat } from '@/features/booking/format'
 import { ARCGIS_API_KEY } from '@/lib/env'
-import { CITY_CENTER, pinStatus, type SearchHit } from './api'
+import { CITY_CENTER, pinStatus, type Bounds, type SearchHit } from './api'
 
 const TILES = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas'
 const LABELLED_TILES =
@@ -13,6 +13,8 @@ type Props = {
   hits: SearchHit[]
   selectedId?: string
   onSelect?: (hit: SearchHit) => void
+  /** Called with the visible area after the driver moves the map; the map then fits the pins only once. */
+  onMove?: (bounds: Bounds) => void
   interactive?: boolean
   fitPadding?: { top: number; bottom: number; side: number }
   className?: string
@@ -40,21 +42,60 @@ export function MapTiles() {
   )
 }
 
-function FitToHits({ hits, padding }: { hits: SearchHit[]; padding: Props['fitPadding'] }) {
+function FitToHits({
+  hits,
+  padding,
+  once,
+  fittingRef,
+}: {
+  hits: SearchHit[]
+  padding: Props['fitPadding']
+  once: boolean
+  fittingRef: RefObject<boolean>
+}) {
   const map = useMap()
+  const done = useRef(false)
   useEffect(() => {
-    if (hits.length === 0) return
+    if (hits.length === 0 || (once && done.current)) return
+    done.current = true
     const bounds = latLngBounds(hits.map((hit) => [hit.latitude ?? 0, hit.longitude ?? 0]))
     const pad = padding ?? { top: 48, bottom: 48, side: 48 }
     const topLeft: PointExpression = [pad.side, pad.top]
     const bottomRight: PointExpression = [pad.side, pad.bottom]
+    // Without animation fitBounds moves the map synchronously, so the flag hides this move from onMove.
+    fittingRef.current = true
     map.fitBounds(bounds, {
       paddingTopLeft: topLeft,
       paddingBottomRight: bottomRight,
       maxZoom: 16,
       animate: false,
     })
-  }, [map, hits, padding])
+    fittingRef.current = false
+  }, [map, hits, padding, once, fittingRef])
+  return null
+}
+
+/** Reports the visible area after the driver drags or zooms the map (not after our own fit). */
+function ReportMoves({
+  onMove,
+  fittingRef,
+}: {
+  onMove: (bounds: Bounds) => void
+  fittingRef: RefObject<boolean>
+}) {
+  useMapEvents({
+    moveend: (event) => {
+      if (fittingRef.current) return
+      const box = event.target.getBounds()
+      const round = (value: number) => Math.round(value * 10_000) / 10_000
+      onMove({
+        minLat: round(box.getSouth()),
+        minLng: round(box.getWest()),
+        maxLat: round(box.getNorth()),
+        maxLng: round(box.getEast()),
+      })
+    },
+  })
   return null
 }
 
@@ -62,12 +103,14 @@ export function LotMap({
   hits,
   selectedId,
   onSelect,
+  onMove,
   interactive = true,
   fitPadding,
   className = '',
   label,
 }: Props) {
   const format = useFormat()
+  const fittingRef = useRef(false)
   const icons = useMemo(
     () =>
       new Map(
@@ -102,7 +145,8 @@ export function LotMap({
         className="size-full"
       >
         <MapTiles />
-        <FitToHits hits={hits} padding={fitPadding} />
+        <FitToHits hits={hits} padding={fitPadding} once={onMove != null} fittingRef={fittingRef} />
+        {onMove ? <ReportMoves onMove={onMove} fittingRef={fittingRef} /> : null}
         {hits.map((hit) => (
           <Marker
             key={hit.locationId}

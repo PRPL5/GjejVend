@@ -1,14 +1,12 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { EmptyState, ErrorMessage } from '@/components/Feedback'
 import { buttonClass, Loading } from '@/components/ui'
-import { useFormat } from '@/features/booking/format'
-import { useCitySearch, type SearchHit } from '@/features/search/api'
+import { searchableArea, useMapSearch, type Bounds, type SearchHit } from '@/features/search/api'
 import { lotPath, useLotLabels } from '@/features/search/labels'
 import { LotMap } from '@/features/search/LotMap'
-
-const CHEAP_PRICE = 1
+import { MapFilters, readFilters } from '@/features/search/MapFilters'
 
 type Sort = 'near' | 'cheap'
 
@@ -19,38 +17,42 @@ const chip = (on: boolean) =>
 
 export function MapPage() {
   const { t } = useTranslation()
-  const format = useFormat()
   const labels = useLotLabels()
-  const [params] = useSearchParams()
-  const from = params.get('from') ?? undefined
-  const to = params.get('to') ?? undefined
+  const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const filters = readFilters(params)
+  const { from, to } = filters
   const hood = params.get('hood')
-  const search = useCitySearch({ from, to })
+  const [bounds, setBounds] = useState<Bounds>()
+  const search = useMapSearch(filters, searchableArea(bounds))
   const [onlyFree, setOnlyFree] = useState(false)
-  const [onlyCheap, setOnlyCheap] = useState(false)
   const [sort, setSort] = useState<Sort>('near')
   const [selectedId, setSelectedId] = useState<string>()
 
   const hits = useMemo(() => {
     const all = (search.data ?? []).filter(
-      (hit) =>
-        (!hood || hit.neighbourhood === hood) &&
-        (!onlyFree || (hit.freeCapacity ?? 0) > 0) &&
-        (!onlyCheap || (hit.hourlyRate ?? Infinity) < CHEAP_PRICE),
+      (hit) => (!hood || hit.neighbourhood === hood) && (!onlyFree || (hit.freeCapacity ?? 0) > 0),
     )
     return all.sort((a, b) =>
       sort === 'near'
         ? (a.distanceMeters ?? 0) - (b.distanceMeters ?? 0)
         : (a.hourlyRate ?? Infinity) - (b.hourlyRate ?? Infinity),
     )
-  }, [search.data, hood, onlyFree, onlyCheap, sort])
+  }, [search.data, hood, onlyFree, sort])
 
   const selected = hits.find((hit) => hit.locationId === selectedId)
   const query = from && to ? `?${new URLSearchParams({ from, to })}` : ''
 
-  function select(hit: SearchHit) {
-    setSelectedId(hit.locationId)
-    document.getElementById(`lot-${hit.locationId}`)?.scrollIntoView({ block: 'nearest' })
+  // Tapping a pin opens the parking page, with the chosen time (Done when of the Map card).
+  function open(hit: SearchHit) {
+    navigate(`${lotPath(hit)}${query}`, { state: { hit } })
+  }
+
+  function clearFilters() {
+    setOnlyFree(false)
+    const next = new URLSearchParams()
+    if (hood) next.set('hood', hood)
+    setParams(next, { replace: true })
   }
 
   return (
@@ -60,6 +62,7 @@ export function MapPage() {
           <h1 className="font-display text-3xl font-extrabold tracking-[-0.03em]">
             {hood ?? t('nav.map')}
           </h1>
+          <MapFilters />
           <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
             <button
               type="button"
@@ -68,14 +71,6 @@ export function MapPage() {
               onClick={() => setOnlyFree(!onlyFree)}
             >
               {t('mapPage.filterFree')}
-            </button>
-            <button
-              type="button"
-              aria-pressed={onlyCheap}
-              className={chip(onlyCheap)}
-              onClick={() => setOnlyCheap(!onlyCheap)}
-            >
-              {t('mapPage.filterCheap', { price: format.money(CHEAP_PRICE, 'EUR') })}
             </button>
           </div>
           <div className="flex items-center justify-between gap-4 text-sm">
@@ -102,23 +97,16 @@ export function MapPage() {
         ) : null}
         {search.isSuccess && hits.length === 0 ? (
           <EmptyState>
-            {search.data.length === 0 ? (
-              t('discover.empty')
-            ) : (
-              <span className="flex flex-col items-start gap-1">
-                {t('mapPage.noMatch')}
-                <button
-                  type="button"
-                  className="font-semibold text-ink underline underline-offset-3"
-                  onClick={() => {
-                    setOnlyFree(false)
-                    setOnlyCheap(false)
-                  }}
-                >
-                  {t('mapPage.clear')}
-                </button>
-              </span>
-            )}
+            <span className="flex flex-col items-start gap-1">
+              {t('mapPage.noMatch')}
+              <button
+                type="button"
+                className="font-semibold text-ink underline underline-offset-3"
+                onClick={clearFilters}
+              >
+                {t('mapPage.clear')}
+              </button>
+            </span>
           </EmptyState>
         ) : null}
 
@@ -157,7 +145,8 @@ export function MapPage() {
         <LotMap
           hits={hits}
           selectedId={selectedId}
-          onSelect={select}
+          onSelect={open}
+          onMove={setBounds}
           label={t('discover.mapLabel')}
           className="absolute inset-0"
         />

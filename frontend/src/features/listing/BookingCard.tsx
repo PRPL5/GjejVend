@@ -7,7 +7,7 @@ import { buttonClass } from '@/components/ui'
 import { fromLocalInput, toLocalInput, useFormat } from '@/features/booking/format'
 import { useQuote, useStayAvailability } from './lotsApi'
 
-const DURATIONS = [1, 2, 3, 4, 6, 8, 12, 24]
+export const DURATIONS = [1, 2, 3, 4, 6, 8, 12, 24]
 const HOUR = 3_600_000
 
 /** The next quarter hour, at least 15 minutes from now: the earliest a driver can sensibly arrive. */
