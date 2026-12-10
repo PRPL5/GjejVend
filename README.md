@@ -6,7 +6,15 @@ Parking marketplace for Pristina: owners list lots (location, price, hours, live
 - **Frontend:** React + TypeScript + Vite (`frontend/`)
 - **Contract:** OpenAPI spec exposed by the API at `/swagger/v1/swagger.json`
 
-## Quick start
+## Run with Docker
+
+```bash
+docker compose up --build
+```
+
+Web: http://localhost:5173, API: http://localhost:5185/swagger, database: `localhost:5433` (user `postgres`, password `gjejvend_dev`). The local database is migrated automatically and starts empty. Sign-in needs a Supabase project: copy `.env.example` to `.env` and fill it in.
+
+## Quick start without Docker
 
 ```bash
 cd backend && cp .env.example .env   # fill in the Supabase password
@@ -28,4 +36,4 @@ The API uses the existing Supabase Postgres project through EF Core (`GjejVendDb
 - **Bookings:** create and extend bookings only through `create_booking` / `extend_booking`. They lock the location, check opening hours (in the location timezone), overrides and capacity, and price the booking. An exclusion constraint prevents overlapping bookings of the same space. `pg_cron` expires unpaid pending bookings every minute. Every EF connection opened during an authenticated request sets `app.actor_id` to the caller, so status history and audit logs record who acted. The API also runs a background job every minute that completes overdue `active` bookings and marks `confirmed` bookings never checked in as `no_show`; set `Bookings__CloseOverdue=false` to turn it off for a local run against a shared database.
 - **Tests:** `dotnet test` runs the integration tests against a disposable `postgis/postgis:16-3.4` container (Docker required).
 
-`docker compose up -d db` still starts a local Postgres + PostGIS if you prefer to work offline; point `ConnectionStrings__Default` at it.
+`docker compose up -d db` starts only the local Postgres + PostGIS (port 5433); point `ConnectionStrings__Default` at it to work offline.

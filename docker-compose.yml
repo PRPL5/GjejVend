@@ -1,30 +1,81 @@
+# Runs the whole app locally:  docker compose up --build
+# Web http://localhost:5173 | API http://localhost:5185/swagger | database localhost:5433
+# Optional settings go in a root .env file (see .env.example).
+name: gjejvend
+
 services:
   db:
     image: postgis/postgis:16-3.4
     environment:
       POSTGRES_DB: gjejvend
-      POSTGRES_USER: gjejvend
+      POSTGRES_USER: postgres
       POSTGRES_PASSWORD: gjejvend_dev
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - dbdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U gjejvend -d gjejvend"]
+      # -h forces TCP, so the temporary server used during first-time init does not count as ready.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d gjejvend"]
       interval: 5s
       timeout: 3s
-      retries: 10
+      retries: 20
 
+  # Applies the EF Core migrations, then exits. Always targets the local db above, never a remote one.
+  migrate:
+    build:
+      context: ./backend
+      target: migrate
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Default: Host=db;Port=5432;Database=gjejvend;Username=postgres;Password=gjejvend_dev
+      Supabase__Url: ${SUPABASE_URL:-https://example.supabase.co}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build:
+      context: ./backend
+      target: api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Default: ${API_CONNECTION_STRING:-Host=db;Port=5432;Database=gjejvend;Username=postgres;Password=gjejvend_dev}
+      Supabase__Url: ${SUPABASE_URL:-https://example.supabase.co}
+      Stripe__SecretKey: ${STRIPE_SECRET_KEY:-}
+      Stripe__WebhookSecret: ${STRIPE_WEBHOOK_SECRET:-}
+      Frontend__BaseUrl: http://localhost:5173
+      Bookings__CloseOverdue: ${BOOKINGS_CLOSE_OVERDUE:-true}
+    ports:
+      - "127.0.0.1:5185:8080"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:5185
+        VITE_SUPABASE_URL: ${SUPABASE_URL:-}
+        VITE_SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:-}
+        VITE_ARCGIS_API_KEY: ${ARCGIS_API_KEY:-}
+    ports:
+      - "127.0.0.1:5173:80"
+    depends_on:
+      - api
+
+  # Database UI: docker compose --profile tools up
   pgadmin:
     image: dpage/pgadmin4
     profiles: ["tools"]
     environment:
-      PGADMIN_DEFAULT_EMAIL: admin@gjejvend.local
+      PGADMIN_DEFAULT_EMAIL: admin@gjejvend.dev
       PGADMIN_DEFAULT_PASSWORD: admin
     ports:
-      - "5050:80"
+      - "127.0.0.1:5050:80"
     depends_on:
       - db
 
 volumes:
-  pgdata:
+  dbdata:
