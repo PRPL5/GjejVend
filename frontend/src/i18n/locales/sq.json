@@ -77,7 +77,8 @@
     "setupHint": "Lidh të dhënat e bankës përmes Stripe për të marrë fitimet.",
     "payoutsReady": "Faleminderit! Stripe po i verifikon të dhënat. Do t'i marrësh pagesat sapo të përfundojë.",
     "payoutsRefresh": "Konfigurimi u ndërpre. Fillo përsëri për ta përfunduar.",
-    "notProvider": "Vetëm pronarët e parkingjeve kanë panel."
+    "notProvider": "Vetëm pronarët e parkingjeve kanë panel.",
+    "change": "{{change}} krahasuar me periudhën e kaluar"
   },
   "admin": {
     "settingsTitle": "Komisioni dhe rimbursimet",
@@ -165,8 +166,13 @@
       "system": "sistemi",
       "previous": "Mbrapa",
       "next": "Para",
-      "page": "Faqja {{page}} nga {{pages}}"
-    }
+      "page": "Faqja {{page}} nga {{pages}}",
+      "actorFilter": "Ndryshuar nga (ID e përdoruesit)"
+    },
+    "balances": "Bilancet e pronarëve",
+    "recordHint": "Pagove dikë jashtë Stripe? Zgjidh periudhën, shkruaj referencën e pagesës dhe shënoje si të paguar.",
+    "reference": "Referenca e pagesës",
+    "markPaid": "Shëno si të paguar"
   },
   "report": {
     "button": "Raporto",
@@ -371,7 +377,8 @@
     "s3Text": "I vendos ti dhe i ndryshon kur të duash.",
     "s4": "Pagesat",
     "s4Text": "Paraja për rezervimet vjen në llogarinë tënde.",
-    "closing": "Rezervimi i parë mund të vijë këtë javë."
+    "closing": "Rezervimi i parë mund të vijë këtë javë.",
+    "fee": "GjejVend mban një tarifë {{percent}}% nga çdo rezervim i paguar."
   },
   "listing": {
     "title": "Listo parkingun",
@@ -408,5 +415,15 @@
     "doneTitle": "Parkingu u ruajt",
     "doneText": "Për ta publikuar në hartë, ekipi ynë duhet ta verifikojë. Ngarko nga paneli dokumentet që vërtetojnë se mund ta japësh parkingun me qira.",
     "openDashboard": "Hap panelin"
+  },
+  "receipt": {
+    "title": "Dëftesa",
+    "reference": "Referenca",
+    "lot": "Parkingu",
+    "period": "Periudha",
+    "plate": "Targa",
+    "total": "Totali i paguar",
+    "commission": "Komisioni i platformës",
+    "print": "Printo / ruaj si PDF"
   }
 }

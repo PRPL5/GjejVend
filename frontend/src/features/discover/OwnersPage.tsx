@@ -1,7 +1,9 @@
 import { CircleDollarSign, MapPinned, Minus, Plus, ReceiptText, Smartphone } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { api, unwrap } from '@/api/http'
 import { buttonClass } from '@/components/ui'
 import { useFormat } from '@/features/booking/format'
 
@@ -60,6 +62,8 @@ export function OwnersPage() {
   const [hours, setHours] = useState(4)
   const [price, setPrice] = useState(0.8)
   const gross = spots * hours * price * DAYS
+  const fee = useQuery({ queryKey: ['fees'], queryFn: () => unwrap(api.GET('/api/fees')) }).data
+    ?.commissionRate
 
   const benefits = [
     { Icon: CircleDollarSign, title: t('ownersPage.b1'), text: t('ownersPage.b1Text') },
@@ -158,6 +162,11 @@ export function OwnersPage() {
             {format.money(gross, 'EUR')}
           </p>
           <p className="text-sm text-ink-muted">{t('ownersPage.grossNote')}</p>
+          {fee != null ? (
+            <p className="text-sm text-ink-muted">
+              {t('ownersPage.fee', { percent: Math.round(fee * 1000) / 10 })}
+            </p>
+          ) : null}
         </div>
       </section>
 

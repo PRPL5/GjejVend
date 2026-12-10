@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, unwrap } from '@/api/http'
 import type { components } from '@/api/generated/schema'
+import { getAccessToken } from '@/lib/auth'
+import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/env'
 
 export type PayoutStatus = components['schemas']['PayoutStatus']
 export type VerificationStatus = components['schemas']['VerificationRequestStatus']
@@ -64,6 +66,44 @@ export function useVerifications(status: VerificationStatus) {
   })
 }
 
+export function useOpenDocument() {
+  return useMutation({
+    mutationFn: async (path: string) => {
+      const base = `${SUPABASE_URL.replace(/\/$/, '')}/storage/v1`
+      const response = await fetch(`${base}/object/sign/verification-documents/${path}`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${(await getAccessToken()) ?? SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ expiresIn: 60 }),
+      })
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      const { signedURL } = (await response.json()) as { signedURL: string }
+      return `${base}${signedURL}`
+    },
+    onSuccess: (url) => window.open(url, '_blank', 'noopener,noreferrer'),
+  })
+}
+
+export function usePayoutBalances() {
+  return useQuery({
+    queryKey: ['admin', 'payouts', 'balances'],
+    queryFn: () => unwrap(api.GET('/api/admin/payouts/balances')),
+    retry: false,
+  })
+}
+
+export function useRecordPayout() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (body: components['schemas']['RecordPayoutRequest']) =>
+      unwrap(api.POST('/api/admin/payouts/record', { body })),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['admin', 'payouts'] }),
+  })
+}
+
 export function useReviewVerification() {
   const client = useQueryClient()
   return useMutation({
@@ -102,6 +142,7 @@ export function useResolveReport() {
 
 export interface AuditFilters {
   entityType?: string
+  actorId?: string
   from?: string
   to?: string
   page: number

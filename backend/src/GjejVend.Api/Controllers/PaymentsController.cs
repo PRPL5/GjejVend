@@ -27,6 +27,11 @@ public sealed class PaymentsController(
     public async Task<ActionResult<IReadOnlyList<PaidBookingSummary>>> ListInvoices(CancellationToken ct)
         => Ok(await invoices.ListMineAsync(ct));
 
+    [HttpGet("bookings/{bookingId:guid}/receipt")]
+    [Authorize]
+    public async Task<ActionResult<BookingReceipt>> GetReceipt(Guid bookingId, CancellationToken ct)
+        => Ok(await invoices.GetReceiptAsync(bookingId, ct));
+
     /// <summary>The Stripe-hosted invoice and PDF links for one paid booking.</summary>
     [HttpGet("bookings/{bookingId:guid}/invoice")]
     [Authorize]

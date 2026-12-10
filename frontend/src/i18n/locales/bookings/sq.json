@@ -78,7 +78,8 @@
     "upcoming": "Të ardhshme",
     "past": "Të kaluara",
     "empty": "Ende nuk keni rezervime.",
-    "emptyPast": "Nuk keni rezervime të kaluara."
+    "emptyPast": "Nuk keni rezervime të kaluara.",
+    "receipt": "Dëftesa"
   },
   "arrivals": {
     "title": "Ardhjet sot",

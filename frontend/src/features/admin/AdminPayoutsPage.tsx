@@ -5,7 +5,13 @@ import { EmptyState, StatusDot } from '@/components/Feedback'
 import { SelectField, TextField } from '@/components/Field'
 import { formatDate, formatMoney, lastFinishedWeek } from '@/lib/format'
 import { AdminNav } from './AdminNav'
-import { useAdminPayouts, useRunPayouts, type PayoutStatus } from './api'
+import {
+  useAdminPayouts,
+  usePayoutBalances,
+  useRecordPayout,
+  useRunPayouts,
+  type PayoutStatus,
+} from './api'
 import { outcomeTones, payoutTones } from './tones'
 
 const statuses: PayoutStatus[] = ['Pending', 'Processing', 'Paid', 'Failed']
@@ -68,6 +74,66 @@ function RunPayoutsCard() {
   )
 }
 
+function BalancesCard() {
+  const { t } = useTranslation()
+  const balances = usePayoutBalances()
+  const record = useRecordPayout()
+  const [period, setPeriod] = useState(lastFinishedWeek)
+  const [reference, setReference] = useState('')
+
+  return (
+    <Card title={t('admin.balances')}>
+      <p className="max-w-[60ch] text-ink-2">{t('admin.recordHint')}</p>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <TextField
+          label={t('admin.from')}
+          type="date"
+          value={period.start}
+          onChange={(event) => setPeriod({ ...period, start: event.target.value })}
+        />
+        <TextField
+          label={t('admin.to')}
+          type="date"
+          value={period.end}
+          onChange={(event) => setPeriod({ ...period, end: event.target.value })}
+        />
+        <TextField
+          label={t('admin.reference')}
+          value={reference}
+          onChange={(event) => setReference(event.target.value)}
+        />
+      </div>
+      <ErrorNotice error={balances.error ?? record.error} />
+      <ul>
+        {balances.data?.map((row) => (
+          <li
+            key={row.providerId}
+            className="flex flex-wrap items-center gap-4 border-b border-line py-3 last:border-0"
+          >
+            <span className="min-w-0 flex-1 font-semibold">{row.providerName}</span>
+            <span className="tabular font-semibold">{formatMoney(row.balance, row.currency)}</span>
+            <Button
+              variant="secondary"
+              disabled={reference.trim() === '' || (row.balance ?? 0) <= 0}
+              loading={record.isPending}
+              onClick={() =>
+                record.mutate({
+                  providerId: row.providerId,
+                  periodStart: period.start,
+                  periodEnd: period.end,
+                  reference,
+                })
+              }
+            >
+              {t('admin.markPaid')}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}
+
 export function AdminPayoutsPage() {
   const { t } = useTranslation()
   const [status, setStatus] = useState<PayoutStatus | undefined>()
@@ -77,6 +143,7 @@ export function AdminPayoutsPage() {
     <PageShell title={t('admin.payoutsTitle')}>
       <AdminNav />
       <RunPayoutsCard />
+      <BalancesCard />
 
       <section className="flex flex-col gap-4">
         <div className="max-w-xs">

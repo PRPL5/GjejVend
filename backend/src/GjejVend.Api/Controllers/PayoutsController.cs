@@ -9,6 +9,8 @@ public sealed record OnboardingRequest(Guid? ProviderId);
 
 public sealed record RunPayoutsRequest(DateOnly PeriodStart, DateOnly PeriodEnd);
 
+public sealed record RecordPayoutRequest(Guid ProviderId, DateOnly PeriodStart, DateOnly PeriodEnd, string Reference);
+
 [ApiController]
 [Authorize]
 [Route("api/owner")]
@@ -32,6 +34,14 @@ public sealed class AdminPayoutsController(IPayoutService payouts) : ControllerB
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<PayoutDto>>> List([FromQuery] PayoutStatus? status, CancellationToken ct)
         => Ok(await payouts.ListAsync(status, ct));
+
+    [HttpGet("balances")]
+    public async Task<ActionResult<IReadOnlyList<ProviderBalance>>> Balances(CancellationToken ct)
+        => Ok(await payouts.BalancesAsync(ct));
+
+    [HttpPost("record")]
+    public async Task<ActionResult<PayoutDto>> Record([FromBody] RecordPayoutRequest request, CancellationToken ct)
+        => Ok(await payouts.RecordAsync(request.ProviderId, request.PeriodStart, request.PeriodEnd, request.Reference, ct));
 
     /// <summary>Pays every provider with net earnings in the period. Re-running the same period is safe.</summary>
     [HttpPost("run")]

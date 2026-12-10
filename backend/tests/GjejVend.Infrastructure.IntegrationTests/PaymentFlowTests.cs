@@ -201,4 +201,74 @@ public sealed class PaymentFlowTests(DatabaseFixture database)
 
         await Assert.ThrowsAsync<ForbiddenException>(() => Build(db, customer).Payouts.RunAsync(today, today));
     }
+
+    [Fact]
+    public async Task A_cancellation_by_someone_else_refunds_in_full_even_at_short_notice()
+    {
+        await using var connection = await database.OpenAsync();
+        var customer = await connection.CreateUserAsync();
+        var admin = await connection.CreateUserAsync();
+        var booking = await connection.BookAsync(customer, await connection.CreateLocationAsync(), startHours: 1, endHours: 3);
+        await using var db = database.CreateContext(new TestUser(customer));
+        var services = Build(db, customer);
+        await PayAndConfirmAsync(services, booking);
+        await connection.ExecuteAsync(
+            "UPDATE bookings SET status = 'cancelled', cancelled_at = now(), cancelled_by = $2 WHERE id = $1", booking, admin);
+
+        var refund = await services.Refunds.RefundCancelledBookingAsync(booking, DateTime.UtcNow);
+
+        Assert.Equal(3.00m, refund?.Amount);
+    }
+
+    [Fact]
+    public async Task A_recorded_payout_clears_the_balance()
+    {
+        await using var connection = await database.OpenAsync();
+        var customer = await connection.CreateUserAsync();
+        var admin = await connection.CreateUserAsync();
+        await connection.ExecuteAsync("INSERT INTO user_roles (user_id, role) VALUES ($1, 'admin')", admin);
+        var location = await connection.CreateLocationAsync();
+        var providerId = await connection.ScalarAsync<Guid>("SELECT provider_id FROM parking_locations WHERE id = $1", location);
+        var booking = await connection.BookAsync(customer, location); // 4.50 paid, 4.05 earned
+        await using (var customerDb = database.CreateContext(new TestUser(customer)))
+            await PayAndConfirmAsync(Build(customerDb, customer), booking);
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await using var adminDb = database.CreateContext(new TestUser(admin));
+        var payouts = Build(adminDb, admin, new FixedTimeProvider(DateTimeOffset.UtcNow.AddDays(2))).Payouts;
+
+        var paid = await payouts.RecordAsync(providerId, today, today, "BANK-1");
+        var balance = (await payouts.BalancesAsync()).Single(row => row.ProviderId == providerId);
+
+        Assert.Equal(4.05m, paid.Amount);
+        Assert.Equal("Paid", paid.Status);
+        Assert.Equal(0m, balance.Balance);
+        Assert.Contains(await payouts.ListAsync(PayoutStatus.Paid), row => row.Id == paid.Id);
+        await using var ownerDb = database.CreateContext(new TestUser(customer));
+        Assert.Empty(await Build(ownerDb, customer).Payouts.ListMineAsync()); // not their provider
+        await Assert.ThrowsAsync<BusinessRuleException>(() => payouts.RecordAsync(providerId, today, today, "BANK-2"));
+    }
+
+    [Fact]
+    public async Task A_receipt_shows_the_commission_only_to_the_lot_owner()
+    {
+        await using var connection = await database.OpenAsync();
+        var customer = await connection.CreateUserAsync();
+        var stranger = await connection.CreateUserAsync();
+        var location = await connection.CreateLocationAsync();
+        var owner = await connection.ScalarAsync<Guid>(
+            "SELECT p.owner_id FROM parking_providers p JOIN parking_locations l ON l.provider_id = p.id WHERE l.id = $1", location);
+        var booking = await connection.BookAsync(customer, location);
+        await using var db = database.CreateContext(new TestUser(customer));
+        await PayAndConfirmAsync(Build(db, customer), booking);
+        InvoiceService Invoices(Guid user) => new(db, _gateway, new AccessGuard(new TestUser(user), db));
+
+        var forCustomer = await Invoices(customer).GetReceiptAsync(booking);
+        var forOwner = await Invoices(owner).GetReceiptAsync(booking);
+
+        Assert.Equal(4.50m, forCustomer.Total);
+        Assert.Null(forCustomer.Commission);
+        Assert.Equal(0.45m, forOwner.Commission);
+        await Assert.ThrowsAsync<ForbiddenException>(() => Invoices(stranger).GetReceiptAsync(booking));
+    }
 }

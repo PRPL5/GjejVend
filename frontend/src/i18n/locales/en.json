@@ -77,7 +77,8 @@
     "setupHint": "Connect your bank details through Stripe to receive your earnings.",
     "payoutsReady": "Thanks! Stripe is verifying your details. You will receive payouts once that is done.",
     "payoutsRefresh": "The setup was interrupted. Start it again to finish.",
-    "notProvider": "Only parking owners have a dashboard."
+    "notProvider": "Only parking owners have a dashboard.",
+    "change": "{{change}} vs previous period"
   },
   "admin": {
     "settingsTitle": "Commission and refunds",
@@ -165,8 +166,13 @@
       "system": "system",
       "previous": "Previous",
       "next": "Next",
-      "page": "Page {{page}} of {{pages}}"
-    }
+      "page": "Page {{page}} of {{pages}}",
+      "actorFilter": "Changed by (user ID)"
+    },
+    "balances": "Provider balances",
+    "recordHint": "Paid someone outside Stripe? Choose the period, enter the payment reference and mark it paid.",
+    "reference": "Payment reference",
+    "markPaid": "Mark as paid"
   },
   "report": {
     "button": "Report",
@@ -371,7 +377,8 @@
     "s3Text": "You set them and change them whenever you like.",
     "s4": "Payouts",
     "s4Text": "Money for your bookings goes to your account.",
-    "closing": "Your first booking could come this week."
+    "closing": "Your first booking could come this week.",
+    "fee": "GjejVend keeps a {{percent}}% fee from each paid booking."
   },
   "listing": {
     "title": "List your car park",
@@ -408,5 +415,15 @@
     "doneTitle": "Your car park is saved",
     "doneText": "Our team has to verify it before it is published on the map. Upload the documents that show you may rent it out from your dashboard.",
     "openDashboard": "Open the dashboard"
+  },
+  "receipt": {
+    "title": "Receipt",
+    "reference": "Reference",
+    "lot": "Car park",
+    "period": "Period",
+    "plate": "Plate",
+    "total": "Total paid",
+    "commission": "Platform commission",
+    "print": "Print / save as PDF"
   }
 }

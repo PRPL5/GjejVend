@@ -419,6 +419,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/payouts/balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProviderBalance"][];
+                        "application/json": components["schemas"]["ProviderBalance"][];
+                        "text/json": components["schemas"]["ProviderBalance"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/payouts/record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RecordPayoutRequest"];
+                    "text/json": components["schemas"]["RecordPayoutRequest"];
+                    "application/*+json": components["schemas"]["RecordPayoutRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PayoutDto"];
+                        "application/json": components["schemas"]["PayoutDto"];
+                        "text/json": components["schemas"]["PayoutDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/payouts/run": {
         parameters: {
             query?: never;
@@ -1200,6 +1280,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FeesResponse"];
+                        "application/json": components["schemas"]["FeesResponse"];
+                        "text/json": components["schemas"]["FeesResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/listings": {
         parameters: {
             query?: never;
@@ -1916,6 +2033,45 @@ export interface paths {
                         "text/plain": components["schemas"]["PaidBookingSummary"][];
                         "application/json": components["schemas"]["PaidBookingSummary"][];
                         "text/json": components["schemas"]["PaidBookingSummary"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payments/bookings/{bookingId}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    bookingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["BookingReceipt"];
+                        "application/json": components["schemas"]["BookingReceipt"];
+                        "text/json": components["schemas"]["BookingReceipt"];
                     };
                 };
             };
@@ -3092,6 +3248,23 @@ export interface components {
             hostedUrl?: string | null;
             pdfUrl?: string | null;
         };
+        BookingReceipt: {
+            reference?: string | null;
+            lotName?: string | null;
+            address?: string | null;
+            /** Format: date-time */
+            startsAt?: string;
+            /** Format: date-time */
+            endsAt?: string;
+            vehiclePlate?: string | null;
+            /** Format: double */
+            total?: number;
+            currency?: string | null;
+            /** Format: date-time */
+            paidAt?: string | null;
+            /** Format: double */
+            commission?: number | null;
+        };
         /** @enum {string} */
         BookingStatus: "Pending" | "Confirmed" | "Active" | "Completed" | "Cancelled" | "Expired" | "NoShow";
         BookingSummary: {
@@ -3201,6 +3374,10 @@ export interface components {
             ratingAverage?: number | null;
             /** Format: date-time */
             savedAt?: string;
+        };
+        FeesResponse: {
+            /** Format: double */
+            commissionRate?: number | null;
         };
         /** @enum {string} */
         InventoryMode: "Capacity" | "Spaces";
@@ -3423,6 +3600,14 @@ export interface components {
             refundPolicy?: string | null;
             availableRefundPolicies?: string[] | null;
         };
+        ProviderBalance: {
+            /** Format: uuid */
+            providerId?: string;
+            providerName?: string | null;
+            /** Format: double */
+            balance?: number;
+            currency?: string | null;
+        };
         ProviderRequest: {
             providerType?: components["schemas"]["ProviderType"];
             displayName?: string | null;
@@ -3502,6 +3687,15 @@ export interface components {
             validFrom?: string;
             /** Format: date-time */
             validTo?: string | null;
+        };
+        RecordPayoutRequest: {
+            /** Format: uuid */
+            providerId?: string;
+            /** Format: date */
+            periodStart?: string;
+            /** Format: date */
+            periodEnd?: string;
+            reference?: string | null;
         };
         RefundPreview: {
             /** Format: uuid */

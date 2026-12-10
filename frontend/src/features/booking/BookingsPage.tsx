@@ -4,11 +4,13 @@ import { Link } from 'react-router-dom'
 import { Loading, PageHeader } from '@/components/ui'
 import { EmptyState, ErrorMessage, StatusDot } from '@/components/Feedback'
 import { useMyBookings, type BookingSummary } from '@/features/booking/bookingsApi'
+import { usePaidBookings } from '@/features/booking/api'
+import { InvoiceButton } from '@/features/booking/InvoicesPage'
 import { openStatuses, statusTones, useFormat } from '@/features/booking/format'
 
 type Summary = BookingSummary
 
-function BookingRow({ booking }: { booking: Summary }) {
+function BookingRow({ booking, paid }: { booking: Summary; paid: boolean }) {
   const { t } = useTranslation('bookings')
   const format = useFormat()
   return (
@@ -35,6 +37,12 @@ function BookingRow({ booking }: { booking: Summary }) {
         </span>
         <StatusDot tone={statusTones[booking.status]}>{t(`status.${booking.status}`)}</StatusDot>
       </Link>
+      {paid && booking.id ? (
+        <div className="flex flex-wrap items-center justify-end gap-3 px-5 py-2 sm:px-6">
+          <Link to={`/bookings/${booking.id}/receipt`}>{t('list.receipt')}</Link>
+          <InvoiceButton bookingId={booking.id} />
+        </div>
+      ) : null}
     </li>
   )
 }
@@ -42,6 +50,7 @@ function BookingRow({ booking }: { booking: Summary }) {
 export function BookingsPage() {
   const { t } = useTranslation('bookings')
   const bookings = useMyBookings()
+  const paid = new Set((usePaidBookings().data ?? []).map((p) => p.bookingId))
 
   if (bookings.isPending) return <Loading />
   if (bookings.isError)
@@ -66,7 +75,7 @@ export function BookingsPage() {
             ) : (
               <ul className="flex flex-col gap-3">
                 {upcoming.map((b) => (
-                  <BookingRow key={b.id} booking={b} />
+                  <BookingRow key={b.id} booking={b} paid={paid.has(b.id)} />
                 ))}
               </ul>
             )}
@@ -80,7 +89,7 @@ export function BookingsPage() {
             ) : (
               <ul className="flex flex-col gap-3">
                 {past.map((b) => (
-                  <BookingRow key={b.id} booking={b} />
+                  <BookingRow key={b.id} booking={b} paid={paid.has(b.id)} />
                 ))}
               </ul>
             )}

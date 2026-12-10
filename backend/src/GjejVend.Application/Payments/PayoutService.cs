@@ -16,8 +16,16 @@ public sealed record PayoutDto(
 
 public sealed record PayoutRunItem(Guid ProviderId, string ProviderName, string Outcome, decimal Amount, string? Detail);
 
+public sealed record ProviderBalance(Guid ProviderId, string ProviderName, decimal Balance, string Currency);
+
 public interface IPayoutService
 {
+    /// <summary>Admin: what each provider is still owed, from the ledger.</summary>
+    Task<IReadOnlyList<ProviderBalance>> BalancesAsync(CancellationToken ct = default);
+
+    /// <summary>Admin: records a payout made outside Stripe (bank transfer, cash) for a finished period.</summary>
+    Task<PayoutDto> RecordAsync(Guid providerId, DateOnly periodStart, DateOnly periodEnd, string reference, CancellationToken ct = default);
+
     /// <summary>Owner: creates the Stripe Connect account if needed and returns the onboarding link.</summary>
     Task<OnboardingLink> StartOnboardingAsync(Guid? providerId, CancellationToken ct = default);
 
@@ -69,24 +77,17 @@ public sealed class PayoutService(
         return new OnboardingLink(provider.Id, url);
     }
 
-    public async Task<IReadOnlyList<PayoutDto>> ListMineAsync(CancellationToken ct = default)
+    public Task<IReadOnlyList<PayoutDto>> ListMineAsync(CancellationToken ct = default)
     {
         var userId = access.RequireUser();
-        return await Query()
-            .Where(x => x.Provider.OwnerId == userId)
-            .OrderByDescending(x => x.Payout.PeriodStart)
-            .Select(x => ToDto(x.Payout, x.Provider.DisplayName))
-            .ToListAsync(ct);
+        return LoadAsync(db.Set<ProviderPayout>(), db.Set<ParkingProvider>().Where(p => p.OwnerId == userId), ct);
     }
 
     public async Task<IReadOnlyList<PayoutDto>> ListAsync(PayoutStatus? status, CancellationToken ct = default)
     {
         await access.RequireAdminAsync(ct);
-        return await Query()
-            .Where(x => status == null || x.Payout.Status == status)
-            .OrderByDescending(x => x.Payout.PeriodStart).ThenByDescending(x => x.Payout.CreatedAt)
-            .Select(x => ToDto(x.Payout, x.Provider.DisplayName))
-            .ToListAsync(ct);
+        var payouts = db.Set<ProviderPayout>().Where(p => status == null || p.Status == status);
+        return await LoadAsync(payouts, db.Set<ParkingProvider>(), ct);
     }
 
     public async Task<IReadOnlyList<PayoutRunItem>> RunAsync(DateOnly periodStart, DateOnly periodEnd, CancellationToken ct = default)
@@ -108,6 +109,65 @@ public sealed class PayoutService(
         foreach (var provider in providers.OrderBy(p => p.DisplayName))
             results.Add(await PayProviderAsync(provider, periodStart, periodEnd, from, to, ct));
         return results;
+    }
+
+    public async Task<IReadOnlyList<ProviderBalance>> BalancesAsync(CancellationToken ct = default)
+    {
+        await access.RequireAdminAsync(ct);
+        var ids = await db.Set<LedgerEntry>().AsNoTracking()
+            .Where(l => l.ProviderId != null).Select(l => l.ProviderId!.Value).Distinct().ToListAsync(ct);
+        var providers = await db.Set<ParkingProvider>().AsNoTracking()
+            .Where(p => ids.Contains(p.Id)).OrderBy(p => p.DisplayName).ToListAsync(ct);
+
+        var from = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var to = clock.GetUtcNow().UtcDateTime.AddDays(1);
+        var balances = new List<ProviderBalance>();
+        foreach (var provider in providers)
+        {
+            var summary = await earnings.GetProviderEarningsAsync(provider.Id, from, to, ct);
+            balances.Add(new ProviderBalance(provider.Id, provider.DisplayName, summary.Balance, summary.Currency));
+        }
+        return balances;
+    }
+
+    public async Task<PayoutDto> RecordAsync(
+        Guid providerId, DateOnly periodStart, DateOnly periodEnd, string reference, CancellationToken ct = default)
+    {
+        await access.RequireAdminAsync(ct);
+        if (string.IsNullOrWhiteSpace(reference)) throw new BusinessRuleException("Enter the payment reference.");
+        if (periodEnd < periodStart) throw new BusinessRuleException("The period end must not be before its start.");
+        if (periodEnd >= DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime))
+            throw new BusinessRuleException("Only finished days can be paid out. Choose a period that ended before today.");
+
+        var provider = await db.Set<ParkingProvider>().FirstOrDefaultAsync(p => p.Id == providerId, ct)
+                       ?? throw new NotFoundException("Provider not found.");
+        if (await db.Set<ProviderPayout>().AnyAsync(p => p.ProviderId == providerId
+                && p.Status != PayoutStatus.Failed && p.PeriodStart <= periodEnd && p.PeriodEnd >= periodStart, ct))
+            throw new BusinessRuleException("A payout already covers this period.");
+
+        var summary = await earnings.GetProviderEarningsAsync(providerId,
+            periodStart.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
+            periodEnd.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc), ct);
+        if (summary.Net <= 0) throw new BusinessRuleException("Nothing to pay out for this period.");
+
+        var payout = new ProviderPayout
+        {
+            Id = Guid.NewGuid(),
+            ProviderId = providerId,
+            Amount = summary.Net,
+            Currency = summary.Currency,
+            PeriodStart = periodStart,
+            PeriodEnd = periodEnd,
+            Status = PayoutStatus.Pending,
+        };
+        db.Set<ProviderPayout>().Add(payout);
+        await db.SaveChangesAsync(ct);
+
+        payout.ProviderReference = reference.Trim();
+        payout.Status = PayoutStatus.Paid; // the database writes the ledger entry
+        payout.PaidAt = clock.GetUtcNow().UtcDateTime;
+        await db.SaveChangesAsync(ct);
+        return ToDto(payout, provider.DisplayName);
     }
 
     private async Task<PayoutRunItem> PayProviderAsync(
@@ -158,13 +218,18 @@ public sealed class PayoutService(
         return Result("paid", payout.Amount);
     }
 
-    private IQueryable<PayoutWithProvider> Query()
-        => from payout in db.Set<ProviderPayout>().AsNoTracking()
-           join provider in db.Set<ParkingProvider>().AsNoTracking() on payout.ProviderId equals provider.Id
-           select new PayoutWithProvider(payout, provider);
+    /// <summary>Filter before calling: EF cannot translate a Where over the projected result.</summary>
+    private static async Task<IReadOnlyList<PayoutDto>> LoadAsync(
+        IQueryable<ProviderPayout> payouts, IQueryable<ParkingProvider> providers, CancellationToken ct)
+    {
+        var rows = await (
+            from payout in payouts.AsNoTracking()
+            join provider in providers.AsNoTracking() on payout.ProviderId equals provider.Id
+            orderby payout.PeriodStart descending, payout.CreatedAt descending
+            select new { payout, provider.DisplayName }).ToListAsync(ct);
+        return rows.Select(x => ToDto(x.payout, x.DisplayName)).ToList();
+    }
 
     private static PayoutDto ToDto(ProviderPayout p, string providerName)
         => new(p.Id, p.ProviderId, providerName, p.Amount, p.Currency, p.PeriodStart, p.PeriodEnd, p.Status.ToString(), p.PaidAt);
-
-    private sealed record PayoutWithProvider(ProviderPayout Payout, ParkingProvider Provider);
 }

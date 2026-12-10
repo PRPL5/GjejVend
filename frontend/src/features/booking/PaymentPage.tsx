@@ -27,6 +27,7 @@ export function PaymentPage() {
           {outcome === 'cancelled' ? (
             <Notice tone="warning">{t('payment.cancelled')}</Notice>
           ) : null}
+          <Notice tone="warning">{t('bookings:checkout.paymentNote')}</Notice>
           <PaymentStep bookingId={bookingId} />
         </Card>
       )}

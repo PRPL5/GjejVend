@@ -78,7 +78,8 @@
     "upcoming": "Upcoming",
     "past": "Past",
     "empty": "You have no bookings yet.",
-    "emptyPast": "No past bookings."
+    "emptyPast": "No past bookings.",
+    "receipt": "Receipt"
   },
   "arrivals": {
     "title": "Today's arrivals",

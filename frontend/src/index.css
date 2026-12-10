@@ -267,3 +267,11 @@
     background: var(--color-lime);
   }
 }
+
+/* Printing a receipt: leave out the app's navigation. */
+@media print {
+  header nav,
+  header button {
+    display: none;
+  }
+}

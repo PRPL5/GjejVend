@@ -6,7 +6,7 @@ import { EmptyState, StatusDot } from '@/components/Feedback'
 import { SelectField, TextAreaField } from '@/components/Field'
 import { formatDate } from '@/lib/format'
 import { AdminNav } from './AdminNav'
-import { useReviewVerification, useVerifications, type VerificationStatus } from './api'
+import { useOpenDocument, useReviewVerification, useVerifications, type VerificationStatus } from './api'
 import { verificationTones } from './tones'
 
 const statuses: VerificationStatus[] = ['Pending', 'Approved', 'Rejected']
@@ -59,6 +59,28 @@ function ReviewActions({ id }: { id: string }) {
   )
 }
 
+function Documents({ paths }: { paths: string[] }) {
+  const { t } = useTranslation()
+  const open = useOpenDocument()
+
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="flex items-center gap-2 text-sm text-ink-2">
+        <FileText aria-hidden className="size-4" />
+        {t('admin.verification.documents', { count: paths.length })}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {paths.map((path) => (
+          <Button key={path} variant="ghost" onClick={() => open.mutate(path)}>
+            {path.split('/').pop()}
+          </Button>
+        ))}
+      </div>
+      <ErrorNotice error={open.error} />
+    </div>
+  )
+}
+
 export function VerificationQueuePage() {
   const { t } = useTranslation()
   const [status, setStatus] = useState<VerificationStatus>('Pending')
@@ -101,10 +123,7 @@ export function VerificationQueuePage() {
                   {t(`admin.verification.status.${item.status ?? 'Pending'}`)}
                 </StatusDot>
               </div>
-              <p className="flex items-center gap-2 text-sm text-ink-2">
-                <FileText aria-hidden className="size-4" />
-                {t('admin.verification.documents', { count: item.documentPaths?.length ?? 0 })}
-              </p>
+              <Documents paths={item.documentPaths ?? []} />
               {item.reviewNotes ? <p className="text-sm text-ink-2">“{item.reviewNotes}”</p> : null}
               {item.status === 'Pending' && item.id ? <ReviewActions id={item.id} /> : null}
             </Card>

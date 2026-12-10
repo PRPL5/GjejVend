@@ -69,7 +69,7 @@ public sealed class RefundService(
         var booking = await db.Set<Booking>().AsNoTracking().FirstOrDefaultAsync(b => b.Id == bookingId, ct)
                       ?? throw new NotFoundException("Booking not found.");
 
-        var policy = await policies.ResolveAsync(ct);
+        var policy = await PolicyForAsync(booking, ct);
         var refundable = await RefundableAmountAsync(payment, ct);
         var decision = policy.Decide(new RefundContext(refundable, booking.StartsAt, cancelledAt));
         var amount = Math.Min(decision.Amount, refundable);
@@ -87,6 +87,12 @@ public sealed class RefundService(
         var refundable = await RefundableAmountAsync(payment, ct);
         return refundable <= 0 ? null : await IssueRefundAsync(payment, refundable, reason, ct);
     }
+
+    /// <summary>The platform policy applies when the driver cancels; anyone else cancelling refunds in full.</summary>
+    private async Task<IRefundPolicy> PolicyForAsync(Booking booking, CancellationToken ct)
+        => booking.CancelledBy is { } by && by != booking.CustomerId
+            ? new FullRefundPolicy()
+            : await policies.ResolveAsync(ct);
 
     private async Task<Refund> IssueRefundAsync(Payment payment, decimal amount, string reason, CancellationToken ct)
     {

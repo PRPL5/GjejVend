@@ -48,10 +48,12 @@ export function AuditLogPage() {
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [page, setPage] = useState(1)
+  const [actor, setActor] = useState('')
   const [openRow, setOpenRow] = useState<string | null>(null)
 
   const logs = useAuditLogs({
     entityType: entityType || undefined,
+    actorId: /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(actor) ? actor : undefined,
     from: startOfDay(from),
     to: dayAfter(to),
     page,
@@ -69,7 +71,7 @@ export function AuditLogPage() {
   return (
     <PageShell title={t('admin.audit.title')}>
       <AdminNav />
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2">
         <SelectField
           label={t('admin.audit.entity')}
           value={entityType}
@@ -82,6 +84,11 @@ export function AuditLogPage() {
             </option>
           ))}
         </SelectField>
+        <TextField
+          label={t('admin.audit.actorFilter')}
+          value={actor}
+          onChange={(event) => changeFilter(() => setActor(event.target.value.trim()))}
+        />
         <TextField
           label={t('admin.from')}
           type="date"

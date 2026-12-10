@@ -16,14 +16,18 @@ function startOfToday(now: Date): Date {
 function EarningsSection({
   title,
   range,
+  previous,
   lead = false,
 }: {
   title: string
   range: Range
+  previous: Range
   lead?: boolean
 }) {
   const { t } = useTranslation()
   const earnings = useEarnings(range)
+  const before = useEarnings(previous).data?.net ?? 0
+  const change = before > 0 ? (((earnings.data?.net ?? 0) - before) / before) * 100 : null
 
   return (
     <section className="flex flex-col gap-4 rounded-card bg-surface p-5 shadow-sh-2 sm:p-6">
@@ -42,6 +46,11 @@ function EarningsSection({
             <p className="text-sm text-ink-2">
               {t('owner.bookings', { count: earnings.data.paidBookings ?? 0 })}
             </p>
+            {change !== null ? (
+              <p className="tabular text-sm text-ink-2">
+                {t('owner.change', { change: `${change >= 0 ? '+' : ''}${change.toFixed(1)}%` })}
+              </p>
+            ) : null}
           </div>
           <dl className="grid grid-cols-2 gap-6 sm:grid-cols-3">
             <Stat
@@ -73,6 +82,11 @@ export function OwnerDashboardPage() {
     to: now.toISOString(),
   }
 
+  const daysAgo = (date: string, days: number) =>
+    new Date(Date.parse(date) - days * 86_400_000).toISOString()
+  const yesterday: Range = { from: daysAgo(today.from, 1), to: daysAgo(today.to, 1) }
+  const lastWeek: Range = { from: daysAgo(week.from, 7), to: week.from }
+
   const payouts = useMyPayouts()
   const setup = useStartPayoutSetup()
   const payoutsState = search.get('payouts')
@@ -103,8 +117,8 @@ export function OwnerDashboardPage() {
       ) : null}
 
       <FreeSpotControl />
-      <EarningsSection title={t('owner.today')} range={today} lead />
-      <EarningsSection title={t('owner.week')} range={week} />
+      <EarningsSection title={t('owner.today')} range={today} previous={yesterday} lead />
+      <EarningsSection title={t('owner.week')} range={week} previous={lastWeek} />
 
       <section className="flex flex-col gap-4 rounded-card bg-surface p-5 shadow-sh-2 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
