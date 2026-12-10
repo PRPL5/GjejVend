@@ -1,6 +1,7 @@
 import { MapPin, Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useFormat } from '@/features/booking/format'
+import { ReportButton } from '@/features/moderation/ReportButton'
 import { useLotReviews, usePublicLot } from './lotsApi'
 
 /** The description and arrival steps of a published lot. Access codes are never here, only on the ticket. */
@@ -69,6 +70,11 @@ export function LotReview({ locationId }: { locationId: string }) {
           <span className="font-semibold text-ink">{t('public.ownerReply')} </span>
           {review.providerResponse}
         </p>
+      ) : null}
+      {review.id ? (
+        <div className="self-start empty:hidden">
+          <ReportButton target={{ reviewId: review.id }} />
+        </div>
       ) : null}
     </section>
   )

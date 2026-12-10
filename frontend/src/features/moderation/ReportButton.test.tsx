@@ -1,10 +1,31 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { jsonResponse, renderWithProviders } from '@/test-utils'
+import { useSession } from '@/features/auth/session'
 import { ReportButton } from './ReportButton'
 
-afterEach(() => vi.restoreAllMocks())
+beforeEach(() =>
+  useSession.getState().setSession({
+    accessToken: 'token',
+    refreshToken: 'refresh',
+    expiresAt: Math.floor(Date.now() / 1000) + 3600,
+    email: 'driver@example.com',
+  }),
+)
+
+afterEach(() => {
+  useSession.getState().setSession(null)
+  vi.restoreAllMocks()
+})
+
+test('is hidden from signed-out visitors', () => {
+  useSession.getState().setSession(null)
+
+  renderWithProviders(<ReportButton target={{ locationId: 'lot-1' }} />)
+
+  expect(screen.queryByRole('button', { name: 'Raporto' })).not.toBeInTheDocument()
+})
 
 test('asks for a description before sending', async () => {
   const fetchMock = vi.spyOn(globalThis, 'fetch')

@@ -8,6 +8,7 @@ import { useFormat } from '@/features/booking/format'
 import { BookingCard } from '@/features/listing/BookingCard'
 import { LotArrival, LotReview } from '@/features/listing/LotAbout'
 import { OpeningHours } from '@/features/listing/OpeningHours'
+import { ReportButton } from '@/features/moderation/ReportButton'
 import { photoUrl, useCitySearch, usePhotos, type SearchHit } from '@/features/search/api'
 import { useLotLabels } from '@/features/search/labels'
 import { LotMap } from '@/features/search/LotMap'
@@ -88,6 +89,9 @@ function LotDetail({ hit }: { hit: SearchHit }) {
             </span>
           ) : null}
         </p>
+        <div className="self-start empty:hidden">
+          <ReportButton target={{ locationId: hit.locationId }} />
+        </div>
       </header>
 
       <Gallery locationId={hit.locationId} name={hit.name ?? ''} />

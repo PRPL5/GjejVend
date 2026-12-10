@@ -11,6 +11,7 @@ import {
   type OwnerReview,
 } from '@/features/booking/bookingsApi'
 import { useFormat } from '@/features/booking/format'
+import { ReportButton } from '@/features/moderation/ReportButton'
 
 function ReviewItem({ review }: { review: OwnerReview }) {
   const { t } = useTranslation('bookings')
@@ -56,6 +57,9 @@ function ReviewItem({ review }: { review: OwnerReview }) {
           {t('ownerReviews.submit')}
         </Button>
       </form>
+      <div className="self-start empty:hidden">
+        <ReportButton target={{ reviewId: review.id }} />
+      </div>
     </li>
   )
 }

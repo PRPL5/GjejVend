@@ -10,6 +10,7 @@ import type { components } from '@/api/generated/schema'
 import { SelectField, TextAreaField } from '@/components/Field'
 import { Sheet } from '@/components/Sheet'
 import { Button, ErrorNotice, Notice } from '@/components/ui'
+import { useSession } from '@/features/auth/session'
 
 type Category = components['schemas']['ReportCategory']
 
@@ -91,10 +92,16 @@ function ReportForm({ target, onClose }: { target: ReportTarget; onClose: () => 
   )
 }
 
-/** Drop this next to a lot, a review or a profile. Opens a small form and sends the report to the admins. */
+/**
+ * Drop this next to a lot, a review or a profile. Opens a small form and sends the report to the admins.
+ * Only signed-in users can report, so it renders nothing otherwise.
+ */
 export function ReportButton({ target }: { target: ReportTarget }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
+  const signedIn = useSession((state) => state.session !== null)
+
+  if (!signedIn) return null
 
   return (
     <>
