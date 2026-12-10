@@ -1,0 +1,26 @@
+# Local test stack: the app with a stand-in for Supabase sign-in and the local database.
+#   docker compose -f docker-compose.yml -f dev/test-env/compose.test.yml up -d --build
+#   node dev/test-env/seed.mjs
+services:
+  auth:
+    image: node:24-alpine
+    command: ["node", "/auth/auth-stub.mjs"]
+    volumes:
+      - ./dev/test-env:/auth:ro
+    ports:
+      - "127.0.0.1:8999:9999"
+
+  api:
+    environment:
+      ConnectionStrings__Default: Host=db;Port=5432;Database=gjejvend;Username=postgres;Password=gjejvend_dev
+      Supabase__Url: http://auth:9999
+      Authentication__Schemes__Bearer__RequireHttpsMetadata: "false"
+    depends_on:
+      auth:
+        condition: service_started
+
+  web:
+    build:
+      args:
+        VITE_SUPABASE_URL: http://localhost:8999
+        VITE_SUPABASE_ANON_KEY: local-test-anon-key
