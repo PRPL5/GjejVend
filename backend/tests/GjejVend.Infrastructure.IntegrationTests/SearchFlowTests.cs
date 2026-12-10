@@ -7,13 +7,11 @@ using GjejVend.Infrastructure.Persistence;
 
 namespace GjejVend.Infrastructure.IntegrationTests;
 
-/// <summary>Geo search against a real database (search_parking): distance, price, open state, free spots and filters.</summary>
 [Collection(DatabaseGroup.Name)]
 public sealed class SearchFlowTests(DatabaseFixture database)
 {
     private sealed record TestUser(Guid? Id) : ICurrentUser;
 
-    /// <summary>An owner's lot near central Pristina, open around the clock, with an hourly price.</summary>
     private async Task<Guid> LotAsync(decimal latitude, decimal longitude, decimal hourlyRate, bool publish = true)
     {
         await using var connection = await database.OpenAsync();

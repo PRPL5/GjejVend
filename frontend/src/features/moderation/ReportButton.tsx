@@ -16,7 +16,6 @@ type Category = components['schemas']['ReportCategory']
 
 const categories: Category[] = ['Inaccurate', 'Safety', 'Fraud', 'Inappropriate', 'Other']
 
-/** What is being reported. Exactly one id, matching what the API accepts. */
 export type ReportTarget =
   { locationId: string } | { reviewId: string } | { reportedUserId: string }
 
@@ -92,10 +91,6 @@ function ReportForm({ target, onClose }: { target: ReportTarget; onClose: () => 
   )
 }
 
-/**
- * Drop this next to a lot, a review or a profile. Opens a small form and sends the report to the admins.
- * Only signed-in users can report, so it renders nothing otherwise.
- */
 export function ReportButton({ target }: { target: ReportTarget }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)

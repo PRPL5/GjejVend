@@ -9,12 +9,10 @@ using GjejVend.Infrastructure.Listings;
 
 namespace GjejVend.Api.IntegrationTests;
 
-/// <summary>Public geo search over HTTP, with the in-memory store in place of search_parking.</summary>
 public sealed class SearchApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
-    // Central Pristina (Sheshi Skënderbeu).
     private const double Lat = 42.6629;
     private const double Lng = 21.1655;
 

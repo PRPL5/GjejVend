@@ -15,24 +15,19 @@ public sealed record BookingInvoice(
     Guid BookingId, Guid PaymentId, decimal Amount, string Currency, DateTime? PaidAt,
     string? Number, string? HostedUrl, string? PdfUrl);
 
-/// <summary>A printable receipt. Commission is filled only for the lot owner.</summary>
 public sealed record BookingReceipt(
     string Reference, string LotName, string Address, DateTime StartsAt, DateTime EndsAt, string VehiclePlate,
     decimal Total, string Currency, DateTime? PaidAt, decimal? Commission);
 
 public interface IInvoiceService
 {
-    /// <summary>For the paying customer or the owner of the lot.</summary>
     Task<BookingReceipt> GetReceiptAsync(Guid bookingId, CancellationToken ct = default);
 
-    /// <summary>The caller's paid bookings, newest first. No provider call, so it is cheap to list.</summary>
     Task<IReadOnlyList<PaidBookingSummary>> ListMineAsync(CancellationToken ct = default);
 
-    /// <summary>The Stripe-hosted invoice and PDF for one of the caller's paid bookings.</summary>
     Task<BookingInvoice> GetForBookingAsync(Guid bookingId, CancellationToken ct = default);
 }
 
-/// <summary>Invoices are created and hosted by Stripe; this service only looks them up.</summary>
 public sealed class InvoiceService(GjejVendDbContext db, IPaymentGateway gateway, AccessGuard access) : IInvoiceService
 {
     private static readonly PaymentStatus[] PaidStatuses =

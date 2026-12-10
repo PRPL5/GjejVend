@@ -43,7 +43,6 @@ export function MapPage() {
   const selected = hits.find((hit) => hit.locationId === selectedId)
   const query = from && to ? `?${new URLSearchParams({ from, to })}` : ''
 
-  // Tapping a pin opens the parking page, with the chosen time (Done when of the Map card).
   function open(hit: SearchHit) {
     navigate(`${lotPath(hit)}${query}`, { state: { hit } })
   }

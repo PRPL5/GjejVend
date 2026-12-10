@@ -6,10 +6,6 @@ using GjejVend.Infrastructure.Persistence;
 
 namespace GjejVend.Infrastructure.IntegrationTests;
 
-/// <summary>
-/// M1 parking lots against a real database: the check constraints, the unique slug index and the soft delete
-/// are all part of what is tested.
-/// </summary>
 [Collection(DatabaseGroup.Name)]
 public sealed class ListingFlowTests(DatabaseFixture database)
 {

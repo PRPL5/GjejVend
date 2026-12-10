@@ -37,7 +37,6 @@ public sealed class PaymentService(
         if (payments.Any(p => p.Status is PaymentStatus.Succeeded or PaymentStatus.PartiallyRefunded or PaymentStatus.Refunded))
             throw new BusinessRuleException("This booking is already paid.");
 
-        // A double click must not create a second charge at the provider: reuse the open payment.
         var open = payments.FirstOrDefault(p => p.Status == PaymentStatus.Pending && p.ProviderReference is not null);
         if (open is not null)
             return new PayBookingResult(open.Id, open.ProviderReference!, ReadCheckoutUrl(open), open.Amount, open.Currency);

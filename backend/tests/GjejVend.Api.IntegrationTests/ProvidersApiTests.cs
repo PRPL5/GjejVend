@@ -9,7 +9,6 @@ using GjejVend.Domain.Identity;
 
 namespace GjejVend.Api.IntegrationTests;
 
-/// <summary>The provider endpoints over HTTP, with the in-memory store in place of the database.</summary>
 public sealed class ProvidersApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };

@@ -14,17 +14,11 @@ public sealed record VerificationItem(
 
 public interface IVerificationService
 {
-    /// <summary>Admin: the verification queue, oldest first so nothing waits forever.</summary>
     Task<IReadOnlyList<VerificationItem>> ListAsync(VerificationRequestStatus? status, CancellationToken ct = default);
 
-    /// <summary>Admin: approves or rejects a provider or lot. Approving a lot publishes it.</summary>
     Task<VerificationItem> ReviewAsync(Guid requestId, bool approve, string? notes, CancellationToken ct = default);
 }
 
-/// <summary>
-/// Reviews verification requests. Status changes are recorded in audit_logs by database triggers, with the
-/// acting admin taken from the connection, so no manual audit write is needed here.
-/// </summary>
 public sealed class VerificationService(GjejVendDbContext db, AccessGuard access, TimeProvider clock) : IVerificationService
 {
     public async Task<IReadOnlyList<VerificationItem>> ListAsync(VerificationRequestStatus? status, CancellationToken ct = default)

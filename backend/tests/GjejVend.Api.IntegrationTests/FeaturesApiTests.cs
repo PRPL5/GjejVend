@@ -8,7 +8,6 @@ using GjejVend.Domain.Identity;
 
 namespace GjejVend.Api.IntegrationTests;
 
-/// <summary>Amenities and accepted vehicle types over HTTP, with the in-memory store in place of the database.</summary>
 public sealed class FeaturesApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };

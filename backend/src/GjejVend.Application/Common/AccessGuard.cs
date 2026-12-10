@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GjejVend.Application.Common;
 
-/// <summary>Authorization checks shared by the M3 services. Roles live in the user_roles table.</summary>
 public sealed class AccessGuard(ICurrentUser currentUser, GjejVendDbContext db)
 {
     public Guid RequireUser()

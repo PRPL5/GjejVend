@@ -17,7 +17,7 @@ public sealed class CommissionServiceTests
     [InlineData(10.00, 0.10, 1.00, 9.00)]
     [InlineData(4.50, 0.10, 0.45, 4.05)]
     [InlineData(3.00, 0.085, 0.26, 2.74)]
-    [InlineData(0.05, 0.10, 0.01, 0.04)] // 0.005 rounds away from zero, like round() in the database
+    [InlineData(0.05, 0.10, 0.01, 0.04)]
     [InlineData(10.00, 0, 0, 10.00)]
     [InlineData(10.00, 1, 10.00, 0)]
     public void Splits_the_total_into_commission_and_provider_share(double total, double rate, double commission, double provider)
@@ -42,8 +42,8 @@ public sealed class CommissionServiceTests
     [Theory]
     [InlineData("0.085", 0.085)]
     [InlineData("0.10", 0.10)]
-    [InlineData(null, 0.10)] // no setting: default
-    [InlineData("1.5", 0.10)] // out of range: default
+    [InlineData(null, 0.10)]
+    [InlineData("1.5", 0.10)]
     [InlineData("abc", 0.10)]
     public async Task Reads_the_rate_from_settings_and_falls_back_to_the_default(string? stored, double expected)
     {

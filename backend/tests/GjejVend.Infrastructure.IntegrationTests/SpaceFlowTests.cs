@@ -7,10 +7,6 @@ using GjejVend.Infrastructure.Persistence;
 
 namespace GjejVend.Infrastructure.IntegrationTests;
 
-/// <summary>
-/// Spaces, amenities and vehicle types set through the M1 services against a real database:
-/// free capacity counts active spaces, and search filters on the accepted vehicle types.
-/// </summary>
 [Collection(DatabaseGroup.Name)]
 public sealed class SpaceFlowTests(DatabaseFixture database)
 {
@@ -27,7 +23,6 @@ public sealed class SpaceFlowTests(DatabaseFixture database)
             new FeatureService(new FeatureRepository(db), ownership));
     }
 
-    /// <summary>An owner with one published lot near central Pristina, open around the clock.</summary>
     private async Task<(Guid Owner, Guid Lot)> LotAsync(InventoryMode mode)
     {
         await using var connection = await database.OpenAsync();

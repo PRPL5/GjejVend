@@ -7,7 +7,6 @@ import { json, mockApi, renderWithProviders, route } from '@/test-utils'
 import { searchableArea, type Bounds, type SearchHit } from './api'
 import { readFilters } from './MapFilters'
 
-// Leaflet does not run in jsdom: the fake map shows one button per pin and one that "moves" the map.
 vi.mock('./LotMap', () => ({
   MapTiles: () => null,
   LotMap: ({

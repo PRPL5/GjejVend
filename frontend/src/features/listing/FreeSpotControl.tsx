@@ -9,11 +9,6 @@ import { SaveError } from './edit/Section'
 const roundButton =
   'grid size-14 shrink-0 place-items-center rounded-full border border-field-edge bg-surface text-ink transition-[background-color,transform] duration-150 hover:bg-paper-2 active:scale-95 disabled:pointer-events-none disabled:opacity-40'
 
-/**
- * The owner's live control (M1): for cars that drive in without booking, the owner taps − and the
- * free count drops for search, the map and checkout straight away. M2 and M3 add their own
- * sections (arrivals, earnings) to the same dashboard.
- */
 export function FreeSpotControl() {
   const { t } = useTranslation('listings')
   const lots = useMyLots()

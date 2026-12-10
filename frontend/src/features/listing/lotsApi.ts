@@ -25,7 +25,6 @@ export type ReviewStatus = Schemas['ReviewStatusResponse']
 
 export const VEHICLE_TYPES: VehicleType[] = ['Car', 'Motorcycle', 'Van', 'Suv']
 
-/** Query keys of one lot, so a save refreshes exactly what it changed. */
 export const lotKeys = {
   mine: ['lots', 'mine'] as const,
   lot: (id: string) => ['lots', id] as const,
@@ -103,7 +102,6 @@ export function useLotPhotos(locationId: string) {
 export type PublicLot = Schemas['PublicListingResponse']
 export type LotReview = Schemas['LocationReviewView']
 
-/** A published lot for the parking page (no access instructions, those are only on the ticket). */
 export function usePublicLot(id: string) {
   return useQuery({
     queryKey: ['public-lot', id],
@@ -111,7 +109,6 @@ export function usePublicLot(id: string) {
   })
 }
 
-/** The total for a stay, from the same database function a booking uses (IPricingQuery). */
 export function useQuote(locationId: string, from: string, to: string, enabled = true) {
   return useQuery({
     queryKey: ['quote', locationId, from, to],
@@ -125,7 +122,6 @@ export function useQuote(locationId: string, from: string, to: string, enabled =
   })
 }
 
-/** Open state and free spots for a stay (IAvailabilityService); waits until the stay is valid. */
 export function useStayAvailability(locationId: string, from: string, to: string, enabled = true) {
   return useQuery({
     queryKey: ['availability', locationId, from, to],
@@ -139,7 +135,6 @@ export function useStayAvailability(locationId: string, from: string, to: string
   })
 }
 
-/** Reviews of a lot, newest first (M2 owns reviews; the parking page shows one). */
 export function useLotReviews(locationId: string) {
   return useQuery({
     queryKey: ['lot-reviews', locationId],
@@ -157,10 +152,6 @@ export function useOccupancy(locationId: string, enabled = true) {
   })
 }
 
-/**
- * Sets how many spots cars that did not book are using right now. The value is absolute, so a
- * repeated or late request never counts a car twice. Search and checkout see the change at once.
- */
 export function useSetOccupancy(locationId: string) {
   const client = useQueryClient()
   return useMutation({
@@ -185,7 +176,6 @@ export function useReviewStatus(locationId: string) {
   })
 }
 
-/** A save for one part of a lot; on success it refreshes that part (and the lot list). */
 function useLotMutation<T>(locationId: string, part: string, save: (input: T) => Promise<unknown>) {
   const client = useQueryClient()
   return useMutation({
@@ -288,7 +278,6 @@ const PHOTO_TYPES: Record<string, string> = {
 }
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024
 
-/** The bucket path of a new photo: `<lotId>/<random>.<ext>`, the shape the API and the bucket policy accept. */
 export function photoPath(
   locationId: string,
   file: File,
@@ -299,10 +288,6 @@ export function photoPath(
   return `${locationId}/${id}.${extension}`
 }
 
-/**
- * Uploads the file straight to the public parking-photos bucket with the owner's own token
- * (the bucket policy only lets the lot's owner write under `<lotId>/`), then registers it in the API.
- */
 export function useUploadPhoto(locationId: string) {
   return useLotMutation(locationId, 'photos', async (file: File) => {
     if (file.size > MAX_PHOTO_BYTES) throw new ApiError(400, 'photo_size')
@@ -360,30 +345,23 @@ const DOCUMENT_TYPES: Record<string, string> = {
 export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024
 export const MAX_DOCUMENTS = 5
 
-/** The signed-in user's id (the token's `sub`), which the documents bucket uses as the folder. */
 export function userIdFromToken(token: string): string {
   try {
     const payload = (token.split('.')[1] ?? '').replace(/-/g, '+').replace(/_/g, '/')
     const sub = (JSON.parse(atob(payload)) as { sub?: unknown }).sub
     if (typeof sub === 'string' && sub) return sub
   } catch {
-    // fall through
+    throw new ApiError(401, 'unauthorized')
   }
   throw new ApiError(401, 'unauthorized')
 }
 
-/** Where a verification document is stored: `<userId>/<random>.<ext>` (the bucket policy needs the user folder). */
 export function documentPath(userId: string, file: File, id: string = crypto.randomUUID()): string {
   const extension = DOCUMENT_TYPES[file.type]
   if (!extension) throw new ApiError(400, 'document_type')
   return `${userId}/${id}.${extension}`
 }
 
-/**
- * Uploads a verification document (ownership deed, business licence…) to the private
- * verification-documents bucket with the owner's own token and returns its path. Only the owner and
- * the admins can read it; the path is sent with the submit request.
- */
 export function useUploadDocument() {
   return useMutation({
     mutationFn: async (file: File) => {
@@ -414,7 +392,6 @@ export function useUploadDocument() {
   })
 }
 
-/** Sends a draft (or rejected) lot to the admins: Draft → PendingReview (POST /submit). */
 export function useSubmitForReview(locationId: string) {
   const client = useQueryClient()
   return useMutation({
@@ -435,7 +412,6 @@ export function useSubmitForReview(locationId: string) {
   })
 }
 
-/** The request body for PUT /api/listings/{id}: the saved lot with the edited fields on top. */
 export function toLotRequest(lot: Lot, changes: Partial<LotRequest>): LotRequest {
   return {
     name: lot.name,
@@ -456,7 +432,6 @@ export function toLotRequest(lot: Lot, changes: Partial<LotRequest>): LotRequest
   }
 }
 
-/** The rate in force now: the newest one that has started and not ended. */
 export function currentRate(rates: Rate[], now = new Date()): Rate | undefined {
   return rates
     .filter(

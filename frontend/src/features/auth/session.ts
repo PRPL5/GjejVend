@@ -5,7 +5,6 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/env'
 export interface Session {
   accessToken: string
   refreshToken: string
-  /** Unix seconds. */
   expiresAt: number
   email: string
 }
@@ -16,7 +15,6 @@ interface SessionState {
 }
 
 const STORAGE_KEY = 'gjejvend.session'
-/** Refresh a little early so a request never leaves with a token that expires in flight. */
 const REFRESH_MARGIN_SECONDS = 60
 
 function load(): Session | null {
@@ -33,7 +31,7 @@ function persist(session: Session | null): void {
     if (session) localStorage.setItem(STORAGE_KEY, JSON.stringify(session))
     else localStorage.removeItem(STORAGE_KEY)
   } catch {
-    // Storage can be blocked (private mode). The session then lasts until the page closes.
+    return
   }
 }
 
@@ -82,7 +80,6 @@ export function signOut(): void {
   useSession.getState().setSession(null)
 }
 
-/** The current access token, refreshed when it is about to expire. Null when signed out. */
 export async function getValidToken(now: () => number = () => Date.now() / 1000): Promise<string | null> {
   const { session, setSession } = useSession.getState()
   if (!session) return null
@@ -94,12 +91,11 @@ export async function getValidToken(now: () => number = () => Date.now() / 1000)
     setSession(refreshed)
     return refreshed.accessToken
   } catch {
-    setSession(null) // the refresh token was rejected: the user has to sign in again
+    setSession(null)
     return null
   }
 }
 
-/** Call once at start-up so API requests carry the signed-in user's token. */
 export function registerSessionTokenProvider(): void {
   setAccessTokenProvider(() => getValidToken())
 }

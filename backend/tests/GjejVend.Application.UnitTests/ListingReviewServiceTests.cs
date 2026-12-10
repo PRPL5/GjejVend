@@ -21,7 +21,6 @@ public sealed class ListingReviewServiceTests
     private readonly IRateRepository _rates = Substitute.For<IRateRepository>();
     private readonly IListingOwnership _ownership = Substitute.For<IListingOwnership>();
 
-    // SubmitAsync only reads the signed-in user, so the guard needs no database here.
     private ListingReviewService Service => new(_reviews, _schedule, _rates, _ownership, new AccessGuard(new TestUser(_owner), null!));
 
     private ParkingLocation Lot(ListingStatus status, bool hours = true, bool rate = true)

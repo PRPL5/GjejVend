@@ -4,10 +4,6 @@ using System.Text.Json;
 
 namespace GjejVend.Infrastructure.Payments;
 
-/// <summary>
-/// Development and test gateway used when no Stripe key is configured. It never moves money: it issues
-/// references and verifies HMAC-SHA256 signed webhooks, so the whole flow can run without Stripe.
-/// </summary>
 public sealed class FakePaymentGateway(string webhookSecret) : IPaymentGateway, IPayoutGateway
 {
     public const string ProviderName = "fake";
@@ -63,7 +59,6 @@ public sealed class FakePaymentGateway(string webhookSecret) : IPaymentGateway, 
         }
     }
 
-    /// <summary>Signs a webhook body. Used by tests and by the local simulator.</summary>
     public string Sign(string body)
         => Convert.ToHexString(HMACSHA256.HashData(Encoding.UTF8.GetBytes(webhookSecret), Encoding.UTF8.GetBytes(body)))
             .ToLowerInvariant();

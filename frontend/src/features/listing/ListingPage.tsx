@@ -69,7 +69,6 @@ export function ListingPage() {
     create.mutate(draft)
   }
 
-  // The draft lot exists now: steps 4 and 5 (amenities, photos, documents, submit) continue on it.
   if (create.isSuccess) return <WizardFinish locationId={create.data.id ?? ''} />
 
   const title = t(`listing.s${step}Title`)

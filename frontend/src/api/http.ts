@@ -3,8 +3,6 @@ import { getAccessToken } from '@/lib/auth'
 import { API_URL } from '@/lib/env'
 import type { paths } from './generated/schema'
 
-/** Typed client generated from the API's OpenAPI document (`npm run gen:api`). */
-// fetch is looked up per call (not captured at creation) so tests can replace it.
 export const api = createClient<paths>({ baseUrl: API_URL, fetch: (request) => globalThis.fetch(request) })
 
 api.use({
@@ -15,7 +13,6 @@ api.use({
   },
 })
 
-/** A failed API call. `status` is 0 when the server could not be reached at all. */
 export class ApiError extends Error {
   readonly status: number
   readonly code: string | undefined
@@ -36,7 +33,6 @@ interface ProblemDetails {
 
 type FetchResult<T> = { data?: T; error?: unknown; response: Response }
 
-/** Returns the response body or throws an ApiError carrying the server's problem-details message. */
 export async function unwrap<T>(request: Promise<FetchResult<T>>): Promise<T> {
   let result: FetchResult<T>
   try {

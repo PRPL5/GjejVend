@@ -81,7 +81,6 @@ public sealed class SearchServiceTests
     [Fact]
     public void Distance_of_one_kilometre_north_is_about_1000_m()
     {
-        // 0.009 degrees of latitude is ~1 km anywhere on earth.
         Assert.InRange(SearchService.DistanceMeters(42.6629, 21.1655, 42.6719, 21.1655), 995, 1006);
     }
 }

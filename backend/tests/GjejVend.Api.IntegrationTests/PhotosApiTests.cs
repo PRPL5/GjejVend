@@ -7,7 +7,6 @@ using GjejVend.Application.Listings;
 
 namespace GjejVend.Api.IntegrationTests;
 
-/// <summary>Lot photos over HTTP, with the in-memory store in place of the database.</summary>
 public sealed class PhotosApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };

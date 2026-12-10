@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GjejVend.Infrastructure.Listings;
 
-/// <summary>What the driver asks for. Period, vehicle type and price cap are optional filters.</summary>
 public sealed record SearchCriteria(
     double Latitude,
     double Longitude,
@@ -16,10 +15,6 @@ public sealed record SearchCriteria(
     decimal? MaxHourlyRate,
     int Limit);
 
-/// <summary>
-/// One published lot near the driver, as search_parking returns it. IsOpen and FreeCapacity are
-/// only known when a period was given; HourlyRate is null when the lot has no rate yet.
-/// </summary>
 public sealed record SearchHit(
     Guid LocationId,
     string Name,
@@ -39,7 +34,6 @@ public sealed record SearchHit(
     decimal? RatingAverage,
     int RatingCount);
 
-/// <summary>Read access to the search_parking database function (published lots only, nearest first).</summary>
 public interface ISearchRepository
 {
     Task<IReadOnlyList<SearchHit>> SearchAsync(SearchCriteria criteria, CancellationToken ct = default);
@@ -71,7 +65,6 @@ public sealed class SearchRepository(GjejVendDbContext db) : ISearchRepository
             r.HourlyRate, r.DailyRate, r.Currency, r.IsOpen, r.FreeCapacity, r.RatingAverage, r.RatingCount)).ToList();
     }
 
-    // search_parking returns enums as text ("outdoor_lot"); the C# names are the same without underscores.
     private static T FromDatabase<T>(string value) where T : struct, Enum =>
         Enum.Parse<T>(value.Replace("_", "", StringComparison.Ordinal), ignoreCase: true);
 

@@ -6,14 +6,11 @@ import { usePayBooking } from './api'
 
 interface PaymentStepProps {
   bookingId: string
-  /** Shown on the button when the checkout already knows the total. */
   amount?: number
   currency?: string
-  /** Replaceable in tests; by default the browser is sent to Stripe Checkout. */
   redirect?: (url: string) => void
 }
 
-/** The payment step of checkout: creates the payment, then hands the driver to Stripe's hosted page. */
 export function PaymentStep({
   bookingId,
   amount,

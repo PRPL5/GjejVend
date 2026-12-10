@@ -6,7 +6,6 @@ import { Button, Card, Notice } from '@/components/ui'
 
 type SaveState = { isPending: boolean; isSuccess: boolean; error: unknown }
 
-/** One editable part of a lot: a card with its own form, save button, saved notice and error. */
 export function Section({
   title,
   children,
@@ -55,7 +54,6 @@ export function Section({
   )
 }
 
-/** Shows our own photo and document errors in words; everything else uses the shared API error text. */
 export function SaveError({ error }: { error: unknown }) {
   const { t, i18n } = useTranslation('listings')
   if (error instanceof ApiError) {

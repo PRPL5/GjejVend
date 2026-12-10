@@ -5,7 +5,6 @@ import { EmptyState, ErrorMessage, StatusDot, type Tone } from '@/components/Fee
 import { buttonClass, Loading, PageHeader } from '@/components/ui'
 import { useMyLots, type ListingStatus } from './lotsApi'
 
-/** Status dot colours: green only when drivers can see the lot. */
 export const listingTones: Record<ListingStatus, Tone> = {
   Draft: 'muted',
   PendingReview: 'warning',

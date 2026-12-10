@@ -31,7 +31,6 @@ const week = [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({
   closesAt: '22:00',
 }))
 
-/** The calls the edit page makes when it opens; a test adds the save it checks. */
 function editApi(save?: (request: Request) => Response | undefined) {
   return mockApi((request) => {
     const saved = save?.(request)

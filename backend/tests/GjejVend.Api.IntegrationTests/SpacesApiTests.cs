@@ -9,7 +9,6 @@ using GjejVend.Domain.Listings;
 
 namespace GjejVend.Api.IntegrationTests;
 
-/// <summary>The owner's numbered spaces over HTTP, with the in-memory store in place of the database.</summary>
 public sealed class SpacesApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };

@@ -4,7 +4,6 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { buttonClass, Card, Notice, PageShell } from '@/components/ui'
 import { PaymentStep } from './PaymentStep'
 
-/** Where Stripe sends the driver back: shows the outcome, or the pay button while the booking is unpaid. */
 export function PaymentPage() {
   const { t } = useTranslation()
   const { bookingId = '' } = useParams()

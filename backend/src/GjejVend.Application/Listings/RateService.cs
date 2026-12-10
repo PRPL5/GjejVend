@@ -5,42 +5,26 @@ using GjejVend.Infrastructure.Listings;
 
 namespace GjejVend.Application.Listings;
 
-/// <summary>A new lot-wide price. DailyRate caps one day; ValidFrom defaults to now.</summary>
 public sealed record RateRequest(decimal HourlyRate, decimal? DailyRate, int? MinMinutes, int? MaxMinutes, DateTimeOffset? ValidFrom);
 
 public sealed record RateResponse(
     Guid Id, decimal HourlyRate, decimal? DailyRate, string Currency, int MinMinutes, int? MaxMinutes,
     DateTime ValidFrom, DateTime? ValidTo);
 
-/// <summary>The price of a stay: the rate used, the minutes charged and the total, in the lot's currency.</summary>
 public sealed record QuoteResponse(Guid RateId, string Currency, int Minutes, decimal TotalAmount);
 
 public interface IRateService
 {
-    /// <summary>The lot's prices, newest first (current, scheduled and past).</summary>
     Task<IReadOnlyList<RateResponse>> ListAsync(Guid locationId, CancellationToken ct = default);
 
-    /// <summary>
-    /// Sets the lot's price from ValidFrom on. Pre: hourly &gt; 0, daily &gt;= hourly when given, 0 &lt; min &lt;= max,
-    /// ValidFrom not in the past. Post: this rate is the only lot-wide rate from ValidFrom on.
-    /// </summary>
     Task<RateResponse> SetAsync(Guid locationId, RateRequest request, CancellationToken ct = default);
 }
 
-/// <summary>
-/// The pricing service M1 provides to M2 (price preview at checkout) and M3. It wraps the database function
-/// quote_booking, the same one create_booking uses, so a quote always matches the stored booking total.
-/// </summary>
 public interface IPricingQuery
 {
-    /// <summary>
-    /// Pre: <paramref name="endsAt"/> after <paramref name="startsAt"/>; the lot is published, or the caller owns it.
-    /// Post: the total create_booking would store for the same period. No rate or an out-of-range stay is a 409.
-    /// </summary>
     Task<QuoteResponse> QuoteAsync(Guid locationId, DateTimeOffset startsAt, DateTimeOffset endsAt, Guid? spaceId = null, CancellationToken ct = default);
 }
 
-/// <summary>Owner side of parking prices (M1).</summary>
 public sealed class RateService(IRateRepository rates, IListingOwnership ownership, TimeProvider clock) : IRateService
 {
     public async Task<IReadOnlyList<RateResponse>> ListAsync(Guid locationId, CancellationToken ct = default)
@@ -85,7 +69,6 @@ public sealed class RateService(IRateRepository rates, IListingOwnership ownersh
         new(r.Id, r.HourlyRate, r.DailyRate, r.Currency, r.MinMinutes, r.MaxMinutes, r.ValidFrom, r.ValidTo);
 }
 
-/// <summary>Implements <see cref="IPricingQuery"/> on top of quote_booking.</summary>
 public sealed class PricingQuery(IRateRepository rates, IListingRepository listings, IListingOwnership ownership) : IPricingQuery
 {
     public async Task<QuoteResponse> QuoteAsync(

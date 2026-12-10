@@ -7,7 +7,6 @@ import { Logo } from '@/components/Logo'
 import { Button, Notice, PageHeader } from '@/components/ui'
 import { isSignInConfigured, signIn } from './session'
 
-/** Temporary email and password sign-in against Supabase Auth. The shared auth work replaces it. */
 export function SignInPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()

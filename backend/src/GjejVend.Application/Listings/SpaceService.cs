@@ -6,7 +6,6 @@ using GjejVend.Infrastructure.Listings;
 
 namespace GjejVend.Application.Listings;
 
-/// <summary>A single numbered space in a lot sold per space. Sizes are in centimetres and optional.</summary>
 public sealed record SpaceRequest(
     string Label,
     VehicleType VehicleType = VehicleType.Car,
@@ -30,21 +29,14 @@ public sealed record SpaceResponse(
     int? HeightLimitCm,
     SpaceStatus Status);
 
-/// <summary>The owner's numbered spaces (M1). Only for lots with inventory mode Spaces.</summary>
 public interface ISpaceService
 {
     Task<IReadOnlyList<SpaceResponse>> ListAsync(Guid locationId, CancellationToken ct = default);
 
-    /// <summary>
-    /// Adds a space. Pre: own lot sold per space, label 1-20 characters and unique in the lot, sizes &gt; 0.
-    /// Post: an active space counts towards free capacity (location_free_capacity) straight away.
-    /// </summary>
     Task<SpaceResponse> AddAsync(Guid locationId, SpaceRequest request, CancellationToken ct = default);
 
-    /// <summary>Changes a space. Setting Status to OutOfService takes it out of search and booking.</summary>
     Task<SpaceResponse> UpdateAsync(Guid locationId, Guid spaceId, SpaceRequest request, CancellationToken ct = default);
 
-    /// <summary>Soft deletes a space; past bookings keep pointing to it.</summary>
     Task DeleteAsync(Guid locationId, Guid spaceId, CancellationToken ct = default);
 }
 

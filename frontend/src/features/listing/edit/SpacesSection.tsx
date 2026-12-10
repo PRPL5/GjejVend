@@ -23,7 +23,6 @@ const emptySpace = {
   hasEvCharger: false,
 }
 
-/** Named spots (A1, A2…). Only lots created in "spaces" mode have them; the others count capacity. */
 export function SpacesSection({ lot }: { lot: Lot }) {
   const { t } = useTranslation('listings')
   const withSpaces = lot.inventoryMode === 'Spaces'

@@ -7,13 +7,8 @@ using ConflictException = GjejVend.Domain.Common.ConflictException;
 
 namespace GjejVend.Application.Listings;
 
-/// <summary>
-/// Documents the owner has already uploaded to the private verification-documents bucket, e.g.
-/// "&lt;userId&gt;/ownership.pdf". The bucket's storage policy only lets a user write in their own folder.
-/// </summary>
 public sealed record SubmitRequest(IReadOnlyList<string> DocumentPaths);
 
-/// <summary>What the owner sees as the review badge in My lots: pending / verified / rejected with the admin's notes.</summary>
 public sealed record ReviewStatusResponse(
     Guid LocationId,
     ListingStatus ListingStatus,
@@ -24,17 +19,10 @@ public sealed record ReviewStatusResponse(
     DateTime? ReviewedAt,
     IReadOnlyList<string> DocumentPaths);
 
-/// <summary>The owner's side of publishing a lot (M1). The admin side is the M3 verification queue.</summary>
 public interface IListingReviewService
 {
-    /// <summary>
-    /// Sends a lot to the admins. Pre: own lot in Draft, with opening hours and a price, 1-5 documents in the
-    /// owner's folder. Post: listing_status = pending_review, verification_status = pending, and one pending
-    /// verification_request for the lot.
-    /// </summary>
     Task<ReviewStatusResponse> SubmitAsync(Guid locationId, SubmitRequest request, CancellationToken ct = default);
 
-    /// <summary>The lot's publishing state and the latest review, with the admin's notes after a rejection.</summary>
     Task<ReviewStatusResponse> GetStatusAsync(Guid locationId, CancellationToken ct = default);
 }
 

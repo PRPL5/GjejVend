@@ -5,23 +5,16 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GjejVend.Infrastructure.Listings;
 
-/// <summary>
-/// Data access for what a lot offers: amenities (from the seeded amenities catalogue, via parking_location_amenities)
-/// and accepted vehicle types (parking_location_vehicle_types). No vehicle type rows means every vehicle is accepted.
-/// </summary>
 public interface IFeatureRepository
 {
-    /// <summary>The seeded amenities catalogue (cctv, guarded, covered, …), by name.</summary>
     Task<IReadOnlyList<Amenity>> ListAmenitiesAsync(CancellationToken ct = default);
 
     Task<IReadOnlyList<string>> GetAmenityCodesAsync(Guid locationId, CancellationToken ct = default);
 
     Task<IReadOnlyList<VehicleType>> GetVehicleTypesAsync(Guid locationId, CancellationToken ct = default);
 
-    /// <summary>Makes the lot's amenities exactly <paramref name="codes"/>: missing ones are removed, new ones added.</summary>
     Task ReplaceAmenitiesAsync(Guid locationId, IReadOnlyCollection<string> codes, CancellationToken ct = default);
 
-    /// <summary>Makes the lot's accepted vehicle types exactly <paramref name="types"/>.</summary>
     Task ReplaceVehicleTypesAsync(Guid locationId, IReadOnlyCollection<VehicleType> types, CancellationToken ct = default);
 
     Task SaveChangesAsync(CancellationToken ct = default);

@@ -24,7 +24,6 @@ if (!builder.Environment.IsDevelopment() && (string.IsNullOrWhiteSpace(stripeKey
         "Stripe is not configured. Set Stripe__SecretKey and Stripe__WebhookSecret (see backend/.env.example).");
 }
 
-// Without a Stripe key (development only) the signed fake gateway is used.
 var payments = new PaymentsSettings(
     stripeKey,
     stripeWebhookSecret,

@@ -14,13 +14,11 @@ public interface IAdminSettingsService
 {
     Task<PlatformSettingsView> GetAsync(CancellationToken ct = default);
 
-    /// <summary>Sets the commission for bookings created from now on. Existing bookings keep their own rate.</summary>
     Task<PlatformSettingsView> SetCommissionRateAsync(decimal rate, CancellationToken ct = default);
 
     Task<PlatformSettingsView> SetRefundPolicyAsync(string policy, CancellationToken ct = default);
 }
 
-/// <summary>Admin changes to platform settings. The database audits every change to platform_settings.</summary>
 public sealed class AdminSettingsService(
     GjejVendDbContext db,
     AccessGuard access,
@@ -39,7 +37,6 @@ public sealed class AdminSettingsService(
         var adminId = await access.RequireAdminAsync(ct);
         if (rate is < 0 or > 1) throw new BusinessRuleException("The commission rate must be between 0 and 1 (for example 0.10 for 10%).");
 
-        // Stored as a JSON number, which is what create_booking() reads.
         await UpsertAsync(SettingKeys.CommissionRate, rate.ToString("0.0000", CultureInfo.InvariantCulture), adminId, ct);
         return await BuildViewAsync(ct);
     }

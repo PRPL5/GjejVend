@@ -4,16 +4,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GjejVend.Infrastructure.Listings;
 
-/// <summary>Data access for parking_locations. Soft-deleted lots are hidden except for the slug check.</summary>
 public interface IListingRepository
 {
-    /// <summary>The lot with this id, or null when it does not exist or was deleted.</summary>
     Task<ParkingLocation?> FindByIdAsync(Guid id, CancellationToken ct = default);
 
-    /// <summary>All lots of one provider, newest first.</summary>
     Task<IReadOnlyList<ParkingLocation>> ListByProviderAsync(Guid providerId, CancellationToken ct = default);
 
-    /// <summary>True when any lot, deleted ones included, already uses the slug (the unique index covers all rows).</summary>
     Task<bool> SlugExistsAsync(string slug, CancellationToken ct = default);
 
     void Add(ParkingLocation location);

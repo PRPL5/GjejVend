@@ -21,21 +21,13 @@ public sealed record EarningsSummary(
 
 public interface IEarningsService
 {
-    /// <summary>Earnings of the signed-in owner across all their providers.</summary>
     Task<EarningsSummary> GetOwnerEarningsAsync(DateTime from, DateTime to, CancellationToken ct = default);
 
-    /// <summary>Admin: totals across all providers. Commission is what the platform earned.</summary>
     Task<EarningsSummary> GetPlatformSummaryAsync(DateTime from, DateTime to, CancellationToken ct = default);
 
-    /// <summary>Earnings of one provider. No authorization check: for admin-side services such as payouts.</summary>
     Task<EarningsSummary> GetProviderEarningsAsync(Guid providerId, DateTime from, DateTime to, CancellationToken ct = default);
 }
 
-/// <summary>
-/// Computes earnings from the append-only ledger. A refund ledger row carries the full refunded amount, so
-/// the provider's share of it (and the commission that is given back) is derived with the commission rate the
-/// booking was created with.
-/// </summary>
 public sealed class EarningsService(GjejVendDbContext db, AccessGuard access) : IEarningsService
 {
     public async Task<EarningsSummary> GetOwnerEarningsAsync(DateTime from, DateTime to, CancellationToken ct = default)

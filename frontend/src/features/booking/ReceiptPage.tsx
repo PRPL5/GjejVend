@@ -6,7 +6,6 @@ import { api, unwrap } from '@/api/http'
 import { Button, Card, ErrorNotice, Loading, PageShell } from '@/components/ui'
 import { useFormat } from '@/features/booking/format'
 
-/** A printable receipt; "Print / save as PDF" uses the browser's own print dialog. */
 export function ReceiptPage() {
   const { t } = useTranslation()
   const format = useFormat()

@@ -9,10 +9,6 @@ using GjejVend.Infrastructure.Persistence;
 
 namespace GjejVend.Infrastructure.IntegrationTests;
 
-/// <summary>
-/// The M1 provider profile against a real database (migrations, constraints and the signup trigger
-/// that grants the customer role), so the profile and the provider role are checked where they are stored.
-/// </summary>
 [Collection(DatabaseGroup.Name)]
 public sealed class ProviderFlowTests(DatabaseFixture database)
 {

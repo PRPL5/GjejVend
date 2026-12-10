@@ -8,7 +8,6 @@ import { VerificationQueuePage } from './VerificationQueuePage'
 
 afterEach(() => vi.restoreAllMocks())
 
-/** Answers GETs with `list` and every POST with `{}`, and remembers what was sent. */
 function mockApi(list: unknown) {
   const posts: Array<{ url: string; body: unknown }> = []
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {

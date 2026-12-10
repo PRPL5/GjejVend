@@ -10,14 +10,12 @@ import { useQuote, useStayAvailability } from './lotsApi'
 export const DURATIONS = [1, 2, 3, 4, 6, 8, 12, 24]
 const HOUR = 3_600_000
 
-/** The next quarter hour, at least 15 minutes from now: the earliest a driver can sensibly arrive. */
 export function nextQuarter(now = new Date()): Date {
   const start = new Date(now.getTime() + 15 * 60_000)
   start.setMinutes(Math.ceil(start.getMinutes() / 15) * 15, 0, 0)
   return start
 }
 
-/** The stay the page opens with: the one from the search (?from&to) or two hours from the next quarter. */
 export function initialStay(
   params: URLSearchParams,
   now = new Date(),
@@ -32,10 +30,6 @@ export function initialStay(
   }
 }
 
-/**
- * The booking card on the parking page (M1): the driver picks a time, sees the price (IPricingQuery)
- * and the free spots for that time (IAvailabilityService), and "Book" hands the same time to M2 checkout.
- */
 export function BookingCard({
   locationId,
   hourlyPrice,

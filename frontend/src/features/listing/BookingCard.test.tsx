@@ -9,7 +9,6 @@ afterEach(() => vi.unstubAllGlobals())
 
 const search = new URLSearchParams('from=2026-12-07T08:00:00.000Z&to=2026-12-07T10:00:00.000Z')
 
-/** Price 1 € per hour; the lot is full from 4 hours on, and closed for a stay of 12 hours or more. */
 function lotApi() {
   return mockApi((request) => {
     const url = new URL(request.url)

@@ -7,10 +7,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace GjejVend.Infrastructure.IntegrationTests;
 
-/// <summary>
-/// The M3 services against a real database, so the triggers that write the ledger and guard refunds
-/// are part of what is tested. Money maths: 1.50 per hour and a 10% commission.
-/// </summary>
 [Collection(DatabaseGroup.Name)]
 public sealed class PaymentFlowTests(DatabaseFixture database)
 {
@@ -40,7 +36,6 @@ public sealed class PaymentFlowTests(DatabaseFixture database)
         return new Services(new PaymentService(db, _gateway, access, clock), webhook, refunds, earnings, payouts);
     }
 
-    /// <summary>Pays for the booking the way a driver does: start the payment, then the provider confirms it.</summary>
     private async Task<PayBookingResult> PayAndConfirmAsync(Services services, Guid booking)
     {
         var checkout = await services.Pay.PayBookingAsync(booking);
@@ -54,7 +49,7 @@ public sealed class PaymentFlowTests(DatabaseFixture database)
     {
         await using var connection = await database.OpenAsync();
         var customer = await connection.CreateUserAsync();
-        var booking = await connection.BookAsync(customer, await connection.CreateLocationAsync()); // 3h x 1.50 = 4.50
+        var booking = await connection.BookAsync(customer, await connection.CreateLocationAsync());
         await using var db = database.CreateContext(new TestUser(customer));
         var services = Build(db, customer);
 
@@ -65,7 +60,7 @@ public sealed class PaymentFlowTests(DatabaseFixture database)
         var duplicate = await services.Webhook.HandleAsync(body, _gateway.Sign(body));
 
         Assert.Equal(4.50m, checkout.Amount);
-        Assert.Equal(checkout.PaymentId, again.PaymentId); // a double click reuses the open payment
+        Assert.Equal(checkout.PaymentId, again.PaymentId);
         Assert.True(accepted);
         Assert.True(duplicate);
         Assert.Equal("confirmed", await connection.ScalarAsync<string>("SELECT status FROM bookings WHERE id = $1", booking));
@@ -107,7 +102,7 @@ public sealed class PaymentFlowTests(DatabaseFixture database)
     {
         await using var connection = await database.OpenAsync();
         var customer = await connection.CreateUserAsync();
-        var booking = await connection.BookAsync(customer, await connection.CreateLocationAsync(), startHours: 30, endHours: 32); // 3.00
+        var booking = await connection.BookAsync(customer, await connection.CreateLocationAsync(), startHours: 30, endHours: 32);
         await using var db = database.CreateContext(new TestUser(customer));
         var services = Build(db, customer);
         var checkout = await PayAndConfirmAsync(services, booking);
@@ -117,7 +112,7 @@ public sealed class PaymentFlowTests(DatabaseFixture database)
 
         Assert.Equal(3.00m, refund?.Amount);
         Assert.Equal(RefundStatus.Succeeded, refund?.Status);
-        Assert.Null(second); // the same cancellation twice must not refund twice
+        Assert.Null(second);
         Assert.Equal("refunded", await connection.ScalarAsync<string>("SELECT status FROM payments WHERE id = $1", checkout.PaymentId));
         Assert.Equal(3.00m, await connection.ScalarAsync<decimal>(
             "SELECT amount FROM ledger_entries WHERE payment_id = $1 AND entry_type = 'refund'", checkout.PaymentId));
@@ -145,19 +140,19 @@ public sealed class PaymentFlowTests(DatabaseFixture database)
         var customer = await connection.CreateUserAsync();
         var location = await connection.CreateLocationAsync();
         var providerId = await connection.ScalarAsync<Guid>("SELECT provider_id FROM parking_locations WHERE id = $1", location);
-        var booking = await connection.BookAsync(customer, location, startHours: 5, endHours: 7); // 3.00 paid
+        var booking = await connection.BookAsync(customer, location, startHours: 5, endHours: 7);
         await using var db = database.CreateContext(new TestUser(customer));
         var services = Build(db, customer);
         await PayAndConfirmAsync(services, booking);
 
-        var refund = await services.Refunds.RefundCancelledBookingAsync(booking, DateTime.UtcNow); // 5h ahead: half back
+        var refund = await services.Refunds.RefundCancelledBookingAsync(booking, DateTime.UtcNow);
         var summary = await services.Earnings.GetProviderEarningsAsync(providerId, DateTime.UtcNow.AddHours(-1), DateTime.UtcNow.AddHours(1));
 
         Assert.Equal(1.50m, refund?.Amount);
         Assert.Equal(3.00m, summary.Gross);
         Assert.Equal(1.50m, summary.Refunded);
-        Assert.Equal(0.15m, summary.Commission); // 0.30 charged, 0.15 given back
-        Assert.Equal(1.35m, summary.Net); // 2.70 earned, 1.35 given back
+        Assert.Equal(0.15m, summary.Commission);
+        Assert.Equal(1.35m, summary.Net);
         Assert.Equal(1, summary.PaidBookings);
     }
 
@@ -171,12 +166,11 @@ public sealed class PaymentFlowTests(DatabaseFixture database)
         var location = await connection.CreateLocationAsync();
         var providerId = await connection.ScalarAsync<Guid>("SELECT provider_id FROM parking_locations WHERE id = $1", location);
         await connection.ExecuteAsync("UPDATE parking_providers SET payment_account_id = 'acct_test' WHERE id = $1", providerId);
-        var booking = await connection.BookAsync(customer, location); // 4.50 paid, 4.05 earned
+        var booking = await connection.BookAsync(customer, location);
 
         await using (var customerDb = database.CreateContext(new TestUser(customer)))
             await PayAndConfirmAsync(Build(customerDb, customer), booking);
 
-        // Only finished days are paid out, so run "two days later" for today's period.
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         await using var adminDb = database.CreateContext(new TestUser(admin));
         var payouts = Build(adminDb, admin, new FixedTimeProvider(DateTimeOffset.UtcNow.AddDays(2))).Payouts;
@@ -186,7 +180,7 @@ public sealed class PaymentFlowTests(DatabaseFixture database)
 
         Assert.Equal("paid", first.Outcome);
         Assert.Equal(4.05m, first.Amount);
-        Assert.Equal("skipped", second.Outcome); // the same period is never paid twice
+        Assert.Equal("skipped", second.Outcome);
         Assert.Equal(4.05m, await connection.ScalarAsync<decimal>(
             "SELECT amount FROM ledger_entries WHERE entry_type = 'payout' AND provider_id = $1", providerId));
     }
@@ -229,7 +223,7 @@ public sealed class PaymentFlowTests(DatabaseFixture database)
         await connection.ExecuteAsync("INSERT INTO user_roles (user_id, role) VALUES ($1, 'admin')", admin);
         var location = await connection.CreateLocationAsync();
         var providerId = await connection.ScalarAsync<Guid>("SELECT provider_id FROM parking_locations WHERE id = $1", location);
-        var booking = await connection.BookAsync(customer, location); // 4.50 paid, 4.05 earned
+        var booking = await connection.BookAsync(customer, location);
         await using (var customerDb = database.CreateContext(new TestUser(customer)))
             await PayAndConfirmAsync(Build(customerDb, customer), booking);
 
@@ -245,7 +239,7 @@ public sealed class PaymentFlowTests(DatabaseFixture database)
         Assert.Equal(0m, balance.Balance);
         Assert.Contains(await payouts.ListAsync(PayoutStatus.Paid), row => row.Id == paid.Id);
         await using var ownerDb = database.CreateContext(new TestUser(customer));
-        Assert.Empty(await Build(ownerDb, customer).Payouts.ListMineAsync()); // not their provider
+        Assert.Empty(await Build(ownerDb, customer).Payouts.ListMineAsync());
         await Assert.ThrowsAsync<BusinessRuleException>(() => payouts.RecordAsync(providerId, today, today, "BANK-2"));
     }
 

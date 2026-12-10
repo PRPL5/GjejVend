@@ -5,27 +5,18 @@ using GjejVend.Infrastructure.Listings;
 
 namespace GjejVend.Application.Listings;
 
-/// <summary>One entry of the amenities catalogue; Icon is a Lucide icon name for the frontend.</summary>
 public sealed record AmenityResponse(string Code, string Name, string Icon);
 
-/// <summary>What a lot offers. An empty VehicleTypes list means every vehicle type is welcome.</summary>
 public sealed record LotFeaturesResponse(IReadOnlyList<string> Amenities, IReadOnlyList<VehicleType> VehicleTypes);
 
-/// <summary>Amenities and accepted vehicle types of the owner's lots (M1).</summary>
 public interface IFeatureService
 {
-    /// <summary>The seeded amenities catalogue, for owner forms and map filters.</summary>
     Task<IReadOnlyList<AmenityResponse>> ListAmenitiesAsync(CancellationToken ct = default);
 
     Task<LotFeaturesResponse> GetAsync(Guid locationId, CancellationToken ct = default);
 
-    /// <summary>Pre: own lot, every code is in the catalogue. Post: the lot has exactly these amenities.</summary>
     Task<LotFeaturesResponse> SetAmenitiesAsync(Guid locationId, IReadOnlyList<string> codes, CancellationToken ct = default);
 
-    /// <summary>
-    /// Pre: own lot. Post: the lot accepts exactly these vehicle types, and search_parking filters on them
-    /// (an empty list accepts every vehicle).
-    /// </summary>
     Task<LotFeaturesResponse> SetVehicleTypesAsync(Guid locationId, IReadOnlyList<VehicleType> types, CancellationToken ct = default);
 }
 

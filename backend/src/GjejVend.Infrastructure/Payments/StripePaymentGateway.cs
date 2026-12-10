@@ -3,10 +3,6 @@ using Stripe.Checkout;
 
 namespace GjejVend.Infrastructure.Payments;
 
-/// <summary>
-/// Stripe implementation: Checkout Sessions (with invoice creation) for charges, Refunds, and Connect
-/// transfers for provider payouts. All amounts are converted to the smallest currency unit (cents).
-/// </summary>
 public sealed class StripePaymentGateway : IPaymentGateway, IPayoutGateway
 {
     public const string ProviderName = "stripe";
@@ -65,7 +61,6 @@ public sealed class StripePaymentGateway : IPaymentGateway, IPayoutGateway
                 },
             ],
             PaymentIntentData = new SessionPaymentIntentDataOptions { Metadata = metadata },
-            // Stripe creates and hosts the invoice (and PDF) once the payment completes.
             InvoiceCreation = new SessionInvoiceCreationOptions
             {
                 Enabled = true,
@@ -109,14 +104,13 @@ public sealed class StripePaymentGateway : IPaymentGateway, IPayoutGateway
         }
         catch (StripeException)
         {
-            return null; // bad signature, stale timestamp or malformed payload
+            return null;
         }
 
         switch (stripeEvent.Data.Object)
         {
             case Session session when stripeEvent.Type is EventTypes.CheckoutSessionCompleted
                                           or EventTypes.CheckoutSessionAsyncPaymentSucceeded:
-                // Completed with payment_status "unpaid" means a delayed method is still pending.
                 return session.PaymentStatus == "paid"
                     ? new GatewayWebhookEvent(GatewayEventType.PaymentSucceeded, session.Id, ParseId(session.Metadata), null)
                     : Ignored();

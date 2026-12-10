@@ -10,11 +10,11 @@ public sealed class RefundPolicyTests
         => new TimeBasedRefundPolicy().Decide(new RefundContext(paid, Start, Start - leadTime));
 
     [Theory]
-    [InlineData(48, 0, 10.00)] // two days before: everything back
-    [InlineData(24, 0, 10.00)] // exactly 24h counts as 24h or more
+    [InlineData(48, 0, 10.00)]
+    [InlineData(24, 0, 10.00)]
     [InlineData(23, 59, 5.00)]
     [InlineData(5, 0, 5.00)]
-    [InlineData(2, 0, 5.00)] // exactly 2h counts as 2h or more
+    [InlineData(2, 0, 5.00)]
     [InlineData(1, 59, 0.00)]
     [InlineData(0, 10, 0.00)]
     public void Time_based_policy_refunds_by_how_early_the_booking_is_cancelled(int hours, int minutes, double expected)
@@ -47,8 +47,8 @@ public sealed class RefundPolicyTests
     [InlineData("full", FullRefundPolicy.PolicyName)]
     [InlineData("none", NoRefundPolicy.PolicyName)]
     [InlineData("time_based", TimeBasedRefundPolicy.PolicyName)]
-    [InlineData(null, TimeBasedRefundPolicy.PolicyName)] // not configured: default
-    [InlineData("something_else", TimeBasedRefundPolicy.PolicyName)] // unknown: default
+    [InlineData(null, TimeBasedRefundPolicy.PolicyName)]
+    [InlineData("something_else", TimeBasedRefundPolicy.PolicyName)]
     public async Task Resolver_picks_the_configured_policy_or_the_default(string? configured, string expected)
     {
         var resolver = new RefundPolicyResolver(

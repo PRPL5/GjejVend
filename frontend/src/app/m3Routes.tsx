@@ -9,7 +9,6 @@ import { PaymentPage } from '@/features/booking/PaymentPage'
 import { ReceiptPage } from '@/features/booking/ReceiptPage'
 import { OwnerDashboardPage } from '@/features/owner/OwnerDashboardPage'
 
-/** Routes of the payments, earnings and admin module. The app shell spreads these into its router. */
 export const m3Routes: RouteObject[] = [
   { path: '/bookings/:bookingId/pay', element: <PaymentPage /> },
   { path: '/me/invoices', element: <InvoicesPage /> },

@@ -4,19 +4,12 @@ using GjejVend.Infrastructure.Listings;
 
 namespace GjejVend.Application.Listings;
 
-/// <summary>
-/// What M1 offers M3 (admin) for publishing: M3 decides, M1 changes the listing tables. The caller has already
-/// checked that the user is an admin. Each call saves at once.
-/// </summary>
 public interface IListingModeration
 {
-    /// <summary>Approve: the lot becomes verified and published, so search finds it.</summary>
     Task PublishAsync(Guid locationId, CancellationToken ct = default);
 
-    /// <summary>Reject: the lot is marked rejected and goes back to draft so the owner can fix it and submit again.</summary>
     Task RejectAsync(Guid locationId, CancellationToken ct = default);
 
-    /// <summary>Suspend (e.g. after a report): the lot leaves search and booking until it is published again.</summary>
     Task SuspendAsync(Guid locationId, CancellationToken ct = default);
 }
 

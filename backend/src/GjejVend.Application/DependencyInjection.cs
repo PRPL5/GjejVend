@@ -42,7 +42,6 @@ public static class DependencyInjection
         services.AddScoped<IPaymentService, PaymentService>();
         services.AddScoped<IPaymentWebhookService, PaymentWebhookService>();
 
-        // Refund policies (Strategy). The active one is chosen by the refund_policy platform setting.
         services.AddSingleton<IRefundPolicy, TimeBasedRefundPolicy>();
         services.AddSingleton<IRefundPolicy, FullRefundPolicy>();
         services.AddSingleton<IRefundPolicy, NoRefundPolicy>();

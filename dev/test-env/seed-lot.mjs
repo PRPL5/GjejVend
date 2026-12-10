@@ -1,5 +1,3 @@
-// Creates one test lot for provider1 through the API and submits it for admin approval.
-//   node dev/test-env/seed-lot.mjs     (after seed.mjs, with the test stack running)
 import { readFileSync } from 'node:fs'
 
 const users = JSON.parse(readFileSync(new URL('./users.json', import.meta.url)))

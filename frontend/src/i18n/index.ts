@@ -7,7 +7,6 @@ import bookingsSq from './locales/bookings/sq.json'
 import listingsEn from './locales/listings/en.json'
 import listingsSq from './locales/listings/sq.json'
 
-// Albanian is the default language, English the fallback (see the plan: sq first, then en).
 void i18n.use(initReactI18next).init({
   resources: {
     sq: { translation: sq, bookings: bookingsSq, listings: listingsSq },

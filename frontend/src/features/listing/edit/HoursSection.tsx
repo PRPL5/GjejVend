@@ -9,7 +9,6 @@ type Day = { weekday: number; open: boolean; opensAt: string; closesAt: string }
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7]
 
-/** The seven rows of the form: a saved day is open with its times, a missing day is closed. */
 export function toWeek(saved: DayHours[]): Day[] {
   return WEEKDAYS.map((weekday) => {
     const day = saved.find((item) => item.weekday === weekday)
@@ -22,7 +21,6 @@ export function toWeek(saved: DayHours[]): Day[] {
   })
 }
 
-/** Only open days are sent: the API closes every weekday that is left out. */
 export function fromWeek(week: Day[]): DayHours[] {
   return week
     .filter((day) => day.open)

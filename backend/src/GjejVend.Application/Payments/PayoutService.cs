@@ -20,32 +20,19 @@ public sealed record ProviderBalance(Guid ProviderId, string ProviderName, decim
 
 public interface IPayoutService
 {
-    /// <summary>Admin: what each provider is still owed, from the ledger.</summary>
     Task<IReadOnlyList<ProviderBalance>> BalancesAsync(CancellationToken ct = default);
 
-    /// <summary>Admin: records a payout made outside Stripe (bank transfer, cash) for a finished period.</summary>
     Task<PayoutDto> RecordAsync(Guid providerId, DateOnly periodStart, DateOnly periodEnd, string reference, CancellationToken ct = default);
 
-    /// <summary>Owner: creates the Stripe Connect account if needed and returns the onboarding link.</summary>
     Task<OnboardingLink> StartOnboardingAsync(Guid? providerId, CancellationToken ct = default);
 
-    /// <summary>Owner: payouts made to the signed-in owner's providers.</summary>
     Task<IReadOnlyList<PayoutDto>> ListMineAsync(CancellationToken ct = default);
 
-    /// <summary>Admin: pays every provider with net earnings in the period. Safe to run twice for the same period.</summary>
     Task<IReadOnlyList<PayoutRunItem>> RunAsync(DateOnly periodStart, DateOnly periodEnd, CancellationToken ct = default);
 
-    /// <summary>Admin: all payouts, newest first.</summary>
     Task<IReadOnlyList<PayoutDto>> ListAsync(PayoutStatus? status, CancellationToken ct = default);
 }
 
-/// <summary>
-/// Pays providers through Stripe Connect transfers. A payout row is created first, the transfer is sent with
-/// the payout id as idempotency key, and only then is the row marked paid. The database writes the ledger
-/// entry when the status becomes paid.
-/// Limitation: a refund that lands after its period was paid out gives a negative net in a later period. Such
-/// periods are skipped, so the provider is not charged back automatically.
-/// </summary>
 public sealed class PayoutService(
     GjejVendDbContext db,
     IPayoutGateway gateway,
@@ -164,7 +151,7 @@ public sealed class PayoutService(
         await db.SaveChangesAsync(ct);
 
         payout.ProviderReference = reference.Trim();
-        payout.Status = PayoutStatus.Paid; // the database writes the ledger entry
+        payout.Status = PayoutStatus.Paid;
         payout.PaidAt = clock.GetUtcNow().UtcDateTime;
         await db.SaveChangesAsync(ct);
         return ToDto(payout, provider.DisplayName);
@@ -218,7 +205,6 @@ public sealed class PayoutService(
         return Result("paid", payout.Amount);
     }
 
-    /// <summary>Filter before calling: EF cannot translate a Where over the projected result.</summary>
     private static async Task<IReadOnlyList<PayoutDto>> LoadAsync(
         IQueryable<ProviderPayout> payouts, IQueryable<ParkingProvider> providers, CancellationToken ct)
     {

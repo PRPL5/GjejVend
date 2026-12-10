@@ -67,7 +67,6 @@ public sealed class FakeGatewayWebhookTests
     }
 }
 
-/// <summary>Stripe events are verified with real Stripe signature rules: t=timestamp,v1=HMAC-SHA256("t.payload").</summary>
 public sealed class StripeWebhookTests
 {
     private const string Secret = "whsec_unit_test_secret";

@@ -16,19 +16,13 @@ const FEW_SPOTS = 5
 
 export type Window = { from?: string; to?: string }
 export type VehicleType = Schemas['VehicleType']
-/** The map filters the API applies: time window, vehicle type and highest hourly price. */
 export type SearchFilters = Window & { vehicleType?: VehicleType; maxPrice?: number }
-/** The visible part of the map, in degrees. */
 export type Bounds = { minLat: number; minLng: number; maxLat: number; maxLng: number }
 
 export function useCitySearch({ from, to }: Window = {}) {
   return useMapSearch({ from, to })
 }
 
-/**
- * Car parks for the map (M1 geo search): the whole city until the driver moves the map, then only
- * the visible area (GET /api/search/area). The previous pins stay while the new area loads.
- */
 export function useMapSearch(filters: SearchFilters, bounds?: Bounds) {
   const { from, to, vehicleType, maxPrice } = filters
   const shared = {
@@ -96,10 +90,6 @@ export function useAvailability(locationId: string, from: string, to: string) {
   })
 }
 
-/**
- * The API searches the circle around the box and refuses one wider than 20 km, so for a box that
- * large the map falls back to the city search.
- */
 export function searchableArea(bounds: Bounds | undefined): Bounds | undefined {
   if (!bounds) return undefined
   const toRad = (deg: number) => (deg * Math.PI) / 180

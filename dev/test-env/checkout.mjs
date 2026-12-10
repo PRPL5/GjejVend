@@ -1,5 +1,3 @@
-// Books the test lot as customer1 and prints a Stripe test checkout link.
-//   node dev/test-env/checkout.mjs
 import { readFileSync } from 'node:fs'
 
 const users = JSON.parse(readFileSync(new URL('./users.json', import.meta.url)))

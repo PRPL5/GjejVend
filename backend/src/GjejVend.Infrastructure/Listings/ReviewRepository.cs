@@ -4,15 +4,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GjejVend.Infrastructure.Listings;
 
-/// <summary>
-/// The owner's side of verification_requests for lots: M1 creates the request when a lot is submitted,
-/// the M3 admin queue (VerificationService) reviews it.
-/// </summary>
 public interface IReviewRepository
 {
     Task<bool> HasPendingRequestAsync(Guid locationId, CancellationToken ct = default);
 
-    /// <summary>The newest verification request of a lot, or null if it was never submitted.</summary>
     Task<VerificationRequest?> LatestRequestAsync(Guid locationId, CancellationToken ct = default);
 
     void AddRequest(VerificationRequest request);

@@ -6,7 +6,6 @@ using GjejVend.Infrastructure.Persistence;
 
 namespace GjejVend.Infrastructure.IntegrationTests;
 
-/// <summary>Lot photos against a real database, where one primary photo per lot is a unique index.</summary>
 [Collection(DatabaseGroup.Name)]
 public sealed class PhotoFlowTests(DatabaseFixture database)
 {

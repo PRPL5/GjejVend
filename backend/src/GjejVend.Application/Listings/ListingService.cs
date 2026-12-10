@@ -4,7 +4,6 @@ using GjejVend.Infrastructure.Listings;
 
 namespace GjejVend.Application.Listings;
 
-/// <summary>A parking lot as its owner sees it, including the private access instructions.</summary>
 public sealed record ListingResponse(
     Guid Id,
     string Name,
@@ -27,10 +26,6 @@ public sealed record ListingResponse(
     DateTime CreatedAt,
     DateTime UpdatedAt);
 
-/// <summary>
-/// A published lot as drivers see it on the parking page. It has no access instructions or phone:
-/// those are shown only on the ticket of a confirmed booking.
-/// </summary>
 public sealed record PublicListingResponse(
     Guid Id,
     string Name,
@@ -46,29 +41,19 @@ public sealed record PublicListingResponse(
 
 public interface IListingService
 {
-    /// <summary>A published lot for anyone. Pre: the lot is published. Drafts, suspended and deleted lots are NotFound.</summary>
     Task<PublicListingResponse> GetPublicAsync(Guid id, CancellationToken ct = default);
 
-    /// <summary>Creates a draft lot for the signed-in provider.</summary>
     Task<ListingResponse> CreateAsync(ListingRequest request, CancellationToken ct = default);
 
-    /// <summary>One of the signed-in provider's lots. Another owner's lot is Forbidden, a missing one NotFound.</summary>
     Task<ListingResponse> GetMineAsync(Guid id, CancellationToken ct = default);
 
-    /// <summary>All lots of the signed-in provider, newest first.</summary>
     Task<IReadOnlyList<ListingResponse>> ListMineAsync(CancellationToken ct = default);
 
-    /// <summary>Edits one of the signed-in provider's lots. Slug and status stay as they are.</summary>
     Task<ListingResponse> UpdateAsync(Guid id, ListingRequest request, CancellationToken ct = default);
 
-    /// <summary>Soft-deletes one of the signed-in provider's lots (deleted_at is set, the row stays).</summary>
     Task DeleteAsync(Guid id, CancellationToken ct = default);
 }
 
-/// <summary>
-/// Parking lots (M1). Ownership is checked in the application (IListingOwnership), not in the database:
-/// the API connects as postgres, so row level security does not protect these tables for us.
-/// </summary>
 public sealed class ListingService(
     IListingRepository listings,
     IListingOwnership ownership,

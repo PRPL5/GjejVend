@@ -4,7 +4,6 @@ import { useFormat } from '@/features/booking/format'
 import { ReportButton } from '@/features/moderation/ReportButton'
 import { useLotReviews, usePublicLot } from './lotsApi'
 
-/** The description and arrival steps of a published lot. Access codes are never here, only on the ticket. */
 export function LotArrival({ locationId }: { locationId: string }) {
   const { t } = useTranslation('listings')
   const lot = usePublicLot(locationId)
@@ -36,7 +35,6 @@ export function LotArrival({ locationId }: { locationId: string }) {
   )
 }
 
-/** The newest review with its rating, and the owner's reply if there is one. */
 export function LotReview({ locationId }: { locationId: string }) {
   const { t } = useTranslation('listings')
   const format = useFormat()

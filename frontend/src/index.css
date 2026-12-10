@@ -268,7 +268,6 @@
   }
 }
 
-/* Printing a receipt: leave out the app's navigation. */
 @media print {
   header nav,
   header button {

@@ -6,7 +6,6 @@ using GjejVend.Infrastructure.Listings;
 
 namespace GjejVend.Application.Listings;
 
-/// <summary>What an owner sends to create or edit a parking lot. Status, slug and owner are set by the server.</summary>
 public sealed record ListingRequest(
     string Name,
     string? Description,
@@ -25,22 +24,15 @@ public sealed record ListingRequest(
 
 public interface IParkingLocationFactory
 {
-    /// <summary>Builds a new, valid draft lot for a provider, with a unique slug and the platform defaults.</summary>
     Task<ParkingLocation> CreateAsync(Guid providerId, ListingRequest request, CancellationToken ct = default);
 
-    /// <summary>Validates an edit and copies the editable fields onto an existing lot. Slug and status do not change.</summary>
     void Apply(ParkingLocation location, ListingRequest request);
 }
 
-/// <summary>
-/// Factory pattern (M1): the one place that knows how a valid ParkingLocation is built, so the service,
-/// the wizard and the tests never assemble a lot by hand or forget a rule.
-/// </summary>
 public sealed class ParkingLocationFactory(IListingRepository listings) : IParkingLocationFactory
 {
     public const string DefaultCity = "Prishtinë";
 
-    // Pristina and its edges. A pin outside this box is almost always a mistake on the map.
     public const decimal MinLatitude = 42.55m;
     public const decimal MaxLatitude = 42.75m;
     public const decimal MinLongitude = 21.05m;
@@ -113,7 +105,6 @@ public sealed class ParkingLocationFactory(IListingRepository listings) : IParki
         return slug;
     }
 
-    /// <summary>"Parking Qendra – Sheshi Nëna Terezë" becomes "parking-qendra-sheshi-nena-tereze".</summary>
     public static string Slugify(string text)
     {
         var plain = new StringBuilder();

@@ -6,7 +6,6 @@ public sealed record RefundContext(decimal RefundableAmount, DateTime BookingSta
 
 public sealed record RefundDecision(decimal Amount, string Reason);
 
-/// <summary>Strategy: decides how much of a payment is refunded when a booking is cancelled.</summary>
 public interface IRefundPolicy
 {
     string Name { get; }
@@ -32,7 +31,6 @@ public sealed class NoRefundPolicy : IRefundPolicy
     public RefundDecision Decide(RefundContext context) => new(0m, "No refund");
 }
 
-/// <summary>Default policy: 100% at least 24h before start, 50% at least 2h before, otherwise nothing.</summary>
 public sealed class TimeBasedRefundPolicy : IRefundPolicy
 {
     public const string PolicyName = "time_based";
@@ -60,7 +58,6 @@ public interface IRefundPolicyResolver
     Task<IRefundPolicy> ResolveAsync(CancellationToken ct = default);
 }
 
-/// <summary>Picks the active policy by name from the refund_policy platform setting.</summary>
 public sealed class RefundPolicyResolver(IPlatformSettingsReader settings, IEnumerable<IRefundPolicy> policies)
     : IRefundPolicyResolver
 {

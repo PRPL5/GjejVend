@@ -17,7 +17,6 @@ export function usePaidBookings() {
   })
 }
 
-/** Fetches the Stripe-hosted invoice links on demand (the invoice may take a moment to exist). */
 export function useOpenInvoice() {
   return useMutation({
     mutationFn: (bookingId: string) =>

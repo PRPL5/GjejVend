@@ -21,7 +21,6 @@ const entityTypes = [
   'user_roles',
 ]
 
-/** Metadata arrives as JSON text; show it indented when it parses, as-is when it does not. */
 export function prettyMetadata(metadata: string | null | undefined): string {
   if (!metadata) return ''
   try {

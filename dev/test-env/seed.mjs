@@ -1,6 +1,3 @@
-// Seeds test users (two per role) into the LOCAL Docker database. Run from the repo root:
-//   node dev/test-env/seed.mjs
-// Passwords are generated once into users.json (gitignored).
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { randomBytes, randomUUID } from 'node:crypto'
@@ -17,7 +14,6 @@ if (!existsSync(file)) {
 }
 const users = JSON.parse(readFileSync(file))
 
-// The auth.users trigger creates the profile and the customer role.
 const sql = users.map((u) => `
 INSERT INTO auth.users (id, email, raw_user_meta_data)
 VALUES ('${u.id}', '${u.email}', '${JSON.stringify({ first_name: u.firstName, last_name: u.lastName })}')

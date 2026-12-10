@@ -13,7 +13,6 @@ type Props = {
   hits: SearchHit[]
   selectedId?: string
   onSelect?: (hit: SearchHit) => void
-  /** Called with the visible area after the driver moves the map; the map then fits the pins only once. */
   onMove?: (bounds: Bounds) => void
   interactive?: boolean
   fitPadding?: { top: number; bottom: number; side: number }
@@ -62,7 +61,6 @@ function FitToHits({
     const pad = padding ?? { top: 48, bottom: 48, side: 48 }
     const topLeft: PointExpression = [pad.side, pad.top]
     const bottomRight: PointExpression = [pad.side, pad.bottom]
-    // Without animation fitBounds moves the map synchronously, so the flag hides this move from onMove.
     fittingRef.current = true
     map.fitBounds(bounds, {
       paddingTopLeft: topLeft,
@@ -75,7 +73,6 @@ function FitToHits({
   return null
 }
 
-/** Reports the visible area after the driver drags or zooms the map (not after our own fit). */
 function ReportMoves({
   onMove,
   fittingRef,

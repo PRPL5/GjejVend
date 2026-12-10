@@ -4,10 +4,6 @@ using System.Text.Json.Serialization;
 
 namespace GjejVend.Application.Listings;
 
-/// <summary>
-/// Reads opening times as "07:00" (what a time input sends) or "07:00:00", and writes "07:00".
-/// The default TimeOnly converter accepts only "07:00:00".
-/// </summary>
 public sealed class ClockTimeJsonConverter : JsonConverter<TimeOnly>
 {
     private static readonly string[] Formats = ["HH:mm", "HH:mm:ss"];

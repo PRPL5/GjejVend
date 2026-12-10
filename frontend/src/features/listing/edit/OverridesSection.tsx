@@ -15,7 +15,6 @@ import { SaveError, Section } from './Section'
 
 const KINDS: OverrideKind[] = ['Closed', 'ReducedCapacity', 'ExtraHours']
 
-/** Temporary changes: closed for a holiday, fewer spots, or extra hours. */
 export function OverridesSection({ lot }: { lot: Lot }) {
   const { t } = useTranslation('listings')
   const format = useFormat()

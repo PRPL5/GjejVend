@@ -8,10 +8,6 @@ using GjejVend.Infrastructure.Persistence;
 
 namespace GjejVend.Infrastructure.IntegrationTests;
 
-/// <summary>
-/// The publish flow against a real database: the owner submits (M1), the admin reviews in the M3 queue,
-/// and an approved lot shows up in search.
-/// </summary>
 [Collection(DatabaseGroup.Name)]
 public sealed class ReviewFlowTests(DatabaseFixture database)
 {
@@ -24,7 +20,6 @@ public sealed class ReviewFlowTests(DatabaseFixture database)
         return new ListingReviewService(new ReviewRepository(db), new ScheduleRepository(db), new RateRepository(db), ownership, access);
     }
 
-    /// <summary>An owner with a draft lot that has opening hours and a price, ready to submit.</summary>
     private async Task<(Guid Owner, Guid Lot)> ReadyLotAsync(decimal latitude)
     {
         await using var connection = await database.OpenAsync();

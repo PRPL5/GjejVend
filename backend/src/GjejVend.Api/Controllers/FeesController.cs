@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace GjejVend.Api.Controllers;
 
-/// <summary>The platform fee as a fraction (0.10 = 10%), shown to owners before they list a lot.</summary>
 public sealed record FeesResponse(decimal? CommissionRate);
 
 [ApiController]

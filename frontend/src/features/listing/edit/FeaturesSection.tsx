@@ -14,7 +14,6 @@ import {
 } from '../lotsApi'
 import { Section } from './Section'
 
-/** Amenities from the shared catalogue and the vehicle types the lot accepts. */
 export function FeaturesSection({ locationId }: { locationId: string }) {
   const { t } = useTranslation('listings')
   const catalogue = useAmenities()

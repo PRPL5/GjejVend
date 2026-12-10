@@ -13,23 +13,13 @@ public sealed record RefundPreview(Guid BookingId, string Policy, decimal PaidAm
 
 public interface IRefundService
 {
-    /// <summary>What the caller would get back if they cancelled right now.</summary>
     Task<RefundPreview> PreviewAsync(Guid bookingId, CancellationToken ct = default);
 
-    /// <summary>
-    /// Refunds a cancelled booking according to the active policy. Called by M2 after it cancels.
-    /// Returns null when nothing is refundable (unpaid, policy says zero, or already refunded).
-    /// </summary>
     Task<Refund?> RefundCancelledBookingAsync(Guid bookingId, DateTime cancelledAt, CancellationToken ct = default);
 
-    /// <summary>Refunds whatever is still refundable on a payment, ignoring the policy (e.g. paid after expiry).</summary>
     Task<Refund?> RefundInFullAsync(Guid paymentId, string reason, CancellationToken ct = default);
 }
 
-/// <summary>
-/// Creates refund rows and asks the provider to refund. The database guards the refund amount and, once a
-/// refund succeeds, writes the ledger entry and updates the payment status.
-/// </summary>
 public sealed class RefundService(
     GjejVendDbContext db,
     IPaymentGateway gateway,
@@ -60,9 +50,8 @@ public sealed class RefundService(
     public async Task<Refund?> RefundCancelledBookingAsync(Guid bookingId, DateTime cancelledAt, CancellationToken ct = default)
     {
         var payment = await FindRefundablePaymentAsync(bookingId, ct);
-        if (payment is null) return null; // unpaid: nothing to refund
+        if (payment is null) return null;
 
-        // Idempotent: a cancellation processed twice must not refund twice.
         if (await db.Set<Refund>().AnyAsync(r => r.PaymentId == payment.Id && r.Status != RefundStatus.Failed, ct))
             return null;
 
@@ -88,7 +77,6 @@ public sealed class RefundService(
         return refundable <= 0 ? null : await IssueRefundAsync(payment, refundable, reason, ct);
     }
 
-    /// <summary>The platform policy applies when the driver cancels; anyone else cancelling refunds in full.</summary>
     private async Task<IRefundPolicy> PolicyForAsync(Booking booking, CancellationToken ct)
         => booking.CancelledBy is { } by && by != booking.CustomerId
             ? new FullRefundPolicy()
@@ -108,7 +96,7 @@ public sealed class RefundService(
 
         try
         {
-            await db.SaveChangesAsync(ct); // the guard_refund_amount trigger validates the amount here
+            await db.SaveChangesAsync(ct);
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { MessageText: var message }
                                            && message.StartsWith("refund_", StringComparison.Ordinal))
@@ -121,7 +109,7 @@ public sealed class RefundService(
         {
             refund.ProviderReference = await gateway.RefundAsync(
                 payment.ProviderReference ?? string.Empty, amount, reason, refund.Id.ToString(), ct);
-            refund.Status = RefundStatus.Succeeded; // the database writes the ledger entry and updates the payment status
+            refund.Status = RefundStatus.Succeeded;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

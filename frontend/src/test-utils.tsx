@@ -5,7 +5,6 @@ import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router-d
 import { m2Routes } from '@/app/m2Routes'
 import { useSession } from '@/features/auth/session'
 
-/** Renders with fresh query state and a router, the way the pages run in the app. */
 export function renderWithProviders(ui: ReactElement, route = '/') {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },

@@ -65,7 +65,6 @@ test('an owner uploads a document and sends the lot for review', async () => {
   expect(await screen.findByText('fleta-pronesise.pdf')).toBeInTheDocument()
 
   const upload = calls.find((c) => c.url.includes('/storage/'))!
-  // The test helper rebuilds the request from the url only, so the headers are read from the fetch call.
   const [, init] = vi
     .mocked(fetch)
     .mock.calls.find(([input]) => String(input).includes('/storage/'))!

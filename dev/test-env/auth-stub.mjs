@@ -1,10 +1,8 @@
-// LOCAL TESTING ONLY. A minimal stand-in for Supabase Auth: password and refresh grants plus
-// the discovery documents the API uses to validate tokens. Never deploy this.
 import { createServer } from 'node:http'
 import { generateKeyPairSync, randomBytes, sign } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 
-const ISSUER = 'http://auth:9999/auth/v1' // how the API container reaches this service
+const ISSUER = 'http://auth:9999/auth/v1'
 const users = JSON.parse(readFileSync(new URL('./users.json', import.meta.url)))
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
 const jwk = { ...publicKey.export({ format: 'jwk' }), kid: randomBytes(8).toString('hex'), use: 'sig', alg: 'RS256' }

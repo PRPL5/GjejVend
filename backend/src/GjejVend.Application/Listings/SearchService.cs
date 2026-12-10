@@ -4,7 +4,6 @@ using GjejVend.Infrastructure.Listings;
 
 namespace GjejVend.Application.Listings;
 
-/// <summary>Search around a point: GET api/search?lat&amp;lng&amp;radius&amp;from&amp;to&amp;vehicleType&amp;maxPrice&amp;limit.</summary>
 public sealed record SearchQuery(
     double Lat,
     double Lng,
@@ -15,7 +14,6 @@ public sealed record SearchQuery(
     decimal? MaxPrice,
     int? Limit);
 
-/// <summary>Search inside the map the driver sees: GET api/search/area?minLat&amp;minLng&amp;maxLat&amp;maxLng&amp;â€¦</summary>
 public sealed record AreaQuery(
     double MinLat,
     double MinLng,
@@ -27,17 +25,10 @@ public sealed record AreaQuery(
     decimal? MaxPrice,
     int? Limit);
 
-/// <summary>Geo search for drivers (M1), read only. Published lots only, nearest first.</summary>
 public interface ISearchService
 {
-    /// <summary>
-    /// Lots within a radius of a point. Pre: valid coordinates, 50 m &lt;= radius &lt;= 20 km, from and to
-    /// given together with to &gt; from, price cap &gt; 0. Post: lots sorted by distance with rate, open state
-    /// and free capacity (the last two only when a period is given).
-    /// </summary>
     Task<IReadOnlyList<SearchHit>> SearchAsync(SearchQuery query, CancellationToken ct = default);
 
-    /// <summary>Lots inside a map rectangle (for panning). Same filters; the box may be at most 40 km across.</summary>
     Task<IReadOnlyList<SearchHit>> SearchAreaAsync(AreaQuery query, CancellationToken ct = default);
 }
 
@@ -66,8 +57,6 @@ public sealed class SearchService(ISearchRepository search) : ISearchService
         if (query.MinLat >= query.MaxLat || query.MinLng >= query.MaxLng)
             throw new BusinessRuleException("The south-west corner must be below and left of the north-east corner.");
 
-        // search_parking works with a circle, so we ask for the circle around the box and keep what is inside it.
-        // This reuses the same rate, open-state and capacity logic as the radius search.
         var centerLat = (query.MinLat + query.MaxLat) / 2;
         var centerLng = (query.MinLng + query.MaxLng) / 2;
         var radius = Math.Max(MinRadiusMeters, DistanceMeters(centerLat, centerLng, query.MaxLat, query.MaxLng));
@@ -106,7 +95,6 @@ public sealed class SearchService(ISearchRepository search) : ISearchService
             throw new BusinessRuleException("Latitude must be between -90 and 90 and longitude between -180 and 180.");
     }
 
-    /// <summary>Great-circle distance (haversine) in meters; close enough to PostGIS for sizing the search circle.</summary>
     public static double DistanceMeters(double lat1, double lng1, double lat2, double lng2)
     {
         const double earthRadius = 6_371_000;

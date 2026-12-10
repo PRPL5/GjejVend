@@ -9,7 +9,6 @@ import { SaveError, Section } from './Section'
 
 const MAX_PHOTOS = 10
 
-/** Upload, cover choice and removal. The first photo becomes the cover automatically. */
 export function PhotosSection({ locationId }: { locationId: string }) {
   const { t } = useTranslation('listings')
   const photos = useLotPhotos(locationId)

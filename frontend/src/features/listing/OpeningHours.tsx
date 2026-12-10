@@ -4,7 +4,6 @@ import { useHours } from './lotsApi'
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7]
 
-/** The weekly hours on the public parking page (M1). Today is in bold; a missing day is closed. */
 export function OpeningHours({
   locationId,
   today = new Date(),

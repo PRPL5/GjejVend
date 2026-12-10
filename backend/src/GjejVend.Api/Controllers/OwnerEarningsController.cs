@@ -9,7 +9,6 @@ namespace GjejVend.Api.Controllers;
 [Route("api/owner/earnings")]
 public sealed class OwnerEarningsController(IEarningsService earnings, TimeProvider clock) : ControllerBase
 {
-    /// <summary>Earnings of the signed-in provider. Defaults to the last 7 days.</summary>
     [HttpGet]
     public async Task<ActionResult<EarningsSummary>> Get(
         [FromQuery] DateTime? from, [FromQuery] DateTime? to, CancellationToken ct)

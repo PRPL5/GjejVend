@@ -11,7 +11,6 @@ public interface IPlatformSettingsReader
     Task<decimal?> GetDecimalAsync(string key, CancellationToken ct = default);
 }
 
-/// <summary>Reads platform_settings. Values are stored as jsonb, so strings may arrive quoted.</summary>
 public sealed class PlatformSettingsReader(GjejVendDbContext db) : IPlatformSettingsReader
 {
     public async Task<string?> GetAsync(string key, CancellationToken ct = default)

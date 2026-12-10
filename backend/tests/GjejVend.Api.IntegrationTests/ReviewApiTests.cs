@@ -9,7 +9,6 @@ using GjejVend.Domain.Moderation;
 
 namespace GjejVend.Api.IntegrationTests;
 
-/// <summary>Submitting a lot for review over HTTP, with the in-memory store in place of the database.</summary>
 public sealed class ReviewApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
@@ -19,7 +18,6 @@ public sealed class ReviewApiTests(ApiFactory factory) : IClassFixture<ApiFactor
         public void Dispose() => Client.Dispose();
     }
 
-    /// <summary>An owner with a draft lot; by default it already has opening hours and a price.</summary>
     private async Task<Owner> OwnerWithLotAsync(bool ready = true)
     {
         var userId = Guid.NewGuid();

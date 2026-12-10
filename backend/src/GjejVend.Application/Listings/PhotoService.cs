@@ -6,37 +6,20 @@ using ConflictException = GjejVend.Domain.Common.ConflictException;
 
 namespace GjejVend.Application.Listings;
 
-/// <summary>
-/// A photo the owner has already uploaded to the parking-photos bucket, e.g. "&lt;lotId&gt;/front.jpg".
-/// The bucket's storage policy only lets the owner of the lot write in that folder.
-/// </summary>
 public sealed record PhotoRequest(string StoragePath);
 
-/// <summary>
-/// A photo of a lot. The frontend shows it with the Supabase client:
-/// supabase.storage.from('parking-photos').getPublicUrl(storagePath).
-/// </summary>
 public sealed record PhotoResponse(Guid Id, string StoragePath, int SortOrder, bool IsPrimary);
 
-/// <summary>Lot photos (M1): register, order, choose the cover, remove.</summary>
 public interface IPhotoService
 {
-    /// <summary>Photos in display order. Anyone may see them once the lot is published; before that only the owner.</summary>
     Task<IReadOnlyList<PhotoResponse>> ListAsync(Guid locationId, CancellationToken ct = default);
 
-    /// <summary>
-    /// Registers an uploaded photo. Pre: own lot, path "&lt;lotId&gt;/&lt;file&gt;.jpg|jpeg|png|webp" not used yet,
-    /// fewer than 10 photos. Post: the photo is last in order; the lot's first photo becomes the primary one.
-    /// </summary>
     Task<PhotoResponse> AddAsync(Guid locationId, PhotoRequest request, CancellationToken ct = default);
 
-    /// <summary>Pre: <paramref name="photoIds"/> lists every photo of the lot exactly once. Post: that is the new order.</summary>
     Task<IReadOnlyList<PhotoResponse>> ReorderAsync(Guid locationId, IReadOnlyList<Guid> photoIds, CancellationToken ct = default);
 
-    /// <summary>Post: this photo is the lot's only primary (cover) photo.</summary>
     Task<IReadOnlyList<PhotoResponse>> SetPrimaryAsync(Guid locationId, Guid photoId, CancellationToken ct = default);
 
-    /// <summary>Removes the photo row (the browser deletes the file). If it was the cover, the next photo takes over.</summary>
     Task DeleteAsync(Guid locationId, Guid photoId, CancellationToken ct = default);
 }
 
@@ -118,7 +101,6 @@ public sealed partial class PhotoService(IPhotoRepository photos, IListingReposi
 
     private static PhotoResponse ToResponse(ParkingPhoto p) => new(p.Id, p.StoragePath, p.SortOrder, p.IsPrimary);
 
-    // "/front-1.jpg": one file directly in the lot's folder, safe characters only.
     [GeneratedRegex(@"^/[A-Za-z0-9][A-Za-z0-9._-]{0,99}\.(jpe?g|png|webp)$", RegexOptions.IgnoreCase)]
     private static partial Regex FileName();
 }

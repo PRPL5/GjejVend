@@ -4,7 +4,6 @@ import { TextAreaField, TextField } from '@/components/Field'
 import { toLotRequest, useUpdateLot, type Lot } from '../lotsApi'
 import { Section } from './Section'
 
-/** Name, address, capacity, contact and the arrival/access texts. The pin and type stay as created. */
 export function DetailsSection({ lot }: { lot: Lot }) {
   const { t } = useTranslation('listings')
   const update = useUpdateLot(lot.id)

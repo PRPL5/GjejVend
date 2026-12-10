@@ -7,7 +7,6 @@ using GjejVend.Application.Listings;
 
 namespace GjejVend.Api.IntegrationTests;
 
-/// <summary>The availability endpoint over HTTP, with a simplified in-memory availability.</summary>
 public sealed class AvailabilityApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };

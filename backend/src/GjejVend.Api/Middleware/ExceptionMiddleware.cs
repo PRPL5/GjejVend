@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace GjejVend.Api.Middleware;
 
-/// <summary>Turns application exceptions into RFC 7807 problem responses. Controllers stay free of try/catch.</summary>
 public sealed class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddleware> logger)
 {
     public async Task InvokeAsync(HttpContext context)

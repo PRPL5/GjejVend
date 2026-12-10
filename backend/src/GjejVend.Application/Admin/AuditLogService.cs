@@ -18,7 +18,6 @@ public interface IAuditLogService
     Task<PagedResult<AuditLogItem>> ListAsync(AuditLogQuery query, CancellationToken ct = default);
 }
 
-/// <summary>Read-only view over audit_logs. Rows are written by database triggers and cannot be edited.</summary>
 public sealed class AuditLogService(GjejVendDbContext db, AccessGuard access) : IAuditLogService
 {
     private const int MaxPageSize = 200;

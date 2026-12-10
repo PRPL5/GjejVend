@@ -7,10 +7,6 @@ import { SaveError, Section } from './Section'
 
 type Uploaded = { path: string; name: string }
 
-/**
- * The owner side of the publish flow (M1): upload 1–5 documents that prove the owner may rent the
- * lot out, then send it to the admins (Draft or Rejected → PendingReview). The admins decide in M3.
- */
 export function SubmitSection({
   locationId,
   onSubmitted,

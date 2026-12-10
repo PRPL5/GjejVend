@@ -9,7 +9,6 @@ import type { SearchFilters, VehicleType } from './api'
 const HOUR = 3_600_000
 const PRICES = [1, 2, 3, 5]
 
-/** Reads the map filters from the address (?from&to&vehicle&maxPrice), so a search can be shared. */
 export function readFilters(params: URLSearchParams): SearchFilters {
   const vehicle = params.get('vehicle')
   const maxPrice = Number(params.get('maxPrice'))
@@ -23,10 +22,6 @@ export function readFilters(params: URLSearchParams): SearchFilters {
   }
 }
 
-/**
- * The three map filters of DESIGN.md (M1): when (arrival + how long; empty means now), vehicle type
- * and highest price per hour. They live in the address and the API applies them.
- */
 export function MapFilters() {
   const { t } = useTranslation()
   const { t: tl } = useTranslation('listings')

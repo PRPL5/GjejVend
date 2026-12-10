@@ -9,7 +9,6 @@ namespace GjejVend.Application.Payments;
 
 public interface IPaymentWebhookService
 {
-    /// <summary>Returns false when the signature is invalid. Safe to call repeatedly with the same payload.</summary>
     Task<bool> HandleAsync(string body, string? signature, CancellationToken ct = default);
 }
 
@@ -34,7 +33,7 @@ public sealed class PaymentWebhookService(
         if (payment is null)
         {
             logger.LogWarning("Webhook for unknown payment {Reference}", webhookEvent.Reference);
-            return true; // acknowledge so the provider stops retrying
+            return true;
         }
 
         if (webhookEvent.Type == GatewayEventType.PaymentSucceeded) await ConfirmAsync(payment, ct);
@@ -42,11 +41,6 @@ public sealed class PaymentWebhookService(
         return true;
     }
 
-    /// <summary>
-    /// Marks the payment succeeded and confirms the booking in one transaction. The database writes the
-    /// ledger from the payment status change. The conditional update makes duplicate and concurrent
-    /// deliveries harmless: only the first one changes the row.
-    /// </summary>
     private async Task ConfirmAsync(Payment payment, CancellationToken ct)
     {
         var strategy = db.Database.CreateExecutionStrategy();
@@ -64,7 +58,7 @@ public sealed class PaymentWebhookService(
 
             if (updated == 0)
             {
-                await transaction.CommitAsync(ct); // already processed
+                await transaction.CommitAsync(ct);
                 return false;
             }
 
@@ -78,7 +72,6 @@ public sealed class PaymentWebhookService(
 
         if (refundNeeded)
         {
-            // Paid after the booking expired or was cancelled: give the money back in full.
             logger.LogWarning("Payment {PaymentId} succeeded but booking {BookingId} is no longer pending; refunding",
                 payment.Id, payment.BookingId);
             await refunds.RefundInFullAsync(payment.Id, "Booking was no longer pending when payment completed", ct);
@@ -87,7 +80,6 @@ public sealed class PaymentWebhookService(
 
     private async Task FailAsync(Payment payment, CancellationToken ct)
     {
-        // A failed payment leaves the booking pending; the database expires it when the window closes.
         await db.Set<Payment>()
             .Where(p => p.Id == payment.Id && p.Status == PaymentStatus.Pending)
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.Status, PaymentStatus.Failed), ct);

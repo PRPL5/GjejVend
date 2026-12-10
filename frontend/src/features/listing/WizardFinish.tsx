@@ -9,7 +9,6 @@ import { SubmitSection } from './edit/SubmitSection'
 
 export const WIZARD_STEPS = 5
 
-/** The progress bar and title of one wizard step ("Step 2 of 5"). */
 export function WizardStep({ step, title, sub }: { step: number; title: string; sub: string }) {
   const { t } = useTranslation()
   return (
@@ -30,11 +29,6 @@ export function WizardStep({ step, title, sub }: { step: number; title: string; 
   )
 }
 
-/**
- * The last wizard steps (M1), once the draft lot exists: 4 amenities, vehicle types and photos;
- * 5 documents and submit for review. Each part is saved as the owner goes, so leaving here keeps a
- * draft the owner finishes later from "My lots".
- */
 export function WizardFinish({ locationId }: { locationId: string }) {
   const { t } = useTranslation()
   const { t: tl } = useTranslation('listings')

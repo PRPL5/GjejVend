@@ -8,7 +8,6 @@ using GjejVend.Domain.Listings;
 
 namespace GjejVend.Api.IntegrationTests;
 
-/// <summary>The parking lot endpoints over HTTP, with the in-memory store in place of the database.</summary>
 public sealed class ListingsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };

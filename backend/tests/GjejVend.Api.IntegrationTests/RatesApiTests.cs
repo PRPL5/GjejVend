@@ -7,7 +7,6 @@ using GjejVend.Application.Listings;
 
 namespace GjejVend.Api.IntegrationTests;
 
-/// <summary>Prices and quotes over HTTP, with the in-memory store in place of the database.</summary>
 public sealed class RatesApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };

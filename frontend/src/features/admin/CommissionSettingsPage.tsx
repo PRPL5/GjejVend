@@ -11,14 +11,12 @@ import {
   useSetRefundPolicy,
 } from './api'
 
-/** Turns "12,5" or "12.5" into 0.125, or null when it is not a percentage between 0 and 100. */
 export function parsePercent(input: string): number | null {
   const value = Number(input.trim().replace(',', '.'))
   if (input.trim() === '' || !Number.isFinite(value) || value < 0 || value > 100) return null
   return Math.round(value * 100) / 10_000
 }
 
-// The mutation lives in the page: the form remounts when the saved rate comes back, which would drop its state.
 function CommissionForm({
   rate,
   save,

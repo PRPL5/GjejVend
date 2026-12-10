@@ -6,7 +6,6 @@ using GjejVend.Infrastructure.Persistence;
 
 namespace GjejVend.Infrastructure.IntegrationTests;
 
-/// <summary>The live free-spot control against a real database: location_free_capacity (used by search and booking) follows it.</summary>
 [Collection(DatabaseGroup.Name)]
 public sealed class OccupancyFlowTests(DatabaseFixture database)
 {

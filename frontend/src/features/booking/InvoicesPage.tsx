@@ -5,7 +5,6 @@ import { EmptyState } from '@/components/Feedback'
 import { formatDate, formatMoney } from '@/lib/format'
 import { useOpenInvoice, usePaidBookings } from './api'
 
-/** Opens the Stripe-hosted invoice for one booking. Reusable from the My bookings cards. */
 export function InvoiceButton({ bookingId }: { bookingId: string }) {
   const { t } = useTranslation()
   const invoice = useOpenInvoice()

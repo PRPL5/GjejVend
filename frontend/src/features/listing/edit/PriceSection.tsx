@@ -7,7 +7,6 @@ import { useFormat } from '@/features/booking/format'
 import { currentRate, useAddRate, useRates } from '../lotsApi'
 import { Section } from './Section'
 
-/** Shows the price in force and schedules a new one from now (the API closes the old one). */
 export function PriceSection({ locationId }: { locationId: string }) {
   const { t } = useTranslation('listings')
   const format = useFormat()

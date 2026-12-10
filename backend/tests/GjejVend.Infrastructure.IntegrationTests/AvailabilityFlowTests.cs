@@ -7,13 +7,11 @@ using GjejVend.Infrastructure.Persistence;
 
 namespace GjejVend.Infrastructure.IntegrationTests;
 
-/// <summary>IAvailabilityService against the real availability functions: open, closed by an override, full.</summary>
 [Collection(DatabaseGroup.Name)]
 public sealed class AvailabilityFlowTests(DatabaseFixture database)
 {
     private sealed record TestUser(Guid? Id) : ICurrentUser;
 
-    /// <summary>A published lot with 3 spots, open around the clock.</summary>
     private async Task<(Guid Owner, Guid Lot)> OpenLotAsync()
     {
         await using var connection = await database.OpenAsync();

@@ -7,10 +7,6 @@ using GjejVend.Infrastructure.Persistence;
 
 namespace GjejVend.Infrastructure.IntegrationTests;
 
-/// <summary>
-/// Prices set through the M1 services against a real database: the no-overlap constraint on parking_rates,
-/// and IPricingQuery giving exactly the total that create_booking stores.
-/// </summary>
 [Collection(DatabaseGroup.Name)]
 public sealed class RateFlowTests(DatabaseFixture database)
 {
@@ -27,7 +23,6 @@ public sealed class RateFlowTests(DatabaseFixture database)
         return new Services(new RateService(rates, ownership, TimeProvider.System), new PricingQuery(rates, listings, ownership));
     }
 
-    /// <summary>An owner with one published lot that is open around the clock and has no price yet.</summary>
     private async Task<(Guid Owner, Guid Lot)> OpenLotAsync()
     {
         await using var connection = await database.OpenAsync();

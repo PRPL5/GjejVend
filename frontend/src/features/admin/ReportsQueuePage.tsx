@@ -16,7 +16,6 @@ interface ReportTargets {
   reportedUserId?: string | null
 }
 
-/** Only offer actions that make sense for what was reported. */
 export function actionsFor(report: ReportTargets): ReportAction[] {
   const actions: ReportAction[] = ['Dismiss', 'Resolve']
   if (report.reviewId) actions.push('HideReview')

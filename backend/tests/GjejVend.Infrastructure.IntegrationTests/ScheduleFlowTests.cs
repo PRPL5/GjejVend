@@ -8,10 +8,6 @@ using Npgsql;
 
 namespace GjejVend.Infrastructure.IntegrationTests;
 
-/// <summary>
-/// Hours and exceptions set through the M1 services, checked against the database functions that M2 uses
-/// (location_is_open, create_booking). Times are next week's Monday and Sunday at 10:00 UTC.
-/// </summary>
 [Collection(DatabaseGroup.Name)]
 public sealed class ScheduleFlowTests(DatabaseFixture database)
 {
@@ -30,7 +26,6 @@ public sealed class ScheduleFlowTests(DatabaseFixture database)
         return new ScheduleService(new ScheduleRepository(db), new ListingRepository(db), ownership, access, TimeProvider.System);
     }
 
-    /// <summary>An owner with one published lot (published so create_booking accepts it) and a rate of 1.50 per hour.</summary>
     private async Task<(Guid Owner, Guid Lot)> PublishedLotAsync()
     {
         await using var connection = await database.OpenAsync();
@@ -52,7 +47,6 @@ public sealed class ScheduleFlowTests(DatabaseFixture database)
         return (owner, lot.Id);
     }
 
-    /// <summary>Books two hours with create_booking. Returns the database error, or an empty string when the booking was made.</summary>
     private async Task<string> BookAsync(Guid lot, string day)
     {
         await using var connection = await database.OpenAsync();

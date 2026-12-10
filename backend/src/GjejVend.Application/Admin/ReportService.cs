@@ -12,7 +12,6 @@ namespace GjejVend.Application.Admin;
 public sealed record CreateReportRequest(
     Guid? LocationId, Guid? ReportedUserId, Guid? ReviewId, ReportCategory Category, string Description);
 
-/// <summary>What an admin decides for an open report.</summary>
 public enum ReportAction
 {
     Dismiss,
@@ -27,13 +26,10 @@ public sealed record ReportItem(
 
 public interface IReportService
 {
-    /// <summary>Any signed-in user can report a lot, a review or another user.</summary>
     Task<ReportItem> CreateAsync(CreateReportRequest request, CancellationToken ct = default);
 
-    /// <summary>Admin: the report queue, oldest first.</summary>
     Task<IReadOnlyList<ReportItem>> ListAsync(ReportStatus? status, CancellationToken ct = default);
 
-    /// <summary>Admin: closes a report, optionally hiding the review or suspending the lot it points at.</summary>
     Task<ReportItem> ResolveAsync(Guid reportId, ReportAction action, string resolution, CancellationToken ct = default);
 }
 

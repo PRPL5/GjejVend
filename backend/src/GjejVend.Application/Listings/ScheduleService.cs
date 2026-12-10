@@ -6,13 +6,11 @@ using GjejVend.Infrastructure.Listings;
 
 namespace GjejVend.Application.Listings;
 
-/// <summary>Opening hours for one ISO weekday (1 = Monday ... 7 = Sunday). Closing at or before opening runs past midnight.</summary>
 public sealed record DayHoursDto(
     int Weekday,
     [property: JsonConverter(typeof(ClockTimeJsonConverter))] TimeOnly OpensAt,
     [property: JsonConverter(typeof(ClockTimeJsonConverter))] TimeOnly ClosesAt);
 
-/// <summary>A temporary change: closed, fewer spots (Capacity), or extra opening hours.</summary>
 public sealed record OverrideRequest(DateTimeOffset StartsAt, DateTimeOffset EndsAt, OverrideKind Kind, int? Capacity, string? Reason);
 
 public sealed record OverrideResponse(
@@ -20,35 +18,17 @@ public sealed record OverrideResponse(
 
 public interface IScheduleService
 {
-    /// <summary>
-    /// The weekly hours of a lot. Missing weekdays are closed. Anyone may read them once the lot is
-    /// published (the parking page shows them); before that only the owner.
-    /// </summary>
     Task<IReadOnlyList<DayHoursDto>> GetHoursAsync(Guid locationId, CancellationToken ct = default);
 
-    /// <summary>
-    /// Replaces the whole week. Pre: each weekday 1-7 at most once. Post: exactly these days are open,
-    /// so location_is_open and create_booking follow the new week straight away.
-    /// </summary>
     Task<IReadOnlyList<DayHoursDto>> SetHoursAsync(Guid locationId, IReadOnlyList<DayHoursDto> days, CancellationToken ct = default);
 
-    /// <summary>Exceptions that have not ended yet, soonest first.</summary>
     Task<IReadOnlyList<OverrideResponse>> ListOverridesAsync(Guid locationId, CancellationToken ct = default);
 
-    /// <summary>
-    /// Adds an exception. Pre: ends after it starts and after now; Capacity only for ReducedCapacity,
-    /// from 0 up to below the lot's total capacity.
-    /// </summary>
     Task<OverrideResponse> AddOverrideAsync(Guid locationId, OverrideRequest request, CancellationToken ct = default);
 
-    /// <summary>Removes an exception of the owner's lot. NotFound when it is not on this lot.</summary>
     Task DeleteOverrideAsync(Guid locationId, Guid overrideId, CancellationToken ct = default);
 }
 
-/// <summary>
-/// Opening hours and availability exceptions (M1). The database functions location_is_open and
-/// create_booking read these tables, so bookings respect them without any change in M2.
-/// </summary>
 public sealed class ScheduleService(
     IScheduleRepository schedule,
     IListingRepository listings,

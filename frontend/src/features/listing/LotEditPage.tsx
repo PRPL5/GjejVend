@@ -15,7 +15,6 @@ import { SubmitSection } from './edit/SubmitSection'
 import { useLot, useReviewStatus, type Lot } from './lotsApi'
 import { listingTones } from './MyLotsPage'
 
-/** Edit one of the owner's lots: details, price, hours, exceptions, spots, amenities and photos. */
 export function LotEditPage() {
   const { t } = useTranslation('listings')
   const { locationId = '' } = useParams()

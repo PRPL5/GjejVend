@@ -10,14 +10,12 @@ using GjejVend.Infrastructure.Listings;
 
 namespace GjejVend.Api.IntegrationTests;
 
-/// <summary>In-memory stand-in for the database, so API tests run without Postgres.</summary>
 public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IListingRepository, IScheduleRepository, IRateRepository, ISearchRepository,
     ISpaceRepository, IFeatureRepository, IPhotoRepository, IReviewRepository,
     IAvailabilityRepository
 {
     private readonly ConcurrentDictionary<Guid, VerificationRequest> _requests = new();
     private readonly ConcurrentDictionary<Guid, ParkingPhoto> _photos = new();
-    // Same rows as the AmenityConfiguration seed.
     private static readonly Amenity[] Catalogue =
     [
         new() { Code = "cctv", Name = "CCTV", Icon = "cctv" },
@@ -130,7 +128,6 @@ public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IL
         return Task.CompletedTask;
     }
 
-    /// <summary>Same arithmetic as quote_booking, so the API tests see the prices the database would give.</summary>
     public Task<RateQuote> QuoteAsync(Guid locationId, Guid? spaceId, DateTime startsAt, DateTime endsAt, CancellationToken ct = default)
     {
         var rate = _rates.Values.FirstOrDefault(r => r.LocationId == locationId && r.SpaceId == null
@@ -145,7 +142,6 @@ public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IL
         return Task.FromResult(new RateQuote(rate.Id, rate.Currency, minutes, total));
     }
 
-    /// <summary>Like search_parking: published lots within the radius, nearest first, with the current lot rate.</summary>
     public Task<IReadOnlyList<SearchHit>> SearchAsync(SearchCriteria criteria, CancellationToken ct = default)
     {
         var at = criteria.StartsAt ?? DateTime.UtcNow;
@@ -243,18 +239,15 @@ public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IL
         lock (_pending) _pending.Add(request);
     }
 
-    /// <summary>Simplified location_is_open: open when the lot has weekly hours (the real rules are tested on the database).</summary>
     public Task<bool> IsOpenAsync(Guid locationId, DateTime startsAt, DateTime endsAt, CancellationToken ct = default) =>
         Task.FromResult(_hours.Keys.Any(k => k.LocationId == locationId));
 
-    /// <summary>Simplified location_free_capacity: capacity minus the offline count.</summary>
     public Task<int> FreeCapacityAsync(Guid locationId, DateTime startsAt, DateTime endsAt, CancellationToken ct = default) =>
         Task.FromResult(_locations.TryGetValue(locationId, out var l) ? l.TotalCapacity - l.OfflineOccupied : 0);
 
     public Task<bool> IsSpaceFreeAsync(Guid spaceId, DateTime startsAt, DateTime endsAt, CancellationToken ct = default) =>
         Task.FromResult(true);
 
-    /// <summary>Test helper: what admin approval does (M3), so a lot shows up in search.</summary>
     public void Publish(Guid locationId) => _locations[locationId].ListingStatus = ListingStatus.Published;
 
     public Task SaveChangesAsync(CancellationToken ct = default)

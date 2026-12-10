@@ -15,7 +15,6 @@ const lot = {
   listingStatus: 'Published',
 }
 
-/** Stands in for the map: it shows the free spots search returns. */
 function MapProbe() {
   const search = useCitySearch()
   return <p>map: {search.data?.[0]?.freeCapacity ?? '…'}</p>

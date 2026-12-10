@@ -14,7 +14,6 @@ public sealed record SetCommissionRequest(decimal Rate);
 
 public sealed record SetRefundPolicyRequest(string Policy);
 
-/// <summary>Admin endpoints. Every service call checks the admin role, so the controller stays thin.</summary>
 [ApiController]
 [Authorize]
 [Route("api/admin")]
@@ -63,7 +62,6 @@ public sealed class AdminController(
     public async Task<ActionResult<PlatformSettingsView>> SetRefundPolicy([FromBody] SetRefundPolicyRequest request, CancellationToken ct)
         => Ok(await settings.SetRefundPolicyAsync(request.Policy, ct));
 
-    /// <summary>Platform totals for a period. Defaults to the last 30 days.</summary>
     [HttpGet("commission-summary")]
     public async Task<ActionResult<EarningsSummary>> CommissionSummary(
         [FromQuery] DateTime? from, [FromQuery] DateTime? to, CancellationToken ct)
@@ -78,7 +76,6 @@ public sealed class AdminController(
 [Route("api/reports")]
 public sealed class ReportsController(IReportService reports) : ControllerBase
 {
-    /// <summary>Report a lot, a review or a user. Any signed-in user can do this.</summary>
     [HttpPost]
     public async Task<ActionResult<ReportItem>> Create([FromBody] CreateReportRequest request, CancellationToken ct)
         => Ok(await reports.CreateAsync(request, ct));
