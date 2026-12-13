@@ -1,10 +1,19 @@
-import { screen, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { renderHook, screen, waitFor, within } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
 import { json, mockApi, renderWithProviders, route } from '@/test-utils'
+import { useSession } from '@/features/auth/session'
+import i18n from '@/i18n'
 import { ProfilePage } from './ProfilePage'
+import { useProfileLanguage } from './profileApi'
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(async () => {
+  vi.unstubAllGlobals()
+  useSession.setState({ session: null })
+  await i18n.changeLanguage('sq')
+})
 
 const profile = {
   id: 'u1',
@@ -129,4 +138,56 @@ test('makes another plate the default and deletes one', async () => {
     label: 'Puna',
     isDefault: true,
   })
+})
+
+function renderLanguageHook() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  )
+  return renderHook(() => useProfileLanguage(), { wrapper })
+}
+
+const signIn = () =>
+  useSession.setState({
+    session: {
+      accessToken: 'token',
+      refreshToken: 'r',
+      expiresAt: 4_102_444_800,
+      email: 'a@b.test',
+    },
+  })
+
+test('a signed-in user gets the language saved in the profile after reload', async () => {
+  signIn()
+  mockApi((request) =>
+    route(request, 'GET', '/me/profile')
+      ? json({ ...profile, preferredLanguage: 'En' })
+      : undefined,
+  )
+  renderLanguageHook()
+
+  await waitFor(() => expect(i18n.language).toBe('en'))
+  expect(document.documentElement.lang).toBe('en')
+})
+
+test('a language without translations keeps the current one', async () => {
+  signIn()
+  mockApi((request) =>
+    route(request, 'GET', '/me/profile')
+      ? json({ ...profile, preferredLanguage: 'Sr' })
+      : undefined,
+  )
+  renderLanguageHook()
+
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  expect(i18n.language).toBe('sq')
+})
+
+test('a signed-out visitor does not ask for a profile', async () => {
+  const calls = mockApi(() => undefined)
+  renderLanguageHook()
+
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  expect(calls).toHaveLength(0)
 })

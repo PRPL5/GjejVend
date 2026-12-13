@@ -7,6 +7,7 @@ import { ErrorMessage, StatusDot } from '@/components/Feedback'
 import { Button, Card, Loading, Notice, PageHeader } from '@/components/ui'
 import { VEHICLE_TYPES, type VehicleType } from '@/features/listing/lotsApi'
 import {
+  applyLanguage,
   avatarUrl,
   LANGUAGES,
   useAddVehicle,
@@ -51,7 +52,7 @@ export function ProfilePage() {
 }
 
 function ProfileForm({ profile }: { profile: Profile }) {
-  const { t, i18n } = useTranslation('profile')
+  const { t } = useTranslation('profile')
   const save = useSaveProfile()
   const upload = useUploadAvatar()
   const [form, setForm] = useState({
@@ -73,15 +74,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    save.mutate(form, {
-      onSuccess: (saved) => {
-        const lng = saved.preferredLanguage?.toLowerCase()
-        if (lng && lng !== i18n.language && i18n.hasResourceBundle(lng, 'translation')) {
-          document.documentElement.lang = lng
-          void i18n.changeLanguage(lng)
-        }
-      },
-    })
+    save.mutate(form, { onSuccess: (saved) => applyLanguage(saved.preferredLanguage) })
   }
 
   return (

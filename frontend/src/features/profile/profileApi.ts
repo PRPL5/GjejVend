@@ -1,8 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect } from 'react'
+import i18n from '@/i18n'
 import { api, ApiError, unwrap } from '@/api/http'
 import type { components } from '@/api/generated/schema'
 import { getAccessToken } from '@/lib/auth'
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/env'
+import { useSession } from '@/features/auth/session'
 import { userIdFromToken } from '@/features/listing/lotsApi'
 
 type Schemas = components['schemas']
@@ -30,11 +33,28 @@ const storageBase = () => `${SUPABASE_URL.replace(/\/$/, '')}/storage/v1/object`
 
 export const avatarUrl = (path: string) => `${storageBase()}/public/avatars/${path}`
 
-export function useProfile() {
+export function useProfile(enabled = true) {
   return useQuery({
     queryKey: profileKeys.profile,
     queryFn: () => unwrap(api.GET('/me/profile')),
+    enabled,
   })
+}
+
+export function applyLanguage(language: Language | null | undefined) {
+  const lng = language?.toLowerCase()
+  if (!lng || lng === i18n.language || !i18n.hasResourceBundle(lng, 'translation')) return
+  document.documentElement.lang = lng
+  void i18n.changeLanguage(lng)
+}
+
+export function useProfileLanguage() {
+  const signedIn = useSession((state) => state.session !== null)
+  const profile = useProfile(signedIn)
+  const language = profile.data?.preferredLanguage
+  useEffect(() => {
+    if (signedIn) applyLanguage(language)
+  }, [signedIn, language])
 }
 
 export function useSaveProfile() {

@@ -6,6 +6,7 @@ import { Logo } from '@/components/Logo'
 import { buttonClass } from '@/components/ui'
 import { signOut, useSession } from '@/features/auth/session'
 import { NotificationBadge } from '@/features/booking/NotificationsPage'
+import { useProfileLanguage } from '@/features/profile/profileApi'
 
 const barLink = ({ isActive }: { isActive: boolean }) =>
   `inline-flex h-10 items-center gap-1 rounded-full px-4 font-semibold no-underline transition-colors ${
@@ -56,6 +57,7 @@ export function AppShell() {
   const session = useSession((state) => state.session)
   const { open, setOpen, root, toggle } = useMenu()
   const panelId = useId()
+  useProfileLanguage()
 
   const driver: Item[] = [
     { to: '/map', label: t('nav.map') },
