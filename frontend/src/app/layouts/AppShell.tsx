@@ -77,6 +77,7 @@ export function AppShell() {
     {
       title: t('nav.groups.account'),
       items: [
+        { to: '/me/profile', label: t('profile:nav.profile') },
         { to: '/me/invoices', label: t('nav.invoices') },
         { to: '/admin/verifications', label: t('nav.admin') },
       ],

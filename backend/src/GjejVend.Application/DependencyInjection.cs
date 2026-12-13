@@ -21,6 +21,7 @@ public static class DependencyInjection
         services.AddScoped<AccessGuard>();
         services.AddScoped<IPlatformSettingsReader, PlatformSettingsReader>();
         services.AddScoped<IRoleService, RoleService>();
+        services.AddScoped<IProfileService, ProfileService>();
 
         services.AddScoped<IProviderService, ProviderService>();
         services.AddScoped<IListingOwnership, ListingOwnership>();

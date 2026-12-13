@@ -1,0 +1,53 @@
+{
+  "nav": { "profile": "Profili" },
+  "title": "Profili",
+  "sub": "Emri, gjuha, njoftimet dhe targat e automjeteve të tua.",
+  "sections": {
+    "personal": "Të dhënat personale",
+    "preferences": "Gjuha dhe njoftimet",
+    "vehicles": "Automjetet e mia"
+  },
+  "fields": {
+    "firstName": "Emri",
+    "lastName": "Mbiemri",
+    "phone": "Telefoni",
+    "email": "Email-i",
+    "language": "Gjuha",
+    "notifications": "Më njofto për"
+  },
+  "avatar": {
+    "label": "Fotoja e profilit",
+    "hint": "JPG, PNG ose WebP, deri në 2 MB.",
+    "alt": "Fotoja e profilit"
+  },
+  "languages": { "Sq": "Shqip", "En": "English", "Sr": "Srpski" },
+  "notifications": {
+    "notifyBooking": "Rezervimet e mia (konfirmim, kujtesë, anulim)",
+    "notifyEmail": "Njoftime me email",
+    "notifyPush": "Njoftime në telefon",
+    "notifyMarketing": "Oferta dhe lajme"
+  },
+  "save": "Ruaj profilin",
+  "saved": "Profili u ruajt.",
+  "vehicles": {
+    "sub": "Targa kryesore plotësohet vetë kur rezervon.",
+    "empty": "Ende nuk ke ruajtur asnjë automjet.",
+    "default": "Kryesore",
+    "makeDefault": "Bëje kryesore",
+    "delete": "Fshi {{plate}}",
+    "add": "Shto automjet",
+    "plate": "Targa",
+    "plateHint": "2 deri në 15 shkronja, numra, hapësira ose viza.",
+    "type": "Lloji",
+    "label": "Emërtimi (opsional)",
+    "labelPlaceholder": "p.sh. Vetura e punës",
+    "setDefault": "Bëje targën kryesore",
+    "save": "Shto"
+  },
+  "errors": {
+    "vehicle_plate_taken": "Këtë targë e ke ruajtur tashmë.",
+    "avatar_type": "Fotoja duhet të jetë JPG, PNG ose WebP.",
+    "avatar_size": "Fotoja është më e madhe se 2 MB.",
+    "avatar_upload": "Fotoja nuk u ngarkua. Provo përsëri."
+  }
+}

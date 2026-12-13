@@ -8,6 +8,7 @@ import { OwnersPage } from '@/features/discover/OwnersPage'
 import { ListingPage } from '@/features/listing/ListingPage'
 import { LotEditPage } from '@/features/listing/LotEditPage'
 import { MyLotsPage } from '@/features/listing/MyLotsPage'
+import { ProfilePage } from '@/features/profile/ProfilePage'
 import { AppShell } from './layouts/AppShell'
 import { m2Routes, page } from './m2Routes'
 import { m3Routes } from './m3Routes'
@@ -25,6 +26,7 @@ export const router = createBrowserRouter([
       { path: '/owner/listings/new', element: page(<ListingPage />) },
       { path: '/owner/listings', element: page(<MyLotsPage />) },
       { path: '/owner/listings/:locationId', element: page(<LotEditPage />) },
+      { path: '/me/profile', element: page(<ProfilePage />) },
       ...m2Routes,
       ...m3Routes,
     ],

@@ -1,0 +1,53 @@
+{
+  "nav": { "profile": "Profile" },
+  "title": "Profile",
+  "sub": "Your name, language, notifications and vehicle plates.",
+  "sections": {
+    "personal": "Personal details",
+    "preferences": "Language and notifications",
+    "vehicles": "My vehicles"
+  },
+  "fields": {
+    "firstName": "First name",
+    "lastName": "Last name",
+    "phone": "Phone",
+    "email": "Email",
+    "language": "Language",
+    "notifications": "Notify me about"
+  },
+  "avatar": {
+    "label": "Profile photo",
+    "hint": "JPG, PNG or WebP, up to 2 MB.",
+    "alt": "Profile photo"
+  },
+  "languages": { "Sq": "Shqip", "En": "English", "Sr": "Srpski" },
+  "notifications": {
+    "notifyBooking": "My bookings (confirmation, reminder, cancellation)",
+    "notifyEmail": "Email notifications",
+    "notifyPush": "Phone notifications",
+    "notifyMarketing": "Offers and news"
+  },
+  "save": "Save profile",
+  "saved": "Profile saved.",
+  "vehicles": {
+    "sub": "Your default plate is filled in when you book.",
+    "empty": "You have not saved a vehicle yet.",
+    "default": "Default",
+    "makeDefault": "Make default",
+    "delete": "Delete {{plate}}",
+    "add": "Add a vehicle",
+    "plate": "Plate",
+    "plateHint": "2 to 15 letters, digits, spaces or dashes.",
+    "type": "Type",
+    "label": "Label (optional)",
+    "labelPlaceholder": "e.g. Work car",
+    "setDefault": "Make this plate the default",
+    "save": "Add"
+  },
+  "errors": {
+    "vehicle_plate_taken": "You already saved this plate.",
+    "avatar_type": "The photo must be JPG, PNG or WebP.",
+    "avatar_size": "The photo is larger than 2 MB.",
+    "avatar_upload": "The photo did not upload. Try again."
+  }
+}

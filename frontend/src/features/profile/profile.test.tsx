@@ -1,0 +1,132 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, expect, test, vi } from 'vitest'
+import { json, mockApi, renderWithProviders, route } from '@/test-utils'
+import { ProfilePage } from './ProfilePage'
+
+afterEach(() => vi.unstubAllGlobals())
+
+const profile = {
+  id: 'u1',
+  firstName: 'Arta',
+  lastName: null,
+  email: 'arta@example.test',
+  phone: null,
+  avatarPath: null,
+  preferredLanguage: 'Sq',
+  notifyEmail: true,
+  notifyPush: true,
+  notifyBooking: true,
+  notifyMarketing: false,
+}
+
+const car = { id: 'v1', plate: '01-234-AB', vehicleType: 'Car', label: null, isDefault: true }
+const van = { id: 'v2', plate: '02-567-KS', vehicleType: 'Van', label: 'Puna', isDefault: false }
+
+function profileApi(vehicles: unknown[], extra?: (request: Request) => Response | undefined) {
+  return mockApi((request) => {
+    const handled = extra?.(request)
+    if (handled) return handled
+    if (route(request, 'GET', '/me/profile')) return json(profile)
+    if (route(request, 'GET', '/me/vehicles')) return json(vehicles)
+    return undefined
+  })
+}
+
+const vehiclesCard = async () =>
+  (await screen.findByRole('heading', { name: 'Automjetet e mia' })).closest('section')!
+
+test('shows the profile and marks the default plate', async () => {
+  profileApi([car, van])
+  renderWithProviders(<ProfilePage />)
+
+  expect(await screen.findByLabelText('Emri')).toHaveValue('Arta')
+  expect(screen.getByLabelText('Email-i')).toBeDisabled()
+  const card = await vehiclesCard()
+  expect(await within(card).findByText('01-234-AB')).toBeInTheDocument()
+  expect(within(card).getByText('Kryesore')).toBeInTheDocument()
+  expect(within(card).getByText('Furgon · Puna')).toBeInTheDocument()
+  expect(within(card).getAllByRole('button', { name: /Bëje kryesore/ })).toHaveLength(1)
+})
+
+test('saves name, language and notifications', async () => {
+  const calls = profileApi([], (request) =>
+    route(request, 'PUT', '/me/profile') ? json({ ...profile, lastName: 'Krasniqi' }) : undefined,
+  )
+  renderWithProviders(<ProfilePage />)
+
+  await userEvent.type(await screen.findByLabelText('Mbiemri'), 'Krasniqi')
+  await userEvent.click(screen.getByLabelText('Oferta dhe lajme'))
+  await userEvent.click(screen.getByRole('button', { name: 'Ruaj profilin' }))
+
+  expect(await screen.findByText('Profili u ruajt.')).toBeInTheDocument()
+  const put = calls.find((call) => call.method === 'PUT')!
+  expect(await put.json()).toMatchObject({
+    firstName: 'Arta',
+    lastName: 'Krasniqi',
+    preferredLanguage: 'Sq',
+    notifyMarketing: true,
+  })
+})
+
+test('adds a plate as the default', async () => {
+  const calls = profileApi([car], (request) =>
+    route(request, 'POST', '/me/vehicles') ? json({ ...van, isDefault: true }, 201) : undefined,
+  )
+  renderWithProviders(<ProfilePage />)
+  const card = await vehiclesCard()
+
+  await userEvent.type(within(card).getByLabelText('Targa'), '02-567-KS')
+  await userEvent.selectOptions(within(card).getByLabelText('Lloji'), 'Van')
+  await userEvent.click(within(card).getByLabelText('Bëje targën kryesore'))
+  await userEvent.click(within(card).getByRole('button', { name: 'Shto' }))
+
+  const post = await vi.waitFor(() => {
+    const found = calls.find((call) => call.method === 'POST')
+    if (!found) throw new Error('no POST yet')
+    return found
+  })
+  expect(await post.json()).toEqual({
+    plate: '02-567-KS',
+    vehicleType: 'Van',
+    label: null,
+    isDefault: true,
+  })
+})
+
+test('explains a plate that is already saved', async () => {
+  profileApi([car], (request) =>
+    route(request, 'POST', '/me/vehicles')
+      ? json({ title: 'taken', code: 'vehicle_plate_taken' }, 409)
+      : undefined,
+  )
+  renderWithProviders(<ProfilePage />)
+  const card = await vehiclesCard()
+
+  await userEvent.type(within(card).getByLabelText('Targa'), '01-234-AB')
+  await userEvent.click(within(card).getByRole('button', { name: 'Shto' }))
+
+  expect(await within(card).findByText('Këtë targë e ke ruajtur tashmë.')).toBeInTheDocument()
+})
+
+test('makes another plate the default and deletes one', async () => {
+  const calls = profileApi([car, van], (request) => {
+    if (route(request, 'PUT', '/me/vehicles/v2')) return json({ ...van, isDefault: true })
+    if (route(request, 'DELETE', '/me/vehicles/v1')) return json(null, 204)
+    return undefined
+  })
+  renderWithProviders(<ProfilePage />)
+  const card = await vehiclesCard()
+
+  await userEvent.click(await within(card).findByRole('button', { name: /Bëje kryesore/ }))
+  await userEvent.click(within(card).getByRole('button', { name: 'Fshi 01-234-AB' }))
+
+  await vi.waitFor(() => expect(calls.some((call) => call.method === 'DELETE')).toBe(true))
+  const put = calls.find((call) => call.method === 'PUT')!
+  expect(await put.json()).toEqual({
+    plate: '02-567-KS',
+    vehicleType: 'Van',
+    label: 'Puna',
+    isDefault: true,
+  })
+})

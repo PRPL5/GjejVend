@@ -6,11 +6,13 @@ import bookingsEn from './locales/bookings/en.json'
 import bookingsSq from './locales/bookings/sq.json'
 import listingsEn from './locales/listings/en.json'
 import listingsSq from './locales/listings/sq.json'
+import profileEn from './locales/profile/en.json'
+import profileSq from './locales/profile/sq.json'
 
 void i18n.use(initReactI18next).init({
   resources: {
-    sq: { translation: sq, bookings: bookingsSq, listings: listingsSq },
-    en: { translation: en, bookings: bookingsEn, listings: listingsEn },
+    sq: { translation: sq, bookings: bookingsSq, listings: listingsSq, profile: profileSq },
+    en: { translation: en, bookings: bookingsEn, listings: listingsEn, profile: profileEn },
   },
   lng: 'sq',
   fallbackLng: 'en',

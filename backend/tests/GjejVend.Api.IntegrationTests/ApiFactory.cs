@@ -67,6 +67,7 @@ public class ApiFactory : WebApplicationFactory<Program>
         services.AddScoped<IPhotoRepository>(_ => Store);
         services.AddScoped<IReviewRepository>(_ => Store);
         services.AddScoped<IAvailabilityRepository>(_ => Store);
+        services.AddScoped<IProfileRepository>(_ => Store);
             ConfigureServices(services);
         });
     }

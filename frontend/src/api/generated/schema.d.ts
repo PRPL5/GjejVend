@@ -2345,6 +2345,198 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProfileResponse"];
+                        "application/json": components["schemas"]["ProfileResponse"];
+                        "text/json": components["schemas"]["ProfileResponse"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ProfileRequest"];
+                    "text/json": components["schemas"]["ProfileRequest"];
+                    "application/*+json": components["schemas"]["ProfileRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProfileResponse"];
+                        "application/json": components["schemas"]["ProfileResponse"];
+                        "text/json": components["schemas"]["ProfileResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/vehicles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["VehicleResponse"][];
+                        "application/json": components["schemas"]["VehicleResponse"][];
+                        "text/json": components["schemas"]["VehicleResponse"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["VehicleRequest"];
+                    "text/json": components["schemas"]["VehicleRequest"];
+                    "application/*+json": components["schemas"]["VehicleRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["VehicleResponse"];
+                        "application/json": components["schemas"]["VehicleResponse"];
+                        "text/json": components["schemas"]["VehicleResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/vehicles/{vehicleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    vehicleId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["VehicleRequest"];
+                    "text/json": components["schemas"]["VehicleRequest"];
+                    "application/*+json": components["schemas"]["VehicleRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["VehicleResponse"];
+                        "application/json": components["schemas"]["VehicleResponse"];
+                        "text/json": components["schemas"]["VehicleResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    vehicleId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/providers": {
         parameters: {
             query?: never;
@@ -3381,6 +3573,8 @@ export interface components {
         };
         /** @enum {string} */
         InventoryMode: "Capacity" | "Spaces";
+        /** @enum {string} */
+        Language: "Sq" | "En" | "Sr";
         ListingRequest: {
             name?: string | null;
             description?: string | null;
@@ -3599,6 +3793,31 @@ export interface components {
             commissionRate?: number;
             refundPolicy?: string | null;
             availableRefundPolicies?: string[] | null;
+        };
+        ProfileRequest: {
+            firstName?: string | null;
+            lastName?: string | null;
+            phone?: string | null;
+            avatarPath?: string | null;
+            preferredLanguage?: components["schemas"]["Language"];
+            notifyEmail?: boolean;
+            notifyPush?: boolean;
+            notifyBooking?: boolean;
+            notifyMarketing?: boolean;
+        };
+        ProfileResponse: {
+            /** Format: uuid */
+            id?: string;
+            firstName?: string | null;
+            lastName?: string | null;
+            email?: string | null;
+            phone?: string | null;
+            avatarPath?: string | null;
+            preferredLanguage?: components["schemas"]["Language"];
+            notifyEmail?: boolean;
+            notifyPush?: boolean;
+            notifyBooking?: boolean;
+            notifyMarketing?: boolean;
         };
         ProviderBalance: {
             /** Format: uuid */
@@ -3881,6 +4100,20 @@ export interface components {
             cancelledAt?: string | null;
             cancellationReason?: string | null;
             hasReview?: boolean;
+        };
+        VehicleRequest: {
+            plate?: string | null;
+            vehicleType?: components["schemas"]["VehicleType"];
+            label?: string | null;
+            isDefault?: boolean;
+        };
+        VehicleResponse: {
+            /** Format: uuid */
+            id?: string;
+            plate?: string | null;
+            vehicleType?: components["schemas"]["VehicleType"];
+            label?: string | null;
+            isDefault?: boolean;
         };
         /** @enum {string} */
         VehicleType: "Car" | "Motorcycle" | "Van" | "Suv";

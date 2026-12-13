@@ -12,8 +12,11 @@ namespace GjejVend.Api.IntegrationTests;
 
 public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IListingRepository, IScheduleRepository, IRateRepository, ISearchRepository,
     ISpaceRepository, IFeatureRepository, IPhotoRepository, IReviewRepository,
-    IAvailabilityRepository
+    IAvailabilityRepository, IProfileRepository
 {
+    private readonly ConcurrentDictionary<Guid, Profile> _profiles = new();
+    private readonly ConcurrentDictionary<Guid, Vehicle> _vehicles = new();
+
     private readonly ConcurrentDictionary<Guid, VerificationRequest> _requests = new();
     private readonly ConcurrentDictionary<Guid, ParkingPhoto> _photos = new();
     private static readonly Amenity[] Catalogue =
@@ -250,6 +253,32 @@ public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IL
 
     public void Publish(Guid locationId) => _locations[locationId].ListingStatus = ListingStatus.Published;
 
+    public Task<Profile?> FindProfileAsync(Guid userId, CancellationToken ct = default) =>
+        Task.FromResult<Profile?>(_profiles.GetOrAdd(userId, id => new Profile { Id = id, Email = $"{id:N}@test.local" }));
+
+    public Task<IReadOnlyList<Vehicle>> ListVehiclesAsync(Guid userId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Vehicle>>(_vehicles.Values.Where(v => v.UserId == userId)
+            .OrderByDescending(v => v.IsDefault).ThenBy(v => v.CreatedAt).ToList());
+
+    public Task<Vehicle?> FindVehicleAsync(Guid userId, Guid vehicleId, CancellationToken ct = default) =>
+        Task.FromResult(_vehicles.TryGetValue(vehicleId, out var v) && v.UserId == userId ? v : null);
+
+    public Task<bool> PlateTakenAsync(Guid userId, string plate, Guid? exceptVehicleId, CancellationToken ct = default) =>
+        Task.FromResult(_vehicles.Values.Any(v => v.UserId == userId && v.Plate == plate && v.Id != exceptVehicleId));
+
+    public void AddVehicle(Vehicle vehicle)
+    {
+        lock (_pending) _pending.Add(vehicle);
+    }
+
+    public void RemoveVehicle(Vehicle vehicle) => _vehicles.TryRemove(vehicle.Id, out _);
+
+    public Task SetDefaultVehicleAsync(Guid userId, Guid vehicleId, CancellationToken ct = default)
+    {
+        foreach (var v in _vehicles.Values.Where(v => v.UserId == userId)) v.IsDefault = v.Id == vehicleId;
+        return Task.CompletedTask;
+    }
+
     public Task SaveChangesAsync(CancellationToken ct = default)
     {
         lock (_pending)
@@ -285,6 +314,10 @@ public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IL
                         if (v.Id == Guid.Empty) v.Id = Guid.NewGuid();
                         if (v.CreatedAt == default) v.CreatedAt = v.UpdatedAt = DateTime.UtcNow;
                         _requests[v.Id] = v;
+                        break;
+                    case Vehicle ve:
+                        if (ve.CreatedAt == default) ve.CreatedAt = ve.UpdatedAt = DateTime.UtcNow;
+                        _vehicles[ve.Id] = ve;
                         break;
                     case AvailabilityOverride o:
                         if (o.Id == Guid.Empty) o.Id = Guid.NewGuid();
