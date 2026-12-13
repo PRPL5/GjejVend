@@ -6,6 +6,38 @@ Parking marketplace for Pristina: owners list lots (location, price, hours, live
 - **Frontend:** React + TypeScript + Vite (`frontend/`)
 - **Contract:** OpenAPI spec exposed by the API at `/swagger/v1/swagger.json`
 
+## Architecture
+
+Classic layered architecture. Each layer calls only the layer below it:
+
+```
+Api (controllers, workers)  ->  Application (services, DTOs, validation)  ->  Infrastructure (repositories, EF Core, gateways)  ->  Domain (entities, enums, rules)
+```
+
+Projects: `GjejVend.Api`, `GjejVend.Application`, `GjejVend.Infrastructure`, `GjejVend.Domain` in `backend/src`, with tests in `backend/tests`. Every module owns a folder in each layer. Modules talk to each other only through interfaces in `Application` (for example M2 asks M1 through `IAvailabilityService` and `IPricingQuery`, M1 offers `IListingModeration` so M3 can publish or suspend a lot).
+
+## Team and responsibilities
+
+| Member         | Module                         | Backend packages                                                                                                                                                                                                                               | Main classes                                                                                                                                                                                                                                                                                                                                                                | Frontend                                                                                                                                                 | Pattern                                                                              |
+| -------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Valzon Morina  | **M1 Listings & Availability** | `Api/Controllers/Listings`, `Application/Listings`, `Infrastructure/Listings`, `Domain/Listings`, `Domain/Pricing`                                                                                                                             | `ProviderService`, `ListingService`, `ParkingLocationFactory`, `ScheduleService`, `RateService`, `PricingQuery` (`IPricingQuery`), `AvailabilityService` (`IAvailabilityService`), `OccupancyService`, `SearchService`, `SpaceService`, `FeatureService`, `PhotoService`, `ListingReviewService`, `ListingModeration` (`IListingModeration`), `*Repository`                 | `features/listing`, `features/search/MapFilters.tsx`                                                                                                     | Facade (`IAvailabilityService`, `IPricingQuery`), Factory (`ParkingLocationFactory`) |
+| Erin Abduli    | **M2 Bookings**                | `Api/Controllers/Bookings`, `Api/Workers`, `Application/Bookings`, `Infrastructure/Bookings`, `Domain/Bookings`, `Domain/Reviews`, `Domain/Engagement`                                                                                         | `BookingService`, `BookingDeskService`, `BookingLifecycleService`, `ReviewService`, `FavoriteService`, `NotificationService`, `BookingEventPublisher` + observers in `Application/Bookings/Events`, `BookingLifecycleWorker`, `BookingRepository`                                                                                                                           | `features/booking` (checkout, bookings, ticket, arrivals, favorites, notifications, reviews), `features/discover`, `features/search`, `app/m2Routes.tsx` | Observer (`IBookingEventObserver`)                                                   |
+| Jakub Demaliaj | **M3 Payments & Earnings**     | `PaymentsController`, `PayoutsController`, `OwnerEarningsController`, `FeesController`, `AdminController` in `Api/Controllers`, `Application/Payments`, `Application/Admin`, `Infrastructure/Payments`, `Domain/Payments`, `Domain/Moderation` | `PaymentService`, `PaymentWebhookService`, `RefundService`, `IRefundPolicy` (`FullRefundPolicy`, `NoRefundPolicy`, `TimeBasedRefundPolicy`), `CommissionService`, `EarningsService`, `InvoiceService`, `PayoutService`, `VerificationService`, `ReportService`, `AuditLogService`, `AdminSettingsService`, `IPaymentGateway` (`StripePaymentGateway`, `FakePaymentGateway`) | `features/admin`, `features/owner`, `features/moderation`, payment and invoice pages in `features/booking`, `app/m3Routes.tsx`                           | Strategy (`IRefundPolicy`)                                                           |
+
+Shared work:
+
+| Area                                    | Where                                                              | Done by             |
+| --------------------------------------- | ------------------------------------------------------------------ | ------------------- |
+| Database schema, migrations, auth model | `Infrastructure/Persistence`, `Domain`                             | Erin                |
+| Common errors, access checks            | `Application/Common`, `Api/Middleware`                             | Jakub               |
+| Roles in `GET /me`                      | `Application/Identity`, `Infrastructure/Identity`                  | Valzon              |
+| Frontend shell, UI kit, i18n            | `frontend/src/app`, `frontend/src/components`, `frontend/src/i18n` | Erin, Jakub, Valzon |
+| CI (GitHub Actions)                     | `.github/workflows/ci.yml`                                         | Valzon              |
+| Docker compose, local test setup        | `docker-compose.yml`, `dev/test-env`                               | Jakub               |
+| Demo data                               | `dev/test-env/seed-demo.mjs`                                       | Valzon              |
+
+Design documents (SAD, DDD) are written in Albanian for the course "Dizajni i Sistemit të Softuerit".
+
 ## Run with Docker
 
 ```bash
