@@ -1,14 +1,18 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { ErrorBox } from '@/components/Feedback'
 import { TextField } from '@/components/Field'
+import { LanguageChoice } from '@/components/LanguageChoice'
 import { Logo } from '@/components/Logo'
 import { Button, Notice, PageHeader } from '@/components/ui'
+import { profileKeys, saveSignInLanguage } from '@/features/profile/profileApi'
 import { isSignInConfigured, signIn } from './session'
 
 export function SignInPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const queryClient = useQueryClient()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -21,6 +25,9 @@ export function SignInPage() {
     setFailed(null)
     try {
       await signIn(email.trim(), password)
+      const profile = await saveSignInLanguage(i18n.language)
+      if (profile) queryClient.setQueryData(profileKeys.profile, profile)
+      else queryClient.removeQueries({ queryKey: profileKeys.profile })
       navigate('/')
     } catch (error) {
       setFailed(error instanceof Error && error.message === 'invalid' ? 'invalid' : 'other')
@@ -65,6 +72,7 @@ export function SignInPage() {
           ) : (
             <Notice tone="warning">{t('auth.notConfigured')}</Notice>
           )}
+          <LanguageChoice />
         </div>
       </main>
       <aside className="sticky top-4 m-4 hidden h-[calc(100dvh-2rem)] flex-col justify-between rounded-card bg-ink p-12 lg:flex">

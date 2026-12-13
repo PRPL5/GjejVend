@@ -44,8 +44,32 @@ export function useProfile(enabled = true) {
 export function applyLanguage(language: Language | null | undefined) {
   const lng = language?.toLowerCase()
   if (!lng || lng === i18n.language || !i18n.hasResourceBundle(lng, 'translation')) return
-  document.documentElement.lang = lng
   void i18n.changeLanguage(lng)
+}
+
+export async function saveSignInLanguage(language: string): Promise<Profile | null> {
+  const chosen = LANGUAGES.find((lng) => lng.toLowerCase() === language)
+  try {
+    const profile = await unwrap(api.GET('/me/profile'))
+    if (!chosen || profile.preferredLanguage === chosen) return profile
+    return await unwrap(
+      api.PUT('/me/profile', {
+        body: {
+          firstName: profile.firstName,
+          lastName: profile.lastName,
+          phone: profile.phone,
+          avatarPath: profile.avatarPath,
+          preferredLanguage: chosen,
+          notifyEmail: profile.notifyEmail ?? true,
+          notifyPush: profile.notifyPush ?? true,
+          notifyBooking: profile.notifyBooking ?? true,
+          notifyMarketing: profile.notifyMarketing ?? false,
+        },
+      }),
+    )
+  } catch {
+    return null
+  }
 }
 
 export function useProfileLanguage() {

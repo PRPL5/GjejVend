@@ -201,7 +201,12 @@
     "notConfigured": "Sign-in is not set up. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to frontend/.env.",
     "signedInAs": "Signed in as {{email}}",
     "sideLine": "Stop circling the block.",
-    "sideMark": "Find a spot."
+    "sideMark": "Find a spot.",
+    "language": "Language",
+    "languages": {
+      "sq": "Shqip",
+      "en": "English"
+    }
   },
   "discover": {
     "hero": {

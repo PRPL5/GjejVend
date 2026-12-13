@@ -201,7 +201,12 @@
     "notConfigured": "Hyrja nuk është konfiguruar. Shto VITE_SUPABASE_URL dhe VITE_SUPABASE_ANON_KEY te frontend/.env.",
     "signedInAs": "Hyrë si {{email}}",
     "sideLine": "Mos u sill rreth e rrotull.",
-    "sideMark": "Gjej vend."
+    "sideMark": "Gjej vend.",
+    "language": "Gjuha",
+    "languages": {
+      "sq": "Shqip",
+      "en": "English"
+    }
   },
   "discover": {
     "hero": {
