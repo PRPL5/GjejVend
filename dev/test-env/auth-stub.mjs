@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
 import { generateKeyPairSync, randomBytes, sign } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 
 const ISSUER = 'http://localhost:8999/auth/v1'
 const users = JSON.parse(readFileSync(new URL('./users.json', import.meta.url)))
@@ -36,6 +36,12 @@ createServer((req, res) => {
   if (url.pathname === '/auth/v1/.well-known/openid-configuration')
     return send(200, { issuer: ISSUER, jwks_uri: `http://${req.headers.host}/auth/v1/.well-known/jwks.json` })
   if (url.pathname === '/auth/v1/.well-known/jwks.json') return send(200, { keys: [jwk] })
+  const photo = url.pathname.match(/^\/storage\/v1\/object\/public\/parking-photos\/[^/]+\/([a-z]+)-\d+\.\w+$/)
+  const photoFile = photo && new URL(`./photos/${photo[1]}.svg`, import.meta.url)
+  if (photoFile && existsSync(photoFile)) {
+    res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'max-age=3600' })
+    return res.end(readFileSync(photoFile))
+  }
   if (req.method !== 'POST' || url.pathname !== '/auth/v1/token') return send(404, { error: 'not found' })
 
   let raw = ''
