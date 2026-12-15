@@ -191,3 +191,41 @@ test('a signed-out visitor does not ask for a profile', async () => {
   await new Promise((resolve) => setTimeout(resolve, 50))
   expect(calls).toHaveLength(0)
 })
+
+test('deleting the account asks first, then signs out', async () => {
+  useSession.setState({
+    session: {
+      accessToken: 'token',
+      refreshToken: 'refresh',
+      expiresAt: 9999999999,
+      email: 'arta@example.test',
+    },
+  })
+  const calls = profileApi([], (request) =>
+    route(request, 'DELETE', '/me') ? json(null, 204) : undefined,
+  )
+  renderWithProviders(<ProfilePage />)
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Fshi llogarinë' }))
+  expect(calls.some((call) => call.method === 'DELETE')).toBe(false)
+  await userEvent.click(screen.getByRole('button', { name: 'Po, fshije llogarinë' }))
+
+  await waitFor(() => expect(useSession.getState().session).toBeNull())
+  expect(calls.filter((call) => call.method === 'DELETE')).toHaveLength(1)
+})
+
+test('explains why the account cannot be deleted yet', async () => {
+  profileApi([], (request) =>
+    route(request, 'DELETE', '/me')
+      ? json({ status: 409, title: 'Conflict', code: 'account_has_open_bookings' }, 409)
+      : undefined,
+  )
+  renderWithProviders(<ProfilePage />)
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Fshi llogarinë' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Po, fshije llogarinë' }))
+
+  expect(
+    await screen.findByText('Anulo ose përfundo rezervimet aktuale para se ta fshish llogarinë.'),
+  ).toBeInTheDocument()
+})

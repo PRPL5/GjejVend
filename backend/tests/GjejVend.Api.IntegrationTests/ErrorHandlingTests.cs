@@ -40,6 +40,14 @@ public sealed class ErrorHandlingTests(ApiFactory factory) : IClassFixture<ApiFa
         public Task SetDefaultVehicleAsync(Guid userId, Guid vehicleId, CancellationToken ct = default) => throw Down();
 
         public Task SaveChangesAsync(CancellationToken ct = default) => throw Down();
+
+        public Task<AccountStatus?> GetStatusAsync(Guid userId, CancellationToken ct = default) => Task.FromResult<AccountStatus?>(AccountStatus.Active);
+
+        public Task<bool> HasOpenBookingsAsync(Guid userId, DateTime now, CancellationToken ct = default) => throw Down();
+
+        public Task<bool> HasLotsAsync(Guid userId, CancellationToken ct = default) => throw Down();
+
+        public Task DeleteAccountAsync(Profile profile, CancellationToken ct = default) => throw Down();
     }
 
     private (HttpClient Client, CollectingSink Logs) Start(bool brokenDatabase = false)

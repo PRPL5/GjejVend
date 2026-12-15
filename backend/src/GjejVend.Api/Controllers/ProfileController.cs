@@ -17,6 +17,13 @@ public sealed class ProfileController(IProfileService profiles) : ControllerBase
     public async Task<ActionResult<ProfileResponse>> UpdateProfile(ProfileRequest request, CancellationToken ct) =>
         Ok(await profiles.UpdateProfileAsync(request, ct));
 
+    [HttpDelete]
+    public async Task<IActionResult> DeleteAccount(CancellationToken ct)
+    {
+        await profiles.DeleteAccountAsync(ct);
+        return NoContent();
+    }
+
     [HttpGet("vehicles")]
     public async Task<ActionResult<IReadOnlyList<VehicleResponse>>> ListVehicles(CancellationToken ct) =>
         Ok(await profiles.ListVehiclesAsync(ct));

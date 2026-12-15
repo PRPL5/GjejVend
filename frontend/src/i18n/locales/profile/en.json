@@ -1,5 +1,7 @@
 {
-  "nav": { "profile": "Profile" },
+  "nav": {
+    "profile": "Profile"
+  },
   "title": "Profile",
   "sub": "Your name, language, notifications and vehicle plates.",
   "sections": {
@@ -20,7 +22,11 @@
     "hint": "JPG, PNG or WebP, up to 2 MB.",
     "alt": "Profile photo"
   },
-  "languages": { "Sq": "Shqip", "En": "English", "Sr": "Srpski" },
+  "languages": {
+    "Sq": "Shqip",
+    "En": "English",
+    "Sr": "Srpski"
+  },
   "notifications": {
     "notifyBooking": "My bookings (confirmation, reminder, cancellation)",
     "notifyEmail": "Email notifications",
@@ -48,6 +54,16 @@
     "vehicle_plate_taken": "You already saved this plate.",
     "avatar_type": "The photo must be JPG, PNG or WebP.",
     "avatar_size": "The photo is larger than 2 MB.",
-    "avatar_upload": "The photo did not upload. Try again."
+    "avatar_upload": "The photo did not upload. Try again.",
+    "account_has_open_bookings": "Cancel or finish your current bookings before you delete the account.",
+    "account_has_lots": "Remove your car parks before you delete the account."
+  },
+  "account": {
+    "title": "Account",
+    "sub": "Deleting your account removes your name, email, phone, photo, plates and favourite car parks. Old bookings stay without your personal data so the owner keeps a record. This cannot be undone.",
+    "delete": "Delete account",
+    "confirm": "Are you sure? After deleting you can no longer sign in with this account.",
+    "yes": "Yes, delete my account",
+    "cancel": "Cancel"
   }
 }

@@ -76,13 +76,18 @@ public interface IProfileService
     Task<VehicleResponse> UpdateVehicleAsync(Guid vehicleId, VehicleRequest request, CancellationToken ct = default);
 
     Task DeleteVehicleAsync(Guid vehicleId, CancellationToken ct = default);
+
+    Task DeleteAccountAsync(CancellationToken ct = default);
+
+    Task<bool> IsDeletedAsync(Guid userId, CancellationToken ct = default);
 }
 
 public sealed partial class ProfileService(
     IProfileRepository profiles,
     AccessGuard access,
     IValidator<ProfileRequest> profileValidator,
-    IValidator<VehicleRequest> vehicleValidator) : IProfileService
+    IValidator<VehicleRequest> vehicleValidator,
+    TimeProvider clock) : IProfileService
 {
     public async Task<ProfileResponse> GetProfileAsync(CancellationToken ct = default) =>
         ToResponse(await RequireProfileAsync(access.RequireUser(), ct));
@@ -166,6 +171,33 @@ public sealed partial class ProfileService(
         var rest = await profiles.ListVehiclesAsync(userId, ct);
         if (rest.Count > 0) await profiles.SetDefaultVehicleAsync(userId, rest[0].Id, ct);
     }
+
+    public async Task DeleteAccountAsync(CancellationToken ct = default)
+    {
+        var userId = access.RequireUser();
+        var profile = await RequireProfileAsync(userId, ct);
+        var now = clock.GetUtcNow().UtcDateTime;
+        if (await profiles.HasOpenBookingsAsync(userId, now, ct))
+            throw new ConflictException("account_has_open_bookings", "Cancel or finish your current bookings before you delete the account.");
+        if (await profiles.HasLotsAsync(userId, ct))
+            throw new ConflictException("account_has_lots", "Remove your car parks before you delete the account.");
+
+        profile.FirstName = null;
+        profile.LastName = null;
+        profile.Email = null;
+        profile.Phone = null;
+        profile.AvatarPath = null;
+        profile.NotifyEmail = false;
+        profile.NotifyPush = false;
+        profile.NotifyBooking = false;
+        profile.NotifyMarketing = false;
+        profile.Status = AccountStatus.Deleted;
+        profile.DeletedAt = now;
+        await profiles.DeleteAccountAsync(profile, ct);
+    }
+
+    public async Task<bool> IsDeletedAsync(Guid userId, CancellationToken ct = default) =>
+        await profiles.GetStatusAsync(userId, ct) == AccountStatus.Deleted;
 
     private async Task<Profile> RequireProfileAsync(Guid userId, CancellationToken ct) =>
         await profiles.FindProfileAsync(userId, ct) ?? throw new NotFoundException("Profile not found.");

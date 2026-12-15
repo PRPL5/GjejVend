@@ -273,6 +273,21 @@ public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IL
 
     public void RemoveVehicle(Vehicle vehicle) => _vehicles.TryRemove(vehicle.Id, out _);
 
+    public Task<AccountStatus?> GetStatusAsync(Guid userId, CancellationToken ct = default) =>
+        Task.FromResult(_profiles.TryGetValue(userId, out var p) ? p.Status : (AccountStatus?)null);
+
+    public Task<bool> HasOpenBookingsAsync(Guid userId, DateTime now, CancellationToken ct = default) =>
+        Task.FromResult(false);
+
+    public Task<bool> HasLotsAsync(Guid userId, CancellationToken ct = default) =>
+        Task.FromResult(_locations.Values.Any(l => l.DeletedAt == null && _providers.TryGetValue(userId, out var p) && p.Id == l.ProviderId));
+
+    public Task DeleteAccountAsync(Profile profile, CancellationToken ct = default)
+    {
+        foreach (var v in _vehicles.Values.Where(v => v.UserId == profile.Id).ToList()) _vehicles.TryRemove(v.Id, out _);
+        return Task.CompletedTask;
+    }
+
     public Task SetDefaultVehicleAsync(Guid userId, Guid vehicleId, CancellationToken ct = default)
     {
         foreach (var v in _vehicles.Values.Where(v => v.UserId == userId)) v.IsDefault = v.Id == vehicleId;

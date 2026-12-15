@@ -7,8 +7,8 @@ import { TextField } from '@/components/Field'
 import { LanguageChoice } from '@/components/LanguageChoice'
 import { Logo } from '@/components/Logo'
 import { Button, Notice, PageHeader } from '@/components/ui'
-import { profileKeys, saveSignInLanguage } from '@/features/profile/profileApi'
-import { isSignInConfigured, signIn } from './session'
+import { isDeletedAccount, profileKeys, saveSignInLanguage } from '@/features/profile/profileApi'
+import { isSignInConfigured, signIn, signOut } from './session'
 
 export function SignInPage() {
   const { t, i18n } = useTranslation()
@@ -17,7 +17,7 @@ export function SignInPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState<'invalid' | 'other' | null>(null)
+  const [failed, setFailed] = useState<'invalid' | 'deleted' | 'other' | null>(null)
 
   async function submit(event: React.FormEvent) {
     event.preventDefault()
@@ -30,6 +30,11 @@ export function SignInPage() {
       else queryClient.removeQueries({ queryKey: profileKeys.profile })
       navigate('/')
     } catch (error) {
+      if (isDeletedAccount(error)) {
+        signOut()
+        setFailed('deleted')
+        return
+      }
       setFailed(error instanceof Error && error.message === 'invalid' ? 'invalid' : 'other')
     } finally {
       setBusy(false)
@@ -62,7 +67,11 @@ export function SignInPage() {
               />
               {failed ? (
                 <ErrorBox>
-                  {failed === 'invalid' ? t('auth.invalid') : t('common.errors.generic')}
+                  {failed === 'invalid'
+                    ? t('auth.invalid')
+                    : failed === 'deleted'
+                      ? t('auth.deleted')
+                      : t('common.errors.generic')}
                 </ErrorBox>
               ) : null}
               <Button type="submit" loading={busy} className="mt-2">

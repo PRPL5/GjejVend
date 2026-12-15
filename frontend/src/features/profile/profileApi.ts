@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import i18n from '@/i18n'
 import { api, ApiError, unwrap } from '@/api/http'
 import type { components } from '@/api/generated/schema'
 import { getAccessToken } from '@/lib/auth'
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/env'
-import { useSession } from '@/features/auth/session'
+import { signOut, useSession } from '@/features/auth/session'
 import { userIdFromToken } from '@/features/listing/lotsApi'
 
 type Schemas = components['schemas']
@@ -67,9 +68,26 @@ export async function saveSignInLanguage(language: string): Promise<Profile | nu
         },
       }),
     )
-  } catch {
+  } catch (error) {
+    if (isDeletedAccount(error)) throw error
     return null
   }
+}
+
+export const isDeletedAccount = (error: unknown) =>
+  error instanceof ApiError && error.code === 'account_deleted'
+
+export function useDeleteAccount() {
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  return useMutation({
+    mutationFn: () => unwrap(api.DELETE('/me')),
+    onSuccess: () => {
+      navigate('/sign-in', { replace: true })
+      signOut()
+      queryClient.clear()
+    },
+  })
 }
 
 export function useProfileLanguage() {

@@ -198,6 +198,7 @@
     "submit": "Hyr",
     "signingIn": "Duke hyrë…",
     "invalid": "Email ose fjalëkalim i gabuar.",
+    "deleted": "Kjo llogari është fshirë.",
     "notConfigured": "Hyrja nuk është konfiguruar. Shto VITE_SUPABASE_URL dhe VITE_SUPABASE_ANON_KEY te frontend/.env.",
     "signedInAs": "Hyrë si {{email}}",
     "sideLine": "Mos u sill rreth e rrotull.",

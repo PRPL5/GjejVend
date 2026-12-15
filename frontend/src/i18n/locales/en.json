@@ -198,6 +198,7 @@
     "submit": "Sign in",
     "signingIn": "Signing in…",
     "invalid": "Wrong email or password.",
+    "deleted": "This account has been deleted.",
     "notConfigured": "Sign-in is not set up. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to frontend/.env.",
     "signedInAs": "Signed in as {{email}}",
     "sideLine": "Stop circling the block.",

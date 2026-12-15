@@ -11,6 +11,7 @@ import {
   avatarUrl,
   LANGUAGES,
   useAddVehicle,
+  useDeleteAccount,
   useDeleteVehicle,
   useProfile,
   useSaveProfile,
@@ -47,7 +48,48 @@ export function ProfilePage() {
       ) : null}
       {profile.isSuccess ? <ProfileForm profile={profile.data} /> : null}
       <VehiclesCard />
+      <DeleteAccountCard />
     </div>
+  )
+}
+
+function DeleteAccountCard() {
+  const { t } = useTranslation('profile')
+  const remove = useDeleteAccount()
+  const [confirming, setConfirming] = useState(false)
+
+  return (
+    <Card title={t('account.title')}>
+      <div className="flex flex-col gap-4">
+        <p className="text-ink-2">{t('account.sub')}</p>
+        {remove.isError ? <ProfileError error={remove.error} /> : null}
+        {confirming ? (
+          <div className="flex flex-col gap-3 rounded-2xl border border-danger p-4">
+            <p className="font-bold">{t('account.confirm')}</p>
+            <div className="flex flex-wrap gap-3">
+              <Button
+                type="button"
+                variant="danger"
+                loading={remove.isPending}
+                onClick={() => remove.mutate()}
+              >
+                {t('account.yes')}
+              </Button>
+              <Button type="button" variant="secondary" onClick={() => setConfirming(false)}>
+                {t('account.cancel')}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div>
+            <Button type="button" variant="secondary" onClick={() => setConfirming(true)}>
+              <Trash2 aria-hidden size={18} />
+              {t('account.delete')}
+            </Button>
+          </div>
+        )}
+      </div>
+    </Card>
   )
 }
 

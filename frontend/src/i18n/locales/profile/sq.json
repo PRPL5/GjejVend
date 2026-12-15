@@ -1,5 +1,7 @@
 {
-  "nav": { "profile": "Profili" },
+  "nav": {
+    "profile": "Profili"
+  },
   "title": "Profili",
   "sub": "Emri, gjuha, njoftimet dhe targat e automjeteve të tua.",
   "sections": {
@@ -20,7 +22,11 @@
     "hint": "JPG, PNG ose WebP, deri në 2 MB.",
     "alt": "Fotoja e profilit"
   },
-  "languages": { "Sq": "Shqip", "En": "English", "Sr": "Srpski" },
+  "languages": {
+    "Sq": "Shqip",
+    "En": "English",
+    "Sr": "Srpski"
+  },
   "notifications": {
     "notifyBooking": "Rezervimet e mia (konfirmim, kujtesë, anulim)",
     "notifyEmail": "Njoftime me email",
@@ -48,6 +54,16 @@
     "vehicle_plate_taken": "Këtë targë e ke ruajtur tashmë.",
     "avatar_type": "Fotoja duhet të jetë JPG, PNG ose WebP.",
     "avatar_size": "Fotoja është më e madhe se 2 MB.",
-    "avatar_upload": "Fotoja nuk u ngarkua. Provo përsëri."
+    "avatar_upload": "Fotoja nuk u ngarkua. Provo përsëri.",
+    "account_has_open_bookings": "Anulo ose përfundo rezervimet aktuale para se ta fshish llogarinë.",
+    "account_has_lots": "Hiq parkingjet e tua para se ta fshish llogarinë."
+  },
+  "account": {
+    "title": "Llogaria",
+    "sub": "Kur e fshin llogarinë, emri, email-i, telefoni, fotoja, targat dhe parkingjet e preferuara fshihen. Rezervimet e vjetra mbeten pa të dhënat e tua personale, që pronari të ketë evidencën. Kjo nuk kthehet mbrapsht.",
+    "delete": "Fshi llogarinë",
+    "confirm": "A je i sigurt? Pas fshirjes nuk mund të hysh më me këtë llogari.",
+    "yes": "Po, fshije llogarinë",
+    "cancel": "Anulo"
   }
 }
