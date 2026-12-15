@@ -3,10 +3,24 @@ using GjejVend.Api.Middleware;
 using GjejVend.Api.Workers;
 using GjejVend.Application;
 using GjejVend.Infrastructure.Payments;
+using Serilog;
+using Serilog.Events;
+using Serilog.Formatting.Compact;
 
 DotNetEnv.Env.TraversePath().NoClobber().Load();
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Host.UseSerilog((context, services, logger) =>
+{
+    logger.ReadFrom.Configuration(context.Configuration)
+        .ReadFrom.Services(services)
+        .Enrich.FromLogContext();
+    if (context.HostingEnvironment.IsDevelopment())
+        logger.WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {SourceContext}: {Message:lj}{NewLine}{Exception}", formatProvider: System.Globalization.CultureInfo.InvariantCulture);
+    else
+        logger.WriteTo.Console(new RenderedCompactJsonFormatter());
+}, preserveStaticLogger: true);
 
 var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? throw new InvalidOperationException(
@@ -49,6 +63,17 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
 
 var app = builder.Build();
 
+app.UseSerilogRequestLogging(options =>
+{
+    options.Logger = app.Services.GetRequiredService<Serilog.ILogger>();
+    options.GetLevel = (http, _, ex) => ex is not null || http.Response.StatusCode >= 500
+        ? LogEventLevel.Error
+        : http.Request.Path.StartsWithSegments("/health") ? LogEventLevel.Verbose
+        : http.Response.StatusCode >= 400 ? LogEventLevel.Warning
+        : LogEventLevel.Information;
+    options.EnrichDiagnosticContext = (diagnostics, http) =>
+        diagnostics.Set("UserId", http.User.FindFirst(SupabaseClaims.Subject)?.Value ?? "anonymous");
+});
 app.UseMiddleware<ExceptionMiddleware>();
 
 if (app.Environment.IsDevelopment())

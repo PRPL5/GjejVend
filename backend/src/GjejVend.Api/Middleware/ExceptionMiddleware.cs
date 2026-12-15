@@ -38,6 +38,7 @@ public sealed class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionM
             var errors = ex.Errors
                 .GroupBy(e => e.PropertyName)
                 .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray());
+            logger.LogWarning("Validation failed for {Method} {Path}: {Fields}", context.Request.Method, context.Request.Path, errors.Keys);
             await Write(context, new ValidationProblemDetails(errors)
             {
                 Status = StatusCodes.Status400BadRequest,
@@ -47,14 +48,20 @@ public sealed class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionM
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.LogError(ex, "Unhandled exception for {Path}", context.Request.Path);
-            await Write(context, new ProblemDetails { Status = StatusCodes.Status500InternalServerError, Title = "Server error", Detail = "Something went wrong." });
+            logger.LogError(ex, "Unhandled exception for {Method} {Path} (trace {TraceId})", context.Request.Method, context.Request.Path, context.TraceIdentifier);
+            await Write(context, new ProblemDetails
+            {
+                Status = StatusCodes.Status500InternalServerError,
+                Title = "Server error",
+                Detail = "Something went wrong.",
+                Extensions = { ["traceId"] = context.TraceIdentifier },
+            });
         }
     }
 
     private static Task Write(HttpContext context, ProblemDetails problem)
     {
         context.Response.StatusCode = problem.Status!.Value;
-        return context.Response.WriteAsJsonAsync(problem, problem.GetType());
+        return context.Response.WriteAsJsonAsync(problem, problem.GetType(), options: null, contentType: "application/problem+json");
     }
 }
