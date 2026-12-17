@@ -1,4 +1,5 @@
 using GjejVend.Application.Common;
+using GjejVend.Application.Listings;
 using GjejVend.Domain.Engagement;
 using GjejVend.Domain.Listings;
 using GjejVend.Domain.Moderation;
@@ -19,7 +20,7 @@ public interface IVerificationService
     Task<VerificationItem> ReviewAsync(Guid requestId, bool approve, string? notes, CancellationToken ct = default);
 }
 
-public sealed class VerificationService(GjejVendDbContext db, AccessGuard access, TimeProvider clock) : IVerificationService
+public sealed class VerificationService(GjejVendDbContext db, AccessGuard access, IListingModeration moderation, TimeProvider clock) : IVerificationService
 {
     public async Task<IReadOnlyList<VerificationItem>> ListAsync(VerificationRequestStatus? status, CancellationToken ct = default)
     {
@@ -60,7 +61,16 @@ public sealed class VerificationService(GjejVendDbContext db, AccessGuard access
             EntityId = request.Id,
         });
 
-        await db.SaveChangesAsync(ct);
+        if (request.LocationId is { } locationId)
+        {
+            if (approve) await moderation.PublishAsync(locationId, ct);
+            else await moderation.RejectAsync(locationId, ct);
+        }
+        else
+        {
+            await db.SaveChangesAsync(ct);
+        }
+
         return (await ToItemsAsync([request], ct))[0];
     }
 
@@ -77,12 +87,11 @@ public sealed class VerificationService(GjejVendDbContext db, AccessGuard access
         }
 
         var locationId = request.LocationId ?? throw new BusinessRuleException("The request has no target.");
-        var location = await db.Set<ParkingLocation>().FirstOrDefaultAsync(l => l.Id == locationId, ct)
-                       ?? throw new NotFoundException("Parking lot not found.");
-        location.VerificationStatus = decision;
-        if (approve) location.ListingStatus = ListingStatus.Published;
-        else if (location.ListingStatus == ListingStatus.PendingReview) location.ListingStatus = ListingStatus.Draft;
-        return location.Name;
+        return await db.Set<ParkingLocation>().AsNoTracking()
+                   .Where(l => l.Id == locationId)
+                   .Select(l => l.Name)
+                   .FirstOrDefaultAsync(ct)
+               ?? throw new NotFoundException("Parking lot not found.");
     }
 
     private async Task<IReadOnlyList<VerificationItem>> ToItemsAsync(List<VerificationRequest> requests, CancellationToken ct)

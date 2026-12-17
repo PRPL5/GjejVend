@@ -1,4 +1,5 @@
 using GjejVend.Application.Common;
+using GjejVend.Application.Listings;
 using GjejVend.Domain.Engagement;
 using GjejVend.Domain.Identity;
 using GjejVend.Domain.Listings;
@@ -33,7 +34,7 @@ public interface IReportService
     Task<ReportItem> ResolveAsync(Guid reportId, ReportAction action, string resolution, CancellationToken ct = default);
 }
 
-public sealed class ReportService(GjejVendDbContext db, AccessGuard access, TimeProvider clock) : IReportService
+public sealed class ReportService(GjejVendDbContext db, AccessGuard access, IListingModeration moderation, TimeProvider clock) : IReportService
 {
     public async Task<ReportItem> CreateAsync(CreateReportRequest request, CancellationToken ct = default)
     {
@@ -90,6 +91,7 @@ public sealed class ReportService(GjejVendDbContext db, AccessGuard access, Time
         if (report.Status is ReportStatus.Resolved or ReportStatus.Dismissed)
             throw new BusinessRuleException("This report is already closed.");
 
+        Guid? lotToSuspend = null;
         switch (action)
         {
             case ReportAction.HideReview:
@@ -101,9 +103,9 @@ public sealed class ReportService(GjejVendDbContext db, AccessGuard access, Time
 
             case ReportAction.SuspendLot:
                 var locationId = report.LocationId ?? throw new BusinessRuleException("This report is not about a lot.");
-                var location = await db.Set<ParkingLocation>().FirstOrDefaultAsync(l => l.Id == locationId, ct)
-                               ?? throw new NotFoundException("Parking lot not found.");
-                location.ListingStatus = ListingStatus.Suspended;
+                if (!await db.Set<ParkingLocation>().AnyAsync(l => l.Id == locationId, ct))
+                    throw new NotFoundException("Parking lot not found.");
+                lotToSuspend = locationId;
                 break;
         }
 
@@ -123,7 +125,8 @@ public sealed class ReportService(GjejVendDbContext db, AccessGuard access, Time
             EntityId = report.Id,
         });
 
-        await db.SaveChangesAsync(ct);
+        if (lotToSuspend is { } suspendedLot) await moderation.SuspendAsync(suspendedLot, ct);
+        else await db.SaveChangesAsync(ct);
         return ToItem(report);
     }
 

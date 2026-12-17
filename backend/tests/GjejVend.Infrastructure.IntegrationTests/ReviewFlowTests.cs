@@ -52,7 +52,8 @@ public sealed class ReviewFlowTests(DatabaseFixture database)
     {
         var admin = await AdminAsync();
         await using var db = database.CreateContext(new TestUser(admin));
-        var queue = new VerificationService(db, new AccessGuard(new TestUser(admin), db), TimeProvider.System);
+        var queue = new VerificationService(
+            db, new AccessGuard(new TestUser(admin), db), new ListingModeration(new ListingRepository(db)), TimeProvider.System);
         var request = (await queue.ListAsync(VerificationRequestStatus.Pending)).Single(r => r.TargetId == lot);
         await queue.ReviewAsync(request.Id, approve, notes);
     }
