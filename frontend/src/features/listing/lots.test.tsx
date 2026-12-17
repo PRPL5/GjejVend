@@ -75,6 +75,17 @@ test('my lots lists each car park with its status in words', async () => {
   expect(screen.getByText('I pezulluar')).toBeInTheDocument()
 })
 
+test('a car park in review explains the verification', async () => {
+  mockApi((request) =>
+    route(request, 'GET', '/api/listings/mine')
+      ? json([{ ...lot, listingStatus: 'PendingReview' }])
+      : undefined,
+  )
+  renderWithProviders(<MyLotsPage />)
+
+  expect(await screen.findByText(/Parkingu po verifikohet/)).toBeInTheDocument()
+})
+
 test('my lots without any car park points to the wizard', async () => {
   mockApi((request) => (route(request, 'GET', '/api/listings/mine') ? json([]) : undefined))
   renderWithProviders(<MyLotsPage />)

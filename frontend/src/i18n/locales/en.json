@@ -11,7 +11,14 @@
       "forbidden": "You do not have access to this page.",
       "unauthorized": "Sign in to continue.",
       "generic": "Something went wrong. Please try again."
-    }
+    },
+    "offline": {
+      "title": "No internet connection",
+      "body": "Free spots may not be accurate. We will try again on our own as soon as the connection is back.",
+      "retry": "Try now"
+    },
+    "invalidFields_one": "Fix {{count}} field to continue.",
+    "invalidFields_other": "Fix {{count}} fields to continue."
   },
   "nav": {
     "invoices": "Invoices",
@@ -367,7 +374,8 @@
       "Indoor": "Indoor car park",
       "Garage": "Garage",
       "Commercial": "Commercial car park"
-    }
+    },
+    "findAnother": "Find another car park nearby"
   },
   "hood": {
     "title": "Parking in {{name}}",

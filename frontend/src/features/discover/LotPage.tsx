@@ -154,7 +154,16 @@ export function LotPage() {
       {!hit && search.isError ? (
         <ErrorMessage error={search.error} onRetry={() => void search.refetch()} />
       ) : null}
-      {!hit && search.isSuccess ? <EmptyState>{t('lot.notFound')}</EmptyState> : null}
+      {!hit && search.isSuccess ? (
+        <EmptyState>
+          <span className="flex flex-col items-start gap-1">
+            {t('lot.notFound')}
+            <Link to="/map" className="font-semibold text-ink underline underline-offset-3">
+              {t('lot.findAnother')}
+            </Link>
+          </span>
+        </EmptyState>
+      ) : null}
     </main>
   )
 }

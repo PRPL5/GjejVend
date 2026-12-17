@@ -31,7 +31,9 @@
     "total": "Totali",
     "submit": "Rezervo",
     "submitting": "Duke rezervuar…",
-    "invalidPeriod": "Ora e mbarimit duhet të jetë pas orës së fillimit."
+    "invalidPeriod": "Ora e mbarimit duhet të jetë pas orës së fillimit.",
+    "plateHint": "Shkruaje si në tabelë, p.sh. 01-234-AB.",
+    "nearby": "Shiko parkingjet afër"
   },
   "ticket": {
     "title": "Bileta",
@@ -51,7 +53,13 @@
     "qrHint": "Tregojeni këtë kod te hyrja.",
     "offline": "Pa lidhje. Po shihni të dhënat e fundit të ruajtura.",
     "cancellationReason": "Arsyeja: {{reason}}",
-    "pay": "Paguaj tani"
+    "pay": "Paguaj tani",
+    "ended": {
+      "Expired": "Rezervimi nuk u pagua në kohë, ndaj vendi u lirua. Nuk të kemi tarifuar.",
+      "NoShow": "Nuk arrite brenda kohës së rezervimit, ndaj vendi u lirua. Sipas kushteve, rezervimi i paarritur nuk rimbursohet.",
+      "Cancelled": "Rezervimi u anulua. Nëse ke paguar, rimbursimi bëhet sipas kushteve të anulimit."
+    },
+    "bookAgain": "Rezervo sërish"
   },
   "extend": {
     "title": "Zgjat rezervimin",
@@ -79,7 +87,9 @@
     "past": "Të kaluara",
     "empty": "Ende nuk keni rezervime.",
     "emptyPast": "Nuk keni rezervime të kaluara.",
-    "receipt": "Dëftesa"
+    "receipt": "Dëftesa",
+    "emptyHint": "Kur rezervon një vend, bileta dhe fatura do të jenë këtu.",
+    "findParking": "Gjej parking"
   },
   "arrivals": {
     "title": "Ardhjet sot",

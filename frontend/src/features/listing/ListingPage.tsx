@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MapContainer, Marker, useMapEvents } from 'react-leaflet'
 import { ErrorNotice, Button } from '@/components/ui'
+import { InvalidSummary, useInvalidFields } from '@/components/InvalidSummary'
 import { SelectField, TextAreaField, TextField } from '@/components/Field'
 import { CITY_CENTER } from '@/features/search/api'
 import { MapTiles } from '@/features/search/LotMap'
@@ -52,12 +53,14 @@ export function ListingPage() {
   const [draft, setDraft] = useState(initialDraft)
   const [pinError, setPinError] = useState(false)
   const create = useCreateListing()
+  const invalid = useInvalidFields()
   const set = <K extends keyof ListingDraft>(key: K, value: ListingDraft[K]) =>
     setDraft((current) => ({ ...current, [key]: value }))
   const hasPin = draft.latitude !== 0 && draft.longitude !== 0
 
   function submit(event: FormEvent) {
     event.preventDefault()
+    invalid.reset()
     if (step === 2 && !hasPin) {
       setPinError(true)
       return
@@ -75,8 +78,9 @@ export function ListingPage() {
   const sub = t(`listing.s${step}Sub`)
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-8">
+    <form onSubmit={submit} {...invalid.formProps} className="flex flex-col gap-8">
       <WizardStep step={step} title={title} sub={sub} />
+      <InvalidSummary count={invalid.count} />
 
       {step === 1 ? (
         <section className="flex flex-col gap-4 rounded-card bg-surface p-5 shadow-sh-2 sm:p-6">

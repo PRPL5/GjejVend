@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Logo } from '@/components/Logo'
+import { OfflineBanner } from '@/components/OfflineBanner'
 import { buttonClass } from '@/components/ui'
 import { signOut, useSession } from '@/features/auth/session'
 import { useIsAdmin } from '@/features/admin/usersApi'
@@ -171,6 +172,7 @@ export function AppShell() {
           )}
         </div>
       </header>
+      <OfflineBanner />
       <Outlet />
     </>
   )

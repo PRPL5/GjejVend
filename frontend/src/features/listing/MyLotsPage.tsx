@@ -2,7 +2,7 @@ import { ChevronRight, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { EmptyState, ErrorMessage, StatusDot, type Tone } from '@/components/Feedback'
-import { buttonClass, Loading, PageHeader } from '@/components/ui'
+import { buttonClass, Loading, Notice, PageHeader } from '@/components/ui'
 import { useMyLots, type ListingStatus } from './lotsApi'
 
 export const listingTones: Record<ListingStatus, Tone> = {
@@ -32,6 +32,9 @@ export function MyLotsPage() {
         <ErrorMessage error={lots.error} onRetry={() => void lots.refetch()} />
       ) : null}
       {lots.isSuccess && lots.data.length === 0 ? <EmptyState>{t('mine.empty')}</EmptyState> : null}
+      {lots.data?.some((lot) => lot.listingStatus === 'PendingReview') ? (
+        <Notice tone="warning">{t('mine.reviewing')}</Notice>
+      ) : null}
 
       {lots.isSuccess && lots.data.length > 0 ? (
         <ul className="flex flex-col gap-3">

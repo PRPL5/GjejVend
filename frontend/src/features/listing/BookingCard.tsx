@@ -116,9 +116,19 @@ export function BookingCard({
           {t('book.book')}
         </Link>
       ) : (
-        <p className="rounded-full bg-paper-3 px-5 py-3 text-center font-bold text-ink-3">
-          {t('book.unavailable')}
-        </p>
+        <>
+          <p className="rounded-full bg-paper-3 px-5 py-3 text-center font-bold text-ink-3">
+            {t('book.unavailable')}
+          </p>
+          {period && (!period.isOpen || (period.freeCapacity ?? 0) === 0) ? (
+            <Link
+              to={`/map?${new URLSearchParams({ from: from ?? '', to: to ?? '' }).toString()}`}
+              className={buttonClass('secondary', 'w-full')}
+            >
+              {t('book.nearby')}
+            </Link>
+          ) : null}
+        </>
       )}
     </div>
   )

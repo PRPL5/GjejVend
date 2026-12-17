@@ -83,6 +83,14 @@ export function TicketPage() {
             {t('ticket.pendingNote')} <Link to={`/bookings/${data.id}/pay`}>{t('ticket.pay')}</Link>
           </p>
         )}
+        {(data.status === 'Expired' || data.status === 'NoShow' || data.status === 'Cancelled') && (
+          <div className="flex flex-col items-start gap-3 rounded-2xl bg-paper-2 p-4">
+            <p className="text-ink-2">{t(`ticket.ended.${data.status}`)}</p>
+            <Link to={`/parking/${data.locationId}`} className={buttonClass('secondary')}>
+              {t('ticket.bookAgain')}
+            </Link>
+          </div>
+        )}
         {data.cancellationReason && (
           <p className="text-ink-2">
             {t('ticket.cancellationReason', { reason: data.cancellationReason })}

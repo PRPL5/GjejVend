@@ -1,5 +1,7 @@
 {
-  "nav": { "myLots": "My car parks" },
+  "nav": {
+    "myLots": "My car parks"
+  },
   "status": {
     "Draft": "Draft",
     "PendingReview": "Pending review",
@@ -12,7 +14,8 @@
     "add": "Add a car park",
     "empty": "You have no car parks yet. Add your first one; it shows on the map once we verify it.",
     "spots": "{{count}} spots",
-    "edit": "Edit"
+    "edit": "Edit",
+    "reviewing": "Your car park is being verified. Our team reviews it within 48 hours. Meanwhile you can set the price and opening hours."
   },
   "edit": {
     "back": "My car parks",
@@ -143,7 +146,8 @@
     "full": "Full at this time",
     "closed": "Closed at this time",
     "book": "Book",
-    "unavailable": "Pick another time"
+    "unavailable": "Pick another time",
+    "nearby": "See car parks nearby"
   },
   "public": {
     "arrival": "How to get here",

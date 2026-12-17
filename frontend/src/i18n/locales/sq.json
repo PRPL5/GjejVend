@@ -11,7 +11,14 @@
       "forbidden": "Nuk ke qasje në këtë faqe.",
       "unauthorized": "Hyr për të vazhduar.",
       "generic": "Diçka shkoi keq. Provo përsëri."
-    }
+    },
+    "offline": {
+      "title": "Nuk ka lidhje me internetin",
+      "body": "Vendet e lira mund të mos jenë të sakta. Do të provojmë sërish vetë sapo të kthehet lidhja.",
+      "retry": "Provo tani"
+    },
+    "invalidFields_one": "Rregullo {{count}} fushë për të vazhduar.",
+    "invalidFields_other": "Rregullo {{count}} fusha për të vazhduar."
   },
   "nav": {
     "invoices": "Faturat",
@@ -367,7 +374,8 @@
       "Indoor": "Parking i mbyllur",
       "Garage": "Garazh",
       "Commercial": "Parking komercial"
-    }
+    },
+    "findAnother": "Gjej një parking tjetër afër"
   },
   "hood": {
     "title": "Parking në {{name}}",

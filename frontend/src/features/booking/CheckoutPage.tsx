@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { InvalidSummary, useInvalidFields } from '@/components/InvalidSummary'
+import { ApiError } from '@/api/http'
 import { Button, Loading, PageHeader } from '@/components/ui'
 import { ErrorMessage, StatusDot } from '@/components/Feedback'
 import { SelectField, TextField } from '@/components/Field'
@@ -34,6 +36,7 @@ export function CheckoutPage() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const format = useFormat()
+  const invalid = useInvalidFields()
   const [[startsAt, endsAt], setPeriod] = useState(() => initialPeriod(searchParams))
   const [plate, setPlate] = useState<string | null>(null)
   const [vehicleType, setVehicleType] = useState<VehicleType | null>(null)
@@ -55,6 +58,7 @@ export function CheckoutPage() {
 
   function submit(event: FormEvent) {
     event.preventDefault()
+    invalid.reset()
     if (!bookable) return
     create.mutate(
       {
@@ -69,7 +73,7 @@ export function CheckoutPage() {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-6 pb-28">
+    <form onSubmit={submit} {...invalid.formProps} className="flex flex-col gap-6 pb-28">
       <PageHeader
         title={preview.data?.locationName ?? t('checkout.title')}
         description={preview.data?.addressLine}
@@ -125,6 +129,7 @@ export function CheckoutPage() {
           autoComplete="off"
           pattern="[A-Za-z0-9][A-Za-z0-9 \-]{1,14}"
           className="tabular font-semibold"
+          aria-describedby="plate-hint"
           required
         />
         <SelectField
@@ -140,6 +145,11 @@ export function CheckoutPage() {
         </SelectField>
       </section>
 
+      <p id="plate-hint" className="-mt-3 text-sm text-ink-3">
+        {t('checkout.plateHint')}
+      </p>
+      <InvalidSummary count={invalid.count} />
+
       <section className="flex flex-col gap-1">
         <h2 className="font-display text-xl font-extrabold tracking-[-0.02em]">
           {t('checkout.payment')}
@@ -148,6 +158,13 @@ export function CheckoutPage() {
       </section>
 
       {create.isError && <ErrorMessage error={create.error} />}
+      {create.error instanceof ApiError &&
+      (create.error.code === 'booking_no_capacity' ||
+        create.error.code === 'booking_space_unavailable') ? (
+        <Link to="/map" className="self-start font-semibold text-ink underline underline-offset-3">
+          {t('checkout.nearby')}
+        </Link>
+      ) : null}
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">

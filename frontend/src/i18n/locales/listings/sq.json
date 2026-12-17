@@ -1,5 +1,7 @@
 {
-  "nav": { "myLots": "Parkingjet e mia" },
+  "nav": {
+    "myLots": "Parkingjet e mia"
+  },
   "status": {
     "Draft": "Draft",
     "PendingReview": "Në shqyrtim",
@@ -12,7 +14,8 @@
     "add": "Shto parking",
     "empty": "Ende nuk ke asnjë parking. Shto të parin dhe shfaqet në hartë pasi ta verifikojmë.",
     "spots": "{{count}} vende",
-    "edit": "Ndrysho"
+    "edit": "Ndrysho",
+    "reviewing": "Parkingu po verifikohet. Ekipi ynë e shqyrton brenda 48 orëve. Deri atëherë mund të vendosësh çmimin dhe orarin."
   },
   "edit": {
     "back": "Parkingjet e mia",
@@ -143,7 +146,8 @@
     "full": "Plot në këtë kohë",
     "closed": "Mbyllur në këtë kohë",
     "book": "Rezervo",
-    "unavailable": "Zgjidh një kohë tjetër"
+    "unavailable": "Zgjidh një kohë tjetër",
+    "nearby": "Shiko parkingjet afër"
   },
   "public": {
     "arrival": "Si të vish",

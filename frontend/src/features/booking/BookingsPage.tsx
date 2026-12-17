@@ -63,7 +63,15 @@ export function BookingsPage() {
     <div className="flex flex-col gap-8">
       <PageHeader title={t('list.title')} />
       {bookings.data.length === 0 ? (
-        <EmptyState icon={Ticket}>{t('list.empty')}</EmptyState>
+        <EmptyState icon={Ticket}>
+          <span className="flex flex-col items-start gap-1">
+            {t('list.empty')}
+            <span className="text-ink-3">{t('list.emptyHint')}</span>
+            <Link to="/map" className="font-semibold text-ink underline underline-offset-3">
+              {t('list.findParking')}
+            </Link>
+          </span>
+        </EmptyState>
       ) : (
         <>
           <section className="flex flex-col gap-3">

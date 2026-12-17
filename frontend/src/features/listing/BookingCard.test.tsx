@@ -57,6 +57,9 @@ test('a full or closed time cannot be booked', async () => {
   await userEvent.selectOptions(screen.getByLabelText('Sa gjatë?'), '4')
   expect(await screen.findByText('Plot në këtë kohë')).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Rezervo' })).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Shiko parkingjet afër' }).getAttribute('href')).toMatch(
+    /^\/map\?from=/,
+  )
 
   await userEvent.selectOptions(screen.getByLabelText('Sa gjatë?'), '12')
   expect(await screen.findByText('Mbyllur në këtë kohë')).toBeInTheDocument()
