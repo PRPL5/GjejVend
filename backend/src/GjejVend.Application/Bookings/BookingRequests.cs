@@ -28,6 +28,8 @@ public sealed record CreateBookingRequest(
 
 public sealed record ExtendBookingRequest(DateTimeOffset EndsAt);
 
+public sealed record ExtendBookingResult(decimal AmountDue, string Currency, string? CheckoutUrl);
+
 public sealed record CancelBookingRequest(string? Reason);
 
 public sealed record TicketScanRequest(Guid LocationId, string Token);

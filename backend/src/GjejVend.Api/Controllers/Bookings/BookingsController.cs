@@ -30,7 +30,7 @@ public sealed class BookingsController(BookingService bookings, BookingDeskServi
         bookings.GetTicketAsync(id, cancellationToken);
 
     [HttpPost("{id:guid}/extend")]
-    public Task<TicketView> Extend(Guid id, ExtendBookingRequest request, CancellationToken cancellationToken) =>
+    public Task<ExtendBookingResult> Extend(Guid id, ExtendBookingRequest request, CancellationToken cancellationToken) =>
         bookings.ExtendAsync(id, request, cancellationToken);
 
     [HttpPost("{id:guid}/cancel")]

@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using GjejVend.Application.Bookings;
 using GjejVend.Infrastructure.IntegrationTests;
+using GjejVend.Infrastructure.Payments;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace GjejVend.Api.IntegrationTests;
@@ -128,7 +129,7 @@ public sealed class BookingApiTests(DatabaseApiFactory factory) : IClassFixture<
     }
 
     [Fact]
-    public async Task Extending_into_a_full_period_conflicts_and_a_valid_extension_updates_the_ticket()
+    public async Task Extending_charges_the_difference_and_moves_the_end_only_once_paid()
     {
         await using var connection = await factory.OpenAsync();
         var location = await connection.CreateLocationAsync(capacity: 1);
@@ -140,13 +141,66 @@ public sealed class BookingApiTests(DatabaseApiFactory factory) : IClassFixture<
 
         using var valid = await client.PostAsJsonAsync($"/bookings/{booking}/extend", new { endsAt = start.AddHours(2) });
         using var full = await client.PostAsJsonAsync($"/bookings/{booking}/extend", new { endsAt = start.AddHours(3) });
-        var ticket = await valid.Content.ReadFromJsonAsync<JsonElement>();
+        var checkout = await valid.Content.ReadFromJsonAsync<JsonElement>();
+        var unpaid = await TicketAsync(client, booking);
 
         Assert.Equal(HttpStatusCode.OK, valid.StatusCode);
-        Assert.Equal(3.00m, ticket.GetProperty("totalAmount").GetDecimal());
-        Assert.Equal(start.AddHours(2).UtcDateTime, ticket.GetProperty("endsAt").GetDateTime(), TimeSpan.FromSeconds(1));
+        Assert.Equal(1.50m, checkout.GetProperty("amountDue").GetDecimal());
+        Assert.False(string.IsNullOrEmpty(checkout.GetProperty("checkoutUrl").GetString()));
+        Assert.Equal(start.AddHours(1).UtcDateTime, unpaid.GetProperty("endsAt").GetDateTime(), TimeSpan.FromSeconds(1));
         Assert.Equal(HttpStatusCode.Conflict, full.StatusCode);
         Assert.Equal("booking_no_capacity", await CodeAsync(full));
+
+        await PayOpenPaymentAsync(connection, booking);
+        await PayOpenPaymentAsync(connection, booking, replay: true);
+        var paid = await TicketAsync(client, booking);
+
+        Assert.Equal(3.00m, paid.GetProperty("totalAmount").GetDecimal());
+        Assert.Equal(start.AddHours(2).UtcDateTime, paid.GetProperty("endsAt").GetDateTime(), TimeSpan.FromSeconds(1));
+        Assert.Equal(3L, await connection.ScalarAsync<long>("SELECT count(*) FROM ledger_entries WHERE booking_id = $1", booking));
+    }
+
+    [Fact]
+    public async Task A_paid_extension_that_no_longer_fits_is_refunded()
+    {
+        await using var connection = await factory.OpenAsync();
+        var location = await connection.CreateLocationAsync(capacity: 1);
+        using var client = factory.ClientFor(await connection.CreateUserAsync());
+        var start = DateTimeOffset.UtcNow.AddHours(1);
+        var booking = await CreateAsync(client, location, start, 1);
+        await ConfirmAsync(booking);
+
+        using var extend = await client.PostAsJsonAsync($"/bookings/{booking}/extend", new { endsAt = start.AddHours(2) });
+        await connection.BookAsync(await connection.CreateUserAsync(), location, 2, 3);
+        var payment = await PayOpenPaymentAsync(connection, booking);
+
+        Assert.Equal(HttpStatusCode.OK, extend.StatusCode);
+        Assert.Equal(start.AddHours(1).UtcDateTime, (await TicketAsync(client, booking)).GetProperty("endsAt").GetDateTime(), TimeSpan.FromSeconds(1));
+        Assert.Equal("refunded", await connection.ScalarAsync<string>("SELECT status FROM payments WHERE id = $1", payment));
+    }
+
+    [Fact]
+    public async Task Cancelling_after_a_paid_extension_refunds_both_payments()
+    {
+        await using var connection = await factory.OpenAsync();
+        var location = await connection.CreateLocationAsync(capacity: 2);
+        using var client = factory.ClientFor(await connection.CreateUserAsync());
+        var start = DateTimeOffset.UtcNow.AddHours(30);
+        var booking = await CreateAsync(client, location, start, 1);
+        using var pay = await client.PostAsync($"/api/payments/bookings/{booking}/pay", null);
+        await PayOpenPaymentAsync(connection, booking);
+        using var extend = await client.PostAsJsonAsync($"/bookings/{booking}/extend", new { endsAt = start.AddHours(2) });
+        await PayOpenPaymentAsync(connection, booking);
+
+        using var cancel = await client.PostAsJsonAsync($"/bookings/{booking}/cancel", new { reason = "Plans changed" });
+
+        Assert.Equal(HttpStatusCode.OK, pay.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, extend.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, cancel.StatusCode);
+        Assert.Equal(2L, await connection.ScalarAsync<long>(
+            "SELECT count(*) FROM payments WHERE booking_id = $1 AND status = 'refunded'", booking));
+        Assert.Equal(3.00m, await connection.ScalarAsync<decimal>(
+            "SELECT sum(r.amount) FROM refunds r JOIN payments p ON p.id = r.payment_id WHERE p.booking_id = $1", booking));
     }
 
     [Fact]
@@ -369,6 +423,29 @@ public sealed class BookingApiTests(DatabaseApiFactory factory) : IClassFixture<
         await using var scope = factory.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<IBookingConfirmation>().ConfirmAsync(bookingId, CancellationToken.None);
     }
+
+    private async Task<Guid> PayOpenPaymentAsync(Npgsql.NpgsqlConnection connection, Guid bookingId, bool replay = false)
+    {
+        var (payment, reference) = replay
+            ? await LatestPaymentAsync(connection, bookingId, "succeeded")
+            : await LatestPaymentAsync(connection, bookingId, "pending");
+        var body = $$"""{"type":"payment.succeeded","reference":"{{reference}}"}""";
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/payments/webhook") { Content = new StringContent(body) };
+        request.Headers.Add("X-Signature", factory.Services.GetRequiredService<FakePaymentGateway>().Sign(body));
+        using var response = await factory.CreateClient().SendAsync(request);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return payment;
+    }
+
+    private static async Task<(Guid Id, string Reference)> LatestPaymentAsync(Npgsql.NpgsqlConnection connection, Guid bookingId, string status)
+    {
+        var id = await connection.ScalarAsync<Guid>(
+            "SELECT id FROM payments WHERE booking_id = $1 AND status = $2 ORDER BY created_at DESC LIMIT 1", bookingId, status);
+        return (id, await connection.ScalarAsync<string>("SELECT provider_reference FROM payments WHERE id = $1", id));
+    }
+
+    private static async Task<JsonElement> TicketAsync(HttpClient client, Guid bookingId) =>
+        await client.GetFromJsonAsync<JsonElement>($"/bookings/{bookingId}");
 
     private static Task<Guid> OwnerOfAsync(Npgsql.NpgsqlConnection connection, Guid locationId) =>
         connection.ScalarAsync<Guid>(

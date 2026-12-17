@@ -2,7 +2,7 @@ import { Navigation } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Button, buttonClass, Loading, Notice } from '@/components/ui'
 import { ErrorMessage, StatusDot } from '@/components/Feedback'
 import { TextAreaField, TextField } from '@/components/Field'
@@ -39,6 +39,8 @@ function countdown(ticket: Ticket, now: number): { key: string; target: number }
 export function TicketPage() {
   const { t } = useTranslation('bookings')
   const { id = '' } = useParams()
+  const [search] = useSearchParams()
+  const payment = search.get('payment')
   const ticket = useTicket(id)
   const now = useNow(15_000)
   const format = useFormat()
@@ -61,6 +63,8 @@ export function TicketPage() {
   return (
     <article className="flex flex-col gap-6">
       {ticket.isError && <Notice tone="warning">{t('ticket.offline')}</Notice>}
+      {payment === 'success' && <Notice tone="success">{t('ticket.extensionPaid')}</Notice>}
+      {payment === 'cancelled' && <Notice tone="warning">{t('ticket.extensionCancelled')}</Notice>}
 
       <header className="flex flex-col gap-3">
         <StatusDot tone={statusTones[data.status]}>{t(`status.${data.status}`)}</StatusDot>
@@ -197,7 +201,9 @@ function ExtendForm({ ticket, onDone }: { ticket: Ticket; onDone: () => void }) 
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    extend.mutate(fromLocalInput(endsAt), { onSuccess: onDone })
+    extend.mutate(fromLocalInput(endsAt), {
+      onSuccess: (result) => (result.checkoutUrl ? window.location.assign(result.checkoutUrl) : onDone()),
+    })
   }
 
   return (
@@ -210,8 +216,9 @@ function ExtendForm({ ticket, onDone }: { ticket: Ticket; onDone: () => void }) 
         onChange={(e) => setEndsAt(e.target.value)}
         required
       />
+      <p className="text-sm text-ink-2">{t('extend.payNote')}</p>
       {extend.isError && <ErrorMessage error={extend.error} />}
-      <Button type="submit" variant="primary" loading={extend.isPending}>
+      <Button type="submit" variant="primary" loading={extend.isPending || extend.isSuccess}>
         {t('extend.submit')}
       </Button>
     </form>

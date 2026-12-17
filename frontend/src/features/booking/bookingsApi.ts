@@ -31,6 +31,7 @@ export type OwnerReview = Loaded<
 >
 export type Favorite = Loaded<Schemas['FavoriteView'], 'neighbourhood' | 'ratingAverage'>
 export type Notification = Loaded<Schemas['NotificationView'], 'entityType' | 'entityId' | 'readAt'>
+export type ExtensionCheckout = Loaded<Schemas['ExtendBookingResult'], 'checkoutUrl'>
 export type NotificationList = { items: Notification[]; unreadCount: number }
 
 const keys = {
@@ -125,7 +126,7 @@ export function useTicket(id: string) {
   })
 }
 
-function useTicketMutation<TBody>(id: string, run: (body: TBody) => Promise<unknown>) {
+function useTicketMutation<TBody, TResult>(id: string, run: (body: TBody) => Promise<TResult>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: run,
@@ -139,7 +140,9 @@ function useTicketMutation<TBody>(id: string, run: (body: TBody) => Promise<unkn
 
 export function useExtendBooking(id: string) {
   return useTicketMutation(id, (endsAt: string) =>
-    unwrap(api.POST('/bookings/{id}/extend', { params: { path: { id } }, body: { endsAt } })),
+    unwrap(
+      api.POST('/bookings/{id}/extend', { params: { path: { id } }, body: { endsAt } }),
+    ) as Promise<ExtensionCheckout>,
   )
 }
 

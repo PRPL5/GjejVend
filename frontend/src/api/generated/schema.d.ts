@@ -863,9 +863,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["TicketView"];
-                        "application/json": components["schemas"]["TicketView"];
-                        "text/json": components["schemas"]["TicketView"];
+                        "text/plain": components["schemas"]["ExtendBookingResult"];
+                        "application/json": components["schemas"]["ExtendBookingResult"];
+                        "text/json": components["schemas"]["ExtendBookingResult"];
                     };
                 };
             };
@@ -3682,6 +3682,12 @@ export interface components {
         ExtendBookingRequest: {
             /** Format: date-time */
             endsAt?: string;
+        };
+        ExtendBookingResult: {
+            /** Format: double */
+            amountDue?: number;
+            currency?: string;
+            checkoutUrl?: string | null;
         };
         FavoriteView: {
             /** Format: uuid */

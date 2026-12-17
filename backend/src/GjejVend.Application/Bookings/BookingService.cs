@@ -1,6 +1,8 @@
 using FluentValidation;
 using GjejVend.Application.Bookings.Events;
 using GjejVend.Application.Listings;
+using GjejVend.Application.Payments;
+using GjejVend.Domain.Bookings;
 using GjejVend.Domain.Common;
 using GjejVend.Infrastructure.Bookings;
 using GjejVend.Infrastructure.Persistence;
@@ -12,17 +14,23 @@ public interface IBookingConfirmation
     Task ConfirmAsync(Guid bookingId, CancellationToken cancellationToken);
 }
 
+public interface IBookingExtension
+{
+    Task ExtendPaidAsync(Guid bookingId, BookingExtensionTarget extension, CancellationToken cancellationToken);
+}
+
 public sealed class BookingService(
     IBookingRepository bookings,
     IAvailabilityService availability,
     IPricingQuery pricing,
+    IPaymentService payments,
     BookingEventPublisher events,
     ICurrentUser currentUser,
     TimeProvider time,
     IValidator<CheckoutPreviewQuery> previewValidator,
     IValidator<CreateBookingRequest> createValidator,
     IValidator<ExtendBookingRequest> extendValidator,
-    IValidator<CancelBookingRequest> cancelValidator) : IBookingConfirmation
+    IValidator<CancelBookingRequest> cancelValidator) : IBookingConfirmation, IBookingExtension
 {
     public async Task<CheckoutPreview> PreviewAsync(CheckoutPreviewQuery query, CancellationToken cancellationToken)
     {
@@ -63,7 +71,7 @@ public sealed class BookingService(
     public async Task<TicketView> GetTicketAsync(Guid bookingId, CancellationToken cancellationToken) =>
         await bookings.GetTicketAsync(bookingId, currentUser.RequireId(), cancellationToken) ?? throw BookingNotFound();
 
-    public async Task<TicketView> ExtendAsync(Guid bookingId, ExtendBookingRequest request, CancellationToken cancellationToken)
+    public async Task<ExtendBookingResult> ExtendAsync(Guid bookingId, ExtendBookingRequest request, CancellationToken cancellationToken)
     {
         await extendValidator.ValidateAndThrowAsync(request, cancellationToken);
         var booking = await bookings.FindAsync(bookingId, cancellationToken);
@@ -72,9 +80,32 @@ public sealed class BookingService(
             throw BookingNotFound();
         }
 
-        var extended = await bookings.ExtendAsync(bookingId, request.EndsAt.UtcDateTime, cancellationToken);
+        var endsAt = request.EndsAt.UtcDateTime;
+        await EnsureExtendableAsync(booking, endsAt, cancellationToken);
+
+        var quote = await pricing.QuoteAsync(booking.LocationId, Utc(booking.StartsAt), request.EndsAt, booking.SpaceId, cancellationToken);
+        var amountDue = quote.TotalAmount - booking.TotalAmount;
+        var extension = new BookingExtensionTarget(booking.EndsAt, endsAt);
+        if (amountDue <= 0)
+        {
+            await ExtendPaidAsync(bookingId, extension, cancellationToken);
+            return new ExtendBookingResult(0m, quote.Currency, null);
+        }
+
+        var payment = await payments.PayExtensionAsync(bookingId, extension, amountDue, cancellationToken);
+        return new ExtendBookingResult(payment.Amount, payment.Currency, payment.CheckoutUrl);
+    }
+
+    public async Task ExtendPaidAsync(Guid bookingId, BookingExtensionTarget extension, CancellationToken cancellationToken)
+    {
+        var booking = await bookings.FindAsync(bookingId, cancellationToken) ?? throw BookingNotFound();
+        if (booking.EndsAt != extension.FromEndsAt)
+        {
+            throw new ConflictException("booking_extension_stale", "The booking changed after this extension was priced.");
+        }
+
+        var extended = await bookings.ExtendAsync(bookingId, extension.ToEndsAt, cancellationToken);
         await events.PublishAsync(extended.Extended(), cancellationToken);
-        return await GetTicketAsync(bookingId, cancellationToken);
     }
 
     public async Task CancelAsync(Guid bookingId, CancelBookingRequest request, CancellationToken cancellationToken)
@@ -99,6 +130,42 @@ public sealed class BookingService(
         await bookings.SaveAsync(booking, cancellationToken);
         await events.PublishAsync(confirmed, cancellationToken);
     }
+
+    private async Task EnsureExtendableAsync(Booking booking, DateTime endsAt, CancellationToken cancellationToken)
+    {
+        if (booking.Status is not (BookingStatus.Confirmed or BookingStatus.Active))
+        {
+            throw new ConflictException("booking_not_extendable", "Only confirmed or active bookings can be extended.");
+        }
+
+        if (endsAt <= booking.EndsAt)
+        {
+            throw new ConflictException("booking_invalid_period", "The booking period is not valid.");
+        }
+
+        if (booking.SpaceId is { } spaceId)
+        {
+            if (!await availability.IsSpaceFreeAsync(booking.LocationId, spaceId, Utc(booking.EndsAt), Utc(endsAt), cancellationToken))
+            {
+                throw new ConflictException("booking_space_unavailable", "This space is already booked for this period.");
+            }
+
+            return;
+        }
+
+        var period = await availability.GetAsync(booking.LocationId, Utc(booking.EndsAt), Utc(endsAt), cancellationToken);
+        if (!period.IsOpen)
+        {
+            throw new ConflictException("booking_outside_opening_hours", "The parking is closed for part of this period.");
+        }
+
+        if (period.FreeCapacity < 1)
+        {
+            throw new ConflictException("booking_no_capacity", "The parking is full for this period.");
+        }
+    }
+
+    private static DateTimeOffset Utc(DateTime value) => new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
 
     internal static NotFoundException BookingNotFound() => new("booking_not_found", "Booking not found.");
 

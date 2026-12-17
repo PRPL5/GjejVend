@@ -1,5 +1,6 @@
 using FluentValidation;
 using GjejVend.Application.Bookings.Events;
+using GjejVend.Application.Payments;
 using GjejVend.Infrastructure.Bookings;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -16,8 +17,10 @@ public static class BookingsModule
             .AddScoped<IBookingEventObserver, ReviewReminderObserver>()
             .AddScoped<IBookingEventObserver, EmailNotificationObserver>()
             .AddScoped<IBookingEventObserver, RefundObserver>()
+            .AddScoped<IPaymentEventObserver, PaymentConfirmationObserver>()
             .AddScoped<BookingService>()
             .AddScoped<IBookingConfirmation>(provider => provider.GetRequiredService<BookingService>())
+            .AddScoped<IBookingExtension>(provider => provider.GetRequiredService<BookingService>())
             .AddScoped<BookingDeskService>()
             .AddScoped<BookingLifecycleService>()
             .AddScoped<ReviewService>()

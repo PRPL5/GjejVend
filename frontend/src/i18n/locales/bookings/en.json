@@ -59,12 +59,15 @@
       "NoShow": "You did not arrive during the booking, so the spot was released. Under the terms, missed bookings are not refunded.",
       "Cancelled": "The booking was cancelled. If you paid, the refund follows the cancellation terms."
     },
-    "bookAgain": "Book again"
+    "bookAgain": "Book again",
+    "extensionPaid": "Payment received. The new end time shows here in a moment.",
+    "extensionCancelled": "The extension was not paid, so the booking keeps its end time."
   },
   "extend": {
     "title": "Extend booking",
     "newEnd": "Ends at",
-    "submit": "Extend"
+    "submit": "Extend",
+    "payNote": "You pay for the extra time first. The new end shows once the payment goes through."
   },
   "cancel": {
     "title": "Cancel this booking?",

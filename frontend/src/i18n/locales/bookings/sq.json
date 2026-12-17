@@ -59,12 +59,15 @@
       "NoShow": "Nuk arrite brenda kohës së rezervimit, ndaj vendi u lirua. Sipas kushteve, rezervimi i paarritur nuk rimbursohet.",
       "Cancelled": "Rezervimi u anulua. Nëse ke paguar, rimbursimi bëhet sipas kushteve të anulimit."
     },
-    "bookAgain": "Rezervo sërish"
+    "bookAgain": "Rezervo sërish",
+    "extensionPaid": "Pagesa u krye. Koha e re e mbarimit shfaqet këtu pas pak.",
+    "extensionCancelled": "Zgjatja nuk u pagua, prandaj rezervimi mban kohën e mëparshme."
   },
   "extend": {
     "title": "Zgjat rezervimin",
     "newEnd": "Mbaron në",
-    "submit": "Zgjat"
+    "submit": "Zgjat",
+    "payNote": "Koha shtesë paguhet më parë. Mbarimi i ri shfaqet sapo të kryhet pagesa."
   },
   "cancel": {
     "title": "Anulo rezervimin?",

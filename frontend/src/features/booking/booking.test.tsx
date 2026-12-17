@@ -163,6 +163,53 @@ describe('ticket', () => {
     ).toEqual({ reason: 'Ndryshim plani' })
   })
 
+  test('extending sends the driver to pay for the extra time', async () => {
+    const calls = mockApi((request) => {
+      if (route(request, 'GET', `/bookings/${bookingId}`)) return json(ticket())
+      if (route(request, 'POST', `/bookings/${bookingId}/extend`))
+        return json({ amountDue: 1.5, currency: 'EUR', checkoutUrl: '#pay-extension' })
+    })
+    renderRoute(`/bookings/${bookingId}`)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Zgjat' }))
+    const sheet = screen.getByRole('dialog', { name: 'Zgjat rezervimin' })
+    expect(within(sheet).getByText(/Koha shtesë paguhet më parë/)).toBeInTheDocument()
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Zgjat' }))
+
+    await waitFor(() => expect(window.location.hash).toBe('#pay-extension'))
+    expect(
+      await calls.find((r) => route(r, 'POST', `/bookings/${bookingId}/extend`))!.json(),
+    ).toHaveProperty('endsAt')
+  })
+
+  test('extending with nothing to pay closes the sheet', async () => {
+    mockApi((request) => {
+      if (route(request, 'GET', `/bookings/${bookingId}`)) return json(ticket())
+      if (route(request, 'POST', `/bookings/${bookingId}/extend`))
+        return json({ amountDue: 0, currency: 'EUR', checkoutUrl: null })
+    })
+    renderRoute(`/bookings/${bookingId}`)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Zgjat' }))
+    const sheet = screen.getByRole('dialog', { name: 'Zgjat rezervimin' })
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Zgjat' }))
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Zgjat rezervimin' })).not.toBeInTheDocument(),
+    )
+  })
+
+  test('confirms a paid extension when the driver returns from payment', async () => {
+    mockApi((request) =>
+      route(request, 'GET', `/bookings/${bookingId}`) ? json(ticket()) : undefined,
+    )
+    renderRoute(`/bookings/${bookingId}?payment=success`)
+
+    expect(
+      await screen.findByText('Pagesa u krye. Koha e re e mbarimit shfaqet këtu pas pak.'),
+    ).toBeInTheDocument()
+  })
+
   test('asks for a review after a completed booking', async () => {
     const calls = mockApi((request) => {
       if (route(request, 'GET', `/bookings/${bookingId}`))
