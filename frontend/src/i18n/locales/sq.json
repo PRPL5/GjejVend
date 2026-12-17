@@ -385,7 +385,10 @@
     "from": "çmimi më i ulët / orë",
     "onMap": "Shiko në hartë",
     "listTitle": "Parkingjet në {{name}}",
-    "back": "Prishtinë"
+    "back": "Prishtinë",
+    "nearby": "Lagjet afër",
+    "nearbyCount_one": "{{count}} parking",
+    "nearbyCount_other": "{{count}} parkingje"
   },
   "ownersPage": {
     "line": "Vendet bosh nuk paguajnë.",
@@ -421,7 +424,9 @@
     "s4": "Pagesat",
     "s4Text": "Paraja për rezervimet vjen në llogarinë tënde.",
     "closing": "Rezervimi i parë mund të vijë këtë javë.",
-    "fee": "GjejVend mban një tarifë {{percent}}% nga çdo rezervim i paguar."
+    "fee": "GjejVend mban një tarifë {{percent}}% nga çdo rezervim i paguar.",
+    "visitTitle": "Ne vijmë te ti.",
+    "visitText": "Nuk je i mirë me teknologjinë? Një person nga ekipi ynë vjen, bën fotot dhe e regjistron parkingun me ty. Falas."
   },
   "listing": {
     "title": "Listo parkingun",

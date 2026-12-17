@@ -385,7 +385,10 @@
     "from": "lowest price / hour",
     "onMap": "See on the map",
     "listTitle": "Car parks in {{name}}",
-    "back": "Prishtina"
+    "back": "Prishtina",
+    "nearby": "Nearby neighbourhoods",
+    "nearbyCount_one": "{{count}} car park",
+    "nearbyCount_other": "{{count}} car parks"
   },
   "ownersPage": {
     "line": "Empty spots don't pay.",
@@ -421,7 +424,9 @@
     "s4": "Payouts",
     "s4Text": "Money for your bookings goes to your account.",
     "closing": "Your first booking could come this week.",
-    "fee": "GjejVend keeps a {{percent}}% fee from each paid booking."
+    "fee": "GjejVend keeps a {{percent}}% fee from each paid booking.",
+    "visitTitle": "We come to you.",
+    "visitText": "Not good with technology? Someone from our team comes, takes the photos and lists your car park with you. For free."
   },
   "listing": {
     "title": "List your car park",

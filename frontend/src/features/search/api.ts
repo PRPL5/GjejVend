@@ -116,6 +116,25 @@ export function photoUrl(photo: Photo): string | null {
     : null
 }
 
+export function nearbyNeighbourhoods(hits: SearchHit[], name: string, count = 3) {
+  const centre = (lots: SearchHit[]) => ({
+    lat: lots.reduce((sum, lot) => sum + (lot.latitude ?? 0), 0) / lots.length,
+    lng: lots.reduce((sum, lot) => sum + (lot.longitude ?? 0), 0) / lots.length,
+  })
+  const hoods = neighbourhoods(hits)
+  const current = hoods.find((hood) => hood.name === name)
+  if (!current) return []
+  const here = centre(current.lots)
+  return hoods
+    .filter((hood) => hood.name !== name)
+    .map((hood) => {
+      const there = centre(hood.lots)
+      return { ...hood, distance: Math.hypot(there.lat - here.lat, there.lng - here.lng) }
+    })
+    .sort((a, b) => a.distance - b.distance)
+    .slice(0, count)
+}
+
 export function neighbourhoods(hits: SearchHit[]) {
   const groups = new Map<string, SearchHit[]>()
   for (const hit of hits) {

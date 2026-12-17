@@ -190,6 +190,11 @@ export function OwnersPage() {
         </ol>
       </section>
 
+      <section className="flex flex-col gap-3 rounded-card bg-surface p-6 shadow-sh-1 sm:p-10">
+        <h2 className={heading}>{t('ownersPage.visitTitle')}</h2>
+        <p className="max-w-[60ch] text-lg text-ink-2">{t('ownersPage.visitText')}</p>
+      </section>
+
       <section className="flex flex-col items-center gap-6 rounded-card bg-ink px-6 py-14 text-center">
         <h2 className="max-w-[18ch] font-display text-4xl font-extrabold tracking-[-0.035em] text-balance text-surface sm:text-5xl">
           {t('ownersPage.closing')}

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
 import { EmptyState, ErrorMessage } from '@/components/Feedback'
 import { buttonClass, Loading } from '@/components/ui'
-import { useCitySearch } from '@/features/search/api'
+import { nearbyNeighbourhoods, useCitySearch } from '@/features/search/api'
 import { lotPath, useLotLabels } from '@/features/search/labels'
 import { LotMap } from '@/features/search/LotMap'
 
@@ -17,6 +17,7 @@ export function NeighbourhoodPage() {
     () => (search.data ?? []).filter((hit) => hit.neighbourhood === name),
     [search.data, name],
   )
+  const nearby = useMemo(() => nearbyNeighbourhoods(search.data ?? [], name), [search.data, name])
   const free = lots.reduce((sum, lot) => sum + (lot.freeCapacity ?? 0), 0)
   const cheapest = lots
     .filter((lot) => lot.hourlyRate != null)
@@ -101,6 +102,34 @@ export function NeighbourhoodPage() {
             </ul>
           </section>
         </>
+      ) : null}
+
+      {nearby.length > 0 ? (
+        <nav aria-labelledby="nearby-hoods" className="flex flex-col gap-4">
+          <h2
+            id="nearby-hoods"
+            className="font-display text-2xl font-extrabold tracking-[-0.025em]"
+          >
+            {t('hood.nearby')}
+          </h2>
+          <ul className="grid gap-3 sm:grid-cols-3">
+            {nearby.map((hood) => (
+              <li key={hood.name}>
+                <Link
+                  to={`/neighbourhood/${encodeURIComponent(hood.name)}`}
+                  className="flex flex-col gap-1 rounded-card bg-surface p-5 text-ink no-underline shadow-sh-1 transition-shadow hover:shadow-sh-2"
+                >
+                  <span className="font-display text-xl font-extrabold tracking-[-0.02em]">
+                    {hood.name}
+                  </span>
+                  <span className="text-sm text-ink-3">
+                    {t('hood.nearbyCount', { count: hood.lots.length })}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       ) : null}
     </main>
   )
