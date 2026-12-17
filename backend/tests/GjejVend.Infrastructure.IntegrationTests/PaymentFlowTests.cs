@@ -22,14 +22,34 @@ public sealed class PaymentFlowTests(DatabaseFixture database)
     private sealed record Services(
         PaymentService Pay, PaymentWebhookService Webhook, RefundService Refunds, EarningsService Earnings, PayoutService Payouts);
 
-    private Services Build(GjejVendDbContext db, Guid user, TimeProvider? clock = null)
+    private sealed class RecordingPaymentObserver : IPaymentEventObserver
+    {
+        public List<PaymentSucceeded> Received { get; } = [];
+
+        public List<ExtensionPaid> Extensions { get; } = [];
+
+        public Task OnPaymentSucceededAsync(PaymentSucceeded paymentEvent, CancellationToken cancellationToken)
+        {
+            Received.Add(paymentEvent);
+            return Task.CompletedTask;
+        }
+
+        public Task OnExtensionPaidAsync(ExtensionPaid paymentEvent, CancellationToken cancellationToken)
+        {
+            Extensions.Add(paymentEvent);
+            return Task.CompletedTask;
+        }
+    }
+
+    private Services Build(GjejVendDbContext db, Guid user, TimeProvider? clock = null, IPaymentEventObserver? observer = null)
     {
         clock ??= TimeProvider.System;
         var access = new AccessGuard(new TestUser(user), db);
         var settings = new PlatformSettingsReader(db);
         var policies = new RefundPolicyResolver(settings, [new TimeBasedRefundPolicy(), new FullRefundPolicy(), new NoRefundPolicy()]);
         var refunds = new RefundService(db, _gateway, policies, access, clock, NullLogger<RefundService>.Instance);
-        var webhook = new PaymentWebhookService(db, _gateway, refunds, clock, NullLogger<PaymentWebhookService>.Instance);
+        IPaymentEventObserver[] observers = observer is null ? [] : [observer];
+        var webhook = new PaymentWebhookService(db, _gateway, refunds, observers, clock, NullLogger<PaymentWebhookService>.Instance);
         var earnings = new EarningsService(db, access);
         var payouts = new PayoutService(db, _gateway, earnings, access,
             new PaymentsSettings(null, null, "http://localhost:5173", "unused"), clock, NullLogger<PayoutService>.Instance);
@@ -66,6 +86,25 @@ public sealed class PaymentFlowTests(DatabaseFixture database)
         Assert.Equal("confirmed", await connection.ScalarAsync<string>("SELECT status FROM bookings WHERE id = $1", booking));
         Assert.Equal("succeeded", await connection.ScalarAsync<string>("SELECT status FROM payments WHERE id = $1", checkout.PaymentId));
         Assert.Equal(3L, await connection.ScalarAsync<long>("SELECT count(*) FROM ledger_entries WHERE booking_id = $1", booking));
+    }
+
+    [Fact]
+    public async Task Webhook_notifies_observers_once_when_it_confirms_the_booking()
+    {
+        await using var connection = await database.OpenAsync();
+        var customer = await connection.CreateUserAsync();
+        var booking = await connection.BookAsync(customer, await connection.CreateLocationAsync());
+        await using var db = database.CreateContext(new TestUser(customer));
+        var observer = new RecordingPaymentObserver();
+        var services = Build(db, customer, observer: observer);
+
+        var checkout = await services.Pay.PayBookingAsync(booking);
+        var body = $$"""{"type":"payment.succeeded","reference":"{{checkout.Reference}}"}""";
+        await services.Webhook.HandleAsync(body, _gateway.Sign(body));
+        await services.Webhook.HandleAsync(body, _gateway.Sign(body));
+
+        var received = Assert.Single(observer.Received);
+        Assert.Equal(new PaymentSucceeded(checkout.PaymentId, booking), received);
     }
 
     [Fact]
@@ -107,12 +146,12 @@ public sealed class PaymentFlowTests(DatabaseFixture database)
         var services = Build(db, customer);
         var checkout = await PayAndConfirmAsync(services, booking);
 
-        var refund = await services.Refunds.RefundCancelledBookingAsync(booking, DateTime.UtcNow);
+        var refund = Assert.Single(await services.Refunds.RefundCancelledBookingAsync(booking, DateTime.UtcNow));
         var second = await services.Refunds.RefundCancelledBookingAsync(booking, DateTime.UtcNow);
 
-        Assert.Equal(3.00m, refund?.Amount);
-        Assert.Equal(RefundStatus.Succeeded, refund?.Status);
-        Assert.Null(second);
+        Assert.Equal(3.00m, refund.Amount);
+        Assert.Equal(RefundStatus.Succeeded, refund.Status);
+        Assert.Empty(second);
         Assert.Equal("refunded", await connection.ScalarAsync<string>("SELECT status FROM payments WHERE id = $1", checkout.PaymentId));
         Assert.Equal(3.00m, await connection.ScalarAsync<decimal>(
             "SELECT amount FROM ledger_entries WHERE payment_id = $1 AND entry_type = 'refund'", checkout.PaymentId));
@@ -128,7 +167,7 @@ public sealed class PaymentFlowTests(DatabaseFixture database)
         var services = Build(db, customer);
         var checkout = await PayAndConfirmAsync(services, booking);
 
-        Assert.Null(await services.Refunds.RefundCancelledBookingAsync(booking, DateTime.UtcNow));
+        Assert.Empty(await services.Refunds.RefundCancelledBookingAsync(booking, DateTime.UtcNow));
 
         Assert.Equal("succeeded", await connection.ScalarAsync<string>("SELECT status FROM payments WHERE id = $1", checkout.PaymentId));
     }
@@ -145,10 +184,10 @@ public sealed class PaymentFlowTests(DatabaseFixture database)
         var services = Build(db, customer);
         await PayAndConfirmAsync(services, booking);
 
-        var refund = await services.Refunds.RefundCancelledBookingAsync(booking, DateTime.UtcNow);
+        var refund = Assert.Single(await services.Refunds.RefundCancelledBookingAsync(booking, DateTime.UtcNow));
         var summary = await services.Earnings.GetProviderEarningsAsync(providerId, DateTime.UtcNow.AddHours(-1), DateTime.UtcNow.AddHours(1));
 
-        Assert.Equal(1.50m, refund?.Amount);
+        Assert.Equal(1.50m, refund.Amount);
         Assert.Equal(3.00m, summary.Gross);
         Assert.Equal(1.50m, summary.Refunded);
         Assert.Equal(0.15m, summary.Commission);
@@ -209,9 +248,9 @@ public sealed class PaymentFlowTests(DatabaseFixture database)
         await connection.ExecuteAsync(
             "UPDATE bookings SET status = 'cancelled', cancelled_at = now(), cancelled_by = $2 WHERE id = $1", booking, admin);
 
-        var refund = await services.Refunds.RefundCancelledBookingAsync(booking, DateTime.UtcNow);
+        var refund = Assert.Single(await services.Refunds.RefundCancelledBookingAsync(booking, DateTime.UtcNow));
 
-        Assert.Equal(3.00m, refund?.Amount);
+        Assert.Equal(3.00m, refund.Amount);
     }
 
     [Fact]

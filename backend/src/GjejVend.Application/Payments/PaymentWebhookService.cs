@@ -16,6 +16,7 @@ public sealed class PaymentWebhookService(
     GjejVendDbContext db,
     IPaymentGateway gateway,
     IRefundService refunds,
+    IEnumerable<IPaymentEventObserver> observers,
     TimeProvider clock,
     ILogger<PaymentWebhookService> logger) : IPaymentWebhookService
 {
@@ -43,8 +44,9 @@ public sealed class PaymentWebhookService(
 
     private async Task ConfirmAsync(Payment payment, CancellationToken ct)
     {
+        var extension = PaymentMetadata.ReadExtension(payment);
         var strategy = db.Database.CreateExecutionStrategy();
-        var refundNeeded = await strategy.ExecuteAsync(async () =>
+        var outcome = await strategy.ExecuteAsync(async () =>
         {
             await using var transaction = await db.Database.BeginTransactionAsync(ct);
             var now = clock.GetUtcNow().UtcDateTime;
@@ -59,7 +61,13 @@ public sealed class PaymentWebhookService(
             if (updated == 0)
             {
                 await transaction.CommitAsync(ct);
-                return false;
+                return ConfirmOutcome.AlreadyProcessed;
+            }
+
+            if (extension is not null)
+            {
+                await transaction.CommitAsync(ct);
+                return ConfirmOutcome.ExtensionPaid;
             }
 
             var confirmed = await db.Set<Booking>()
@@ -67,10 +75,20 @@ public sealed class PaymentWebhookService(
                 .ExecuteUpdateAsync(s => s.SetProperty(b => b.Status, BookingStatus.Confirmed), ct);
 
             await transaction.CommitAsync(ct);
-            return confirmed == 0;
+            return confirmed == 0 ? ConfirmOutcome.BookingNotPending : ConfirmOutcome.Confirmed;
         });
 
-        if (refundNeeded)
+        if (outcome == ConfirmOutcome.ExtensionPaid)
+        {
+            var paid = new ExtensionPaid(payment.Id, payment.BookingId, extension!.FromEndsAt, extension.ToEndsAt);
+            await NotifyAsync(payment, observer => observer.OnExtensionPaidAsync(paid, ct));
+        }
+        else if (outcome == ConfirmOutcome.Confirmed)
+        {
+            var succeeded = new PaymentSucceeded(payment.Id, payment.BookingId);
+            await NotifyAsync(payment, observer => observer.OnPaymentSucceededAsync(succeeded, ct));
+        }
+        else if (outcome == ConfirmOutcome.BookingNotPending)
         {
             logger.LogWarning("Payment {PaymentId} succeeded but booking {BookingId} is no longer pending; refunding",
                 payment.Id, payment.BookingId);
@@ -83,5 +101,29 @@ public sealed class PaymentWebhookService(
         await db.Set<Payment>()
             .Where(p => p.Id == payment.Id && p.Status == PaymentStatus.Pending)
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.Status, PaymentStatus.Failed), ct);
+    }
+
+    private async Task NotifyAsync(Payment payment, Func<IPaymentEventObserver, Task> notify)
+    {
+        foreach (var observer in observers)
+        {
+            try
+            {
+                await notify(observer);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                logger.LogError(exception, "{Observer} failed to handle payment {PaymentId} for booking {BookingId}",
+                    observer.GetType().Name, payment.Id, payment.BookingId);
+            }
+        }
+    }
+
+    private enum ConfirmOutcome
+    {
+        AlreadyProcessed,
+        Confirmed,
+        BookingNotPending,
+        ExtensionPaid,
     }
 }

@@ -1,7 +1,7 @@
 namespace GjejVend.Infrastructure.Payments;
 
 public sealed record GatewayPaymentRequest(
-    Guid PaymentId, Guid BookingId, decimal Amount, string Currency, string Description, string? CustomerEmail = null);
+    Guid PaymentId, Guid BookingId, decimal Amount, string Currency, string Description, string ReturnPath, string? CustomerEmail = null);
 
 public sealed record GatewayCheckout(string Reference, string CheckoutUrl);
 

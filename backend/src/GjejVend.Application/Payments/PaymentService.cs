@@ -1,4 +1,3 @@
-using System.Text.Json;
 using GjejVend.Application.Common;
 using GjejVend.Domain.Bookings;
 using GjejVend.Domain.Payments;
@@ -13,6 +12,8 @@ public sealed record PayBookingResult(Guid PaymentId, string Reference, string C
 public interface IPaymentService
 {
     Task<PayBookingResult> PayBookingAsync(Guid bookingId, CancellationToken ct = default);
+
+    Task<PayBookingResult> PayExtensionAsync(Guid bookingId, BookingExtensionTarget extension, decimal amount, CancellationToken ct = default);
 }
 
 public sealed class PaymentService(
@@ -38,35 +39,58 @@ public sealed class PaymentService(
             throw new BusinessRuleException("This booking is already paid.");
 
         var open = payments.FirstOrDefault(p => p.Status == PaymentStatus.Pending && p.ProviderReference is not null);
-        if (open is not null)
-            return new PayBookingResult(open.Id, open.ProviderReference!, ReadCheckoutUrl(open), open.Amount, open.Currency);
+        if (open is not null) return ToResult(open);
 
+        return await StartPaymentAsync(booking, booking.TotalAmount, null, ct);
+    }
+
+    public async Task<PayBookingResult> PayExtensionAsync(
+        Guid bookingId, BookingExtensionTarget extension, decimal amount, CancellationToken ct = default)
+    {
+        var userId = access.RequireUser();
+        var booking = await db.Set<Booking>().AsNoTracking().FirstOrDefaultAsync(b => b.Id == bookingId, ct)
+                      ?? throw new NotFoundException("Booking not found.");
+        if (booking.CustomerId != userId) throw new ForbiddenException("This booking belongs to another user.");
+
+        var open = (await db.Set<Payment>()
+                .Where(p => p.BookingId == bookingId && p.Status == PaymentStatus.Pending && p.ProviderReference != null)
+                .ToListAsync(ct))
+            .FirstOrDefault(p => PaymentMetadata.ReadExtension(p) == extension && p.Amount == amount);
+        if (open is not null) return ToResult(open);
+
+        return await StartPaymentAsync(booking, amount, extension, ct);
+    }
+
+    private async Task<PayBookingResult> StartPaymentAsync(
+        Booking booking, decimal amount, BookingExtensionTarget? extension, CancellationToken ct)
+    {
         var payment = new Payment
         {
             Id = Guid.NewGuid(),
             BookingId = booking.Id,
-            CustomerId = userId,
-            Amount = booking.TotalAmount,
+            CustomerId = booking.CustomerId,
+            Amount = amount,
             Currency = booking.Currency,
             Provider = gateway.Name,
             Status = PaymentStatus.Pending,
         };
 
+        var description = extension is null
+            ? $"GjejVend booking {booking.Reference}"
+            : $"GjejVend booking {booking.Reference} extension";
+        var returnPath = extension is null ? $"/bookings/{booking.Id}/pay" : $"/bookings/{booking.Id}";
+
         var checkout = await gateway.CreatePaymentAsync(
-            new GatewayPaymentRequest(payment.Id, booking.Id, payment.Amount, payment.Currency,
-                $"GjejVend booking {booking.Reference}"), ct);
+            new GatewayPaymentRequest(payment.Id, booking.Id, payment.Amount, payment.Currency, description, returnPath), ct);
 
         payment.ProviderReference = checkout.Reference;
-        payment.Metadata = JsonSerializer.Serialize(new { checkout_url = checkout.CheckoutUrl });
+        payment.Metadata = PaymentMetadata.Write(checkout.CheckoutUrl, extension);
 
         db.Set<Payment>().Add(payment);
         await db.SaveChangesAsync(ct);
-        return new PayBookingResult(payment.Id, checkout.Reference, checkout.CheckoutUrl, payment.Amount, payment.Currency);
+        return ToResult(payment);
     }
 
-    private static string ReadCheckoutUrl(Payment payment)
-    {
-        using var document = JsonDocument.Parse(payment.Metadata);
-        return document.RootElement.TryGetProperty("checkout_url", out var url) ? url.GetString() ?? string.Empty : string.Empty;
-    }
+    private static PayBookingResult ToResult(Payment payment) =>
+        new(payment.Id, payment.ProviderReference!, PaymentMetadata.ReadCheckoutUrl(payment), payment.Amount, payment.Currency);
 }

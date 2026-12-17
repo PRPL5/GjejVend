@@ -15,7 +15,7 @@ public interface IRefundService
 {
     Task<RefundPreview> PreviewAsync(Guid bookingId, CancellationToken ct = default);
 
-    Task<Refund?> RefundCancelledBookingAsync(Guid bookingId, DateTime cancelledAt, CancellationToken ct = default);
+    Task<IReadOnlyList<Refund>> RefundCancelledBookingAsync(Guid bookingId, DateTime cancelledAt, CancellationToken ct = default);
 
     Task<Refund?> RefundInFullAsync(Guid paymentId, string reason, CancellationToken ct = default);
 }
@@ -38,33 +38,38 @@ public sealed class RefundService(
         if (booking.CustomerId != userId) throw new ForbiddenException("This booking belongs to another user.");
 
         var policy = await policies.ResolveAsync(ct);
-        var payment = await FindRefundablePaymentAsync(bookingId, ct);
-        if (payment is null) return new RefundPreview(bookingId, policy.Name, 0m, 0m, booking.Currency, "Nothing was paid");
+        var payments = await FindRefundablePaymentsAsync(bookingId, ct);
+        if (payments.Count == 0) return new RefundPreview(bookingId, policy.Name, 0m, 0m, booking.Currency, "Nothing was paid");
 
-        var refundable = await RefundableAmountAsync(payment, ct);
+        var refundable = 0m;
+        foreach (var payment in payments) refundable += await RefundableAmountAsync(payment, ct);
         var decision = policy.Decide(new RefundContext(refundable, booking.StartsAt, clock.GetUtcNow().UtcDateTime));
-        return new RefundPreview(bookingId, policy.Name, payment.Amount, Math.Min(decision.Amount, refundable),
-            payment.Currency, decision.Reason);
+        return new RefundPreview(bookingId, policy.Name, payments.Sum(p => p.Amount), Math.Min(decision.Amount, refundable),
+            booking.Currency, decision.Reason);
     }
 
-    public async Task<Refund?> RefundCancelledBookingAsync(Guid bookingId, DateTime cancelledAt, CancellationToken ct = default)
+    public async Task<IReadOnlyList<Refund>> RefundCancelledBookingAsync(Guid bookingId, DateTime cancelledAt, CancellationToken ct = default)
     {
-        var payment = await FindRefundablePaymentAsync(bookingId, ct);
-        if (payment is null) return null;
-
-        if (await db.Set<Refund>().AnyAsync(r => r.PaymentId == payment.Id && r.Status != RefundStatus.Failed, ct))
-            return null;
+        var payments = await FindRefundablePaymentsAsync(bookingId, ct);
+        if (payments.Count == 0) return [];
 
         var booking = await db.Set<Booking>().AsNoTracking().FirstOrDefaultAsync(b => b.Id == bookingId, ct)
                       ?? throw new NotFoundException("Booking not found.");
-
         var policy = await PolicyForAsync(booking, ct);
-        var refundable = await RefundableAmountAsync(payment, ct);
-        var decision = policy.Decide(new RefundContext(refundable, booking.StartsAt, cancelledAt));
-        var amount = Math.Min(decision.Amount, refundable);
-        if (amount <= 0) return null;
+        var issued = new List<Refund>();
 
-        return await IssueRefundAsync(payment, amount, $"{policy.Name}: {decision.Reason}", ct);
+        foreach (var payment in payments)
+        {
+            if (await db.Set<Refund>().AnyAsync(r => r.PaymentId == payment.Id && r.Status != RefundStatus.Failed, ct))
+                continue;
+
+            var refundable = await RefundableAmountAsync(payment, ct);
+            var decision = policy.Decide(new RefundContext(refundable, booking.StartsAt, cancelledAt));
+            var amount = Math.Min(decision.Amount, refundable);
+            if (amount > 0) issued.Add(await IssueRefundAsync(payment, amount, $"{policy.Name}: {decision.Reason}", ct));
+        }
+
+        return issued;
     }
 
     public async Task<Refund?> RefundInFullAsync(Guid paymentId, string reason, CancellationToken ct = default)
@@ -121,9 +126,9 @@ public sealed class RefundService(
         return refund;
     }
 
-    private Task<Payment?> FindRefundablePaymentAsync(Guid bookingId, CancellationToken ct)
-        => db.Set<Payment>().Where(p => p.BookingId == bookingId && RefundableStatuses.Contains(p.Status))
-            .FirstOrDefaultAsync(ct);
+    private async Task<List<Payment>> FindRefundablePaymentsAsync(Guid bookingId, CancellationToken ct)
+        => await db.Set<Payment>().Where(p => p.BookingId == bookingId && RefundableStatuses.Contains(p.Status))
+            .ToListAsync(ct);
 
     private async Task<decimal> RefundableAmountAsync(Payment payment, CancellationToken ct)
     {

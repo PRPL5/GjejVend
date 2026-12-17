@@ -58,7 +58,7 @@ public sealed class FakeGatewayWebhookTests
     [Fact]
     public async Task Issues_stable_references_and_invoice_links()
     {
-        var checkout = await _gateway.CreatePaymentAsync(new GatewayPaymentRequest(Guid.NewGuid(), Guid.NewGuid(), 5m, "EUR", "test"));
+        var checkout = await _gateway.CreatePaymentAsync(new GatewayPaymentRequest(Guid.NewGuid(), Guid.NewGuid(), 5m, "EUR", "test", "/bookings"));
         var invoice = await _gateway.GetInvoiceAsync(checkout.Reference);
 
         Assert.StartsWith("fake_pay_", checkout.Reference);
