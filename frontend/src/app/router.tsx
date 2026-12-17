@@ -1,4 +1,6 @@
-import { createBrowserRouter } from 'react-router-dom'
+import { createBrowserRouter, Navigate } from 'react-router-dom'
+import { AdminLayout } from '@/features/admin/AdminLayout'
+import { AdminUsersPage } from '@/features/admin/AdminUsersPage'
 import { SignInPage } from '@/features/auth/SignInPage'
 import { HomePage } from '@/features/discover/HomePage'
 import { LotPage } from '@/features/discover/LotPage'
@@ -11,7 +13,7 @@ import { MyLotsPage } from '@/features/listing/MyLotsPage'
 import { ProfilePage } from '@/features/profile/ProfilePage'
 import { AppShell } from './layouts/AppShell'
 import { m2Routes, page } from './m2Routes'
-import { m3Routes } from './m3Routes'
+import { m3AdminRoutes, m3Routes } from './m3Routes'
 
 export const router = createBrowserRouter([
   { path: '/sign-in', element: <SignInPage /> },
@@ -29,6 +31,15 @@ export const router = createBrowserRouter([
       { path: '/me/profile', element: page(<ProfilePage />) },
       ...m2Routes,
       ...m3Routes,
+      {
+        path: '/admin',
+        element: <AdminLayout />,
+        children: [
+          { index: true, element: <Navigate to="/admin/verifications" replace /> },
+          ...m3AdminRoutes,
+          { path: '/admin/users', element: <AdminUsersPage /> },
+        ],
+      },
     ],
   },
 ])

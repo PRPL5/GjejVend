@@ -69,3 +69,17 @@ The API uses the existing Supabase Postgres project through EF Core (`GjejVendDb
 - **Tests:** `dotnet test` runs the integration tests against a disposable `postgis/postgis:16-3.4` container (Docker required).
 
 `docker compose up -d db` starts only the local Postgres + PostGIS (port 5433); point `ConnectionStrings__Default` at it to work offline.
+
+## Admin roles
+
+The admin area lives at `/admin` (verifications, reports, commission, payouts, audit log, users). The frontend shows it only to users with the `admin` role, and every `api/admin/...` endpoint checks the role again, so other users get `403`.
+
+**First admin.** Grant it once with SQL, in the Supabase SQL editor (or `psql` against the local database), after that person has signed in at least once:
+
+```sql
+INSERT INTO public.user_roles (user_id, role)
+SELECT id, 'admin' FROM public.profiles WHERE email = 'first.admin@example.com'
+ON CONFLICT DO NOTHING;
+```
+
+**Next admins and owners.** An admin opens `/admin/users`, searches by email or name, and uses **Make admin** / **Make owner** or **Remove**. The API (`PUT` / `DELETE api/admin/users/{userId}/roles/{role}`) records the admin in `user_roles.granted_by`, and the `audit_row_change` trigger writes every change to `audit_logs`. Only the `admin` and `provider` roles can be changed, and an admin cannot remove their own admin role.

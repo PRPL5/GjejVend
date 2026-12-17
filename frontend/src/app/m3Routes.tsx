@@ -14,6 +14,9 @@ export const m3Routes: RouteObject[] = [
   { path: '/me/invoices', element: <InvoicesPage /> },
   { path: '/bookings/:bookingId/receipt', element: <ReceiptPage /> },
   { path: '/owner', element: <OwnerDashboardPage /> },
+]
+
+export const m3AdminRoutes: RouteObject[] = [
   { path: '/admin/verifications', element: <VerificationQueuePage /> },
   { path: '/admin/reports', element: <ReportsQueuePage /> },
   { path: '/admin/settings', element: <CommissionSettingsPage /> },

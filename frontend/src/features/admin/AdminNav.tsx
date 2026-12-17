@@ -7,6 +7,7 @@ const tabs = [
   { to: '/admin/settings', key: 'nav.adminSettings' },
   { to: '/admin/payouts', key: 'nav.adminPayouts' },
   { to: '/admin/audit', key: 'nav.adminAudit' },
+  { to: '/admin/users', key: 'nav.adminUsers' },
 ]
 
 const tab = ({ isActive }: { isActive: boolean }) =>

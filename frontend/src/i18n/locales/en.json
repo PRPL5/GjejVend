@@ -31,7 +31,8 @@
       "account": "Account"
     },
     "map": "Find parking",
-    "forOwners": "For owners"
+    "forOwners": "For owners",
+    "adminUsers": "Users"
   },
   "payment": {
     "title": "Pay for your booking",
@@ -172,7 +173,35 @@
     "balances": "Provider balances",
     "recordHint": "Paid someone outside Stripe? Choose the period, enter the payment reference and mark it paid.",
     "reference": "Payment reference",
-    "markPaid": "Mark as paid"
+    "markPaid": "Mark as paid",
+    "forbidden": {
+      "title": "No access",
+      "body": "This area is for administrators only. If you think you need it, ask an administrator."
+    },
+    "users": {
+      "title": "Users and roles",
+      "search": "Search users",
+      "searchHint": "Email or name",
+      "empty": "No users found.",
+      "count_one": "{{count}} user",
+      "count_other": "{{count}} users",
+      "roles": {
+        "Customer": "Driver",
+        "Provider": "Owner",
+        "Admin": "Admin"
+      },
+      "grant": {
+        "Admin": "Make admin",
+        "Provider": "Make owner"
+      },
+      "remove": {
+        "Admin": "Remove admin",
+        "Provider": "Remove owner"
+      },
+      "errors": {
+        "cannot_remove_own_admin": "You cannot remove your own admin role."
+      }
+    }
   },
   "report": {
     "button": "Report",

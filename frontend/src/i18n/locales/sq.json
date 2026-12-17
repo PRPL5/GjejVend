@@ -31,7 +31,8 @@
       "account": "Llogaria"
     },
     "map": "Gjej parking",
-    "forOwners": "Për pronarët"
+    "forOwners": "Për pronarët",
+    "adminUsers": "Përdoruesit"
   },
   "payment": {
     "title": "Paguaj rezervimin",
@@ -172,7 +173,35 @@
     "balances": "Bilancet e pronarëve",
     "recordHint": "Pagove dikë jashtë Stripe? Zgjidh periudhën, shkruaj referencën e pagesës dhe shënoje si të paguar.",
     "reference": "Referenca e pagesës",
-    "markPaid": "Shëno si të paguar"
+    "markPaid": "Shëno si të paguar",
+    "forbidden": {
+      "title": "Nuk ke qasje",
+      "body": "Kjo pjesë është vetëm për administratorët. Nëse mendon se duhet ta kesh, pyet një administrator."
+    },
+    "users": {
+      "title": "Përdoruesit dhe rolet",
+      "search": "Kërko përdorues",
+      "searchHint": "Email ose emër",
+      "empty": "Nuk u gjet asnjë përdorues.",
+      "count_one": "{{count}} përdorues",
+      "count_other": "{{count}} përdorues",
+      "roles": {
+        "Customer": "Shofer",
+        "Provider": "Pronar",
+        "Admin": "Admin"
+      },
+      "grant": {
+        "Admin": "Bëje admin",
+        "Provider": "Bëje pronar"
+      },
+      "remove": {
+        "Admin": "Hiq adminin",
+        "Provider": "Hiq pronarin"
+      },
+      "errors": {
+        "cannot_remove_own_admin": "Nuk mund ta heqësh vetë rolin tënd të adminit."
+      }
+    }
   },
   "report": {
     "button": "Raporto",

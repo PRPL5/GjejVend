@@ -5,6 +5,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Logo } from '@/components/Logo'
 import { buttonClass } from '@/components/ui'
 import { signOut, useSession } from '@/features/auth/session'
+import { useIsAdmin } from '@/features/admin/usersApi'
 import { NotificationBadge } from '@/features/booking/NotificationsPage'
 import { useProfileLanguage } from '@/features/profile/profileApi'
 
@@ -58,6 +59,7 @@ export function AppShell() {
   const { open, setOpen, root, toggle } = useMenu()
   const panelId = useId()
   useProfileLanguage()
+  const isAdmin = useIsAdmin()
 
   const driver: Item[] = [
     { to: '/map', label: t('nav.map') },
@@ -81,7 +83,7 @@ export function AppShell() {
       items: [
         { to: '/me/profile', label: t('profile:nav.profile') },
         { to: '/me/invoices', label: t('nav.invoices') },
-        { to: '/admin/verifications', label: t('nav.admin') },
+        ...(isAdmin ? [{ to: '/admin', label: t('nav.admin') }] : []),
       ],
     },
   ]

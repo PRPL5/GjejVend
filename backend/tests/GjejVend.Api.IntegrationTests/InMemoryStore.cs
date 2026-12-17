@@ -44,6 +44,24 @@ public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IL
     public Task<IReadOnlyList<Role>> GetRolesAsync(Guid userId, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<Role>>(_roles.Keys.Where(k => k.UserId == userId).Select(k => k.Role).ToList());
 
+    public Task<IReadOnlyList<RoleUser>> SearchUsersAsync(string? query, int limit, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<RoleUser>>([]);
+
+    public Task<RoleUser?> FindUserAsync(Guid userId, CancellationToken ct = default) =>
+        Task.FromResult<RoleUser?>(null);
+
+    public Task GrantAsync(Guid userId, Role role, Guid grantedBy, CancellationToken ct = default)
+    {
+        _roles[(userId, role)] = new UserRole { UserId = userId, Role = role, GrantedBy = grantedBy };
+        return Task.CompletedTask;
+    }
+
+    public Task RevokeAsync(Guid userId, Role role, CancellationToken ct = default)
+    {
+        _roles.TryRemove((userId, role), out _);
+        return Task.CompletedTask;
+    }
+
     public Task<ParkingProvider?> FindByOwnerAsync(Guid ownerId, CancellationToken ct = default) =>
         Task.FromResult(_providers.TryGetValue(ownerId, out var p) ? p : null);
 
