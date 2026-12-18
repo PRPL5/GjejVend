@@ -176,7 +176,13 @@ function ProfileForm({ profile }: { profile: Profile }) {
             value={form.phone}
             onChange={(e) => change({ phone: e.target.value })}
           />
-          <TextField label={t('fields.email')} value={profile.email ?? ''} disabled readOnly />
+          <TextField
+            label={t('fields.email')}
+            type="email"
+            value={profile.email ?? ''}
+            disabled
+            readOnly
+          />
         </div>
       </Card>
 

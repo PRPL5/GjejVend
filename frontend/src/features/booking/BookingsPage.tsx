@@ -39,7 +39,12 @@ function BookingRow({ booking, paid }: { booking: Summary; paid: boolean }) {
       </Link>
       {paid && booking.id ? (
         <div className="flex flex-wrap items-center justify-end gap-3 px-5 py-2 sm:px-6">
-          <Link to={`/bookings/${booking.id}/receipt`}>{t('list.receipt')}</Link>
+          <Link
+            to={`/bookings/${booking.id}/receipt`}
+            className="inline-flex min-h-11 items-center"
+          >
+            {t('list.receipt')}
+          </Link>
           <InvoiceButton bookingId={booking.id} />
         </div>
       ) : null}

@@ -34,7 +34,7 @@ export function NeighbourhoodPage() {
       <section className="flex flex-col items-center gap-6 text-center">
         <Link
           to="/map"
-          className="inline-flex items-center gap-1 text-sm font-semibold text-ink-2 no-underline hover:text-ink"
+          className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-ink-2 no-underline hover:text-ink"
         >
           <ChevronLeft aria-hidden className="size-4" />
           {t('hood.back')}

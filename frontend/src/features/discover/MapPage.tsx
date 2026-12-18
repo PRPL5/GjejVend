@@ -11,7 +11,7 @@ import { MapFilters, readFilters } from '@/features/search/MapFilters'
 type Sort = 'near' | 'cheap'
 
 const chip = (on: boolean) =>
-  `inline-flex min-h-10 shrink-0 items-center rounded-full px-4 text-sm font-semibold transition-colors ${
+  `inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold transition-colors ${
     on ? 'bg-ink text-surface' : 'border border-line-strong bg-surface text-ink hover:border-ink'
   }`
 
@@ -81,7 +81,7 @@ export function MapPage() {
                   type="button"
                   aria-pressed={sort === value}
                   onClick={() => setSort(value)}
-                  className={`min-h-9 rounded-full px-3 font-semibold ${sort === value ? 'bg-paper-3 text-ink' : 'text-ink-3 hover:text-ink'}`}
+                  className={`min-h-11 rounded-full px-3 font-semibold ${sort === value ? 'bg-paper-3 text-ink' : 'text-ink-3 hover:text-ink'}`}
                 >
                   {value === 'near' ? t('mapPage.sortNear') : t('mapPage.sortCheap')}
                 </button>

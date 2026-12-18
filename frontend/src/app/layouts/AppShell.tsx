@@ -94,9 +94,9 @@ export function AppShell() {
       <header className="sticky top-0 z-30 bg-linear-to-b from-paper from-55% to-transparent px-3 pt-3 sm:px-4">
         <div
           ref={root}
-          className="relative mx-auto flex h-15 max-w-5xl items-center gap-2 rounded-full bg-surface pr-2 pl-5 shadow-sh-1"
+          className="relative mx-auto flex h-15 max-w-5xl items-center gap-2 rounded-full bg-surface pr-2 pl-4 shadow-sh-1 sm:pl-5"
         >
-          <div className="mr-4">
+          <div className="mr-auto min-w-0 sm:mr-4">
             <Logo />
           </div>
 
@@ -133,7 +133,7 @@ export function AppShell() {
               aria-expanded={open}
               aria-controls={panelId}
               onClick={() => setOpen(!open)}
-              className="inline-flex h-11 items-center gap-2 rounded-full px-4 font-semibold text-ink hover:bg-paper-2"
+              className="inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-full font-semibold text-ink hover:bg-paper-2 sm:px-4"
             >
               {open ? (
                 <X aria-hidden className="size-5" />

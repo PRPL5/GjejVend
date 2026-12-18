@@ -81,6 +81,7 @@ export function PhotosSection({ locationId }: { locationId: string }) {
           type="file"
           accept="image/jpeg,image/png,image/webp"
           className="sr-only"
+          tabIndex={-1}
           aria-label={t('photos.upload')}
           onChange={(e) => {
             const file = e.target.files?.[0]

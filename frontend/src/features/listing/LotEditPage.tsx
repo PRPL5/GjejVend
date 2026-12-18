@@ -26,7 +26,7 @@ export function LotEditPage() {
     <div className="flex flex-col gap-8">
       <Link
         to="/owner/listings"
-        className="inline-flex items-center gap-1 self-start text-sm font-semibold text-ink-2 no-underline hover:text-ink"
+        className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-ink-2 no-underline hover:text-ink"
       >
         <ChevronLeft aria-hidden className="size-4" />
         {t('edit.back')}

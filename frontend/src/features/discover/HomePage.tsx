@@ -133,7 +133,11 @@ function LotTable({ hits }: { hits: SearchHit[] }) {
           {nearest.map((hit) => (
             <tr key={hit.locationId} className="border-b border-line last:border-0">
               <td className="px-5 py-3">
-                <Link to={lotPath(hit)} state={{ hit }} className="font-semibold text-ink">
+                <Link
+                  to={lotPath(hit)}
+                  state={{ hit }}
+                  className="inline-flex min-h-11 items-center font-semibold text-ink"
+                >
                   {hit.name}
                 </Link>
               </td>
@@ -437,16 +441,26 @@ export function HomePage() {
             <p className="text-ink-3">{t('discover.footer')}</p>
             <HealthBadge />
           </div>
-          <nav aria-label={t('discover.cols.drivers')} className="flex flex-col gap-3">
+          <nav aria-label={t('discover.cols.drivers')} className="flex flex-col items-start gap-1">
             <p className="font-semibold">{t('discover.cols.drivers')}</p>
-            <Link to="/map">{t('nav.map')}</Link>
-            <Link to="/bookings">{t('bookings:nav.bookings')}</Link>
+            <Link to="/map" className="inline-flex min-h-11 min-w-11 items-center">
+              {t('nav.map')}
+            </Link>
+            <Link to="/bookings" className="inline-flex min-h-11 min-w-11 items-center">
+              {t('bookings:nav.bookings')}
+            </Link>
           </nav>
-          <nav aria-label={t('discover.cols.owners')} className="flex flex-col gap-3">
+          <nav aria-label={t('discover.cols.owners')} className="flex flex-col items-start gap-1">
             <p className="font-semibold">{t('discover.cols.owners')}</p>
-            <Link to="/owners">{t('discover.owners.how')}</Link>
-            <Link to="/owner/listings/new">{t('discover.owners.list')}</Link>
-            <Link to="/owner">{t('discover.cols.dashboard')}</Link>
+            <Link to="/owners" className="inline-flex min-h-11 min-w-11 items-center">
+              {t('discover.owners.how')}
+            </Link>
+            <Link to="/owner/listings/new" className="inline-flex min-h-11 min-w-11 items-center">
+              {t('discover.owners.list')}
+            </Link>
+            <Link to="/owner" className="inline-flex min-h-11 min-w-11 items-center">
+              {t('discover.cols.dashboard')}
+            </Link>
           </nav>
         </div>
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 border-t border-line px-4 py-6 sm:px-6">

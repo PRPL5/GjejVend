@@ -11,7 +11,7 @@ const tabs = [
 ]
 
 const tab = ({ isActive }: { isActive: boolean }) =>
-  `inline-flex h-10 shrink-0 items-center rounded-full px-4 font-semibold whitespace-nowrap no-underline transition-colors ${
+  `inline-flex h-11 shrink-0 items-center rounded-full px-4 font-semibold whitespace-nowrap no-underline transition-colors ${
     isActive ? 'bg-ink text-surface' : 'text-ink-2 hover:bg-paper-2 hover:text-ink'
   }`
 
