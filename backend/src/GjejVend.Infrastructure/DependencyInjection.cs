@@ -1,5 +1,4 @@
 using GjejVend.Infrastructure.Identity;
-using GjejVend.Infrastructure.Listings;
 using GjejVend.Infrastructure.Payments;
 using GjejVend.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -35,16 +34,6 @@ public static class DependencyInjection
 
         services.AddScoped<IUserRoleRepository, UserRoleRepository>();
         services.AddScoped<IProfileRepository, ProfileRepository>();
-        services.AddScoped<IProviderRepository, ProviderRepository>();
-        services.AddScoped<IListingRepository, ListingRepository>();
-        services.AddScoped<IScheduleRepository, ScheduleRepository>();
-        services.AddScoped<IRateRepository, RateRepository>();
-        services.AddScoped<ISearchRepository, SearchRepository>();
-        services.AddScoped<ISpaceRepository, SpaceRepository>();
-        services.AddScoped<IFeatureRepository, FeatureRepository>();
-        services.AddScoped<IPhotoRepository, PhotoRepository>();
-        services.AddScoped<IReviewRepository, ReviewRepository>();
-        services.AddScoped<IAvailabilityRepository, AvailabilityRepository>();
 
         services.AddHealthChecks().AddNpgSql(connectionString, name: "database");
 

@@ -24,21 +24,7 @@ public static class DependencyInjection
         services.AddScoped<IRoleAdminService, RoleAdminService>();
         services.AddScoped<IProfileService, ProfileService>();
 
-        services.AddScoped<IProviderService, ProviderService>();
-        services.AddScoped<IListingOwnership, ListingOwnership>();
-        services.AddScoped<IParkingLocationFactory, ParkingLocationFactory>();
-        services.AddScoped<IListingService, ListingService>();
-        services.AddScoped<IScheduleService, ScheduleService>();
-        services.AddScoped<IRateService, RateService>();
-        services.AddScoped<IPricingQuery, PricingQuery>();
-        services.AddScoped<IOccupancyService, OccupancyService>();
-        services.AddScoped<ISearchService, SearchService>();
-        services.AddScoped<ISpaceService, SpaceService>();
-        services.AddScoped<IFeatureService, FeatureService>();
-        services.AddScoped<IPhotoService, PhotoService>();
-        services.AddScoped<IListingReviewService, ListingReviewService>();
-        services.AddScoped<IListingModeration, ListingModeration>();
-        services.AddScoped<IAvailabilityService, AvailabilityService>();
+        services.AddListings();
 
         services.AddScoped<ICommissionService, CommissionService>();
         services.AddScoped<IPaymentService, PaymentService>();
