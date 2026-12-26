@@ -1,6 +1,7 @@
 using GjejVend.Application.Bookings.Events;
 using GjejVend.Application.Payments;
 using GjejVend.Domain.Bookings;
+using GjejVend.Infrastructure.Bookings;
 using NSubstitute;
 
 namespace GjejVend.Application.UnitTests;
@@ -14,7 +15,7 @@ public sealed class RefundObserverTests
     {
         var cancelled = TestBookings.Cancelled(TestBookings.With(BookingStatus.Cancelled));
 
-        await new RefundObserver(_refunds).OnEventAsync(cancelled, CancellationToken.None);
+        await new RefundObserver(_refunds, new BookingEmailSender(Substitute.For<INotificationRepository>(), Substitute.For<INotificationSender>(), TestEmails.Settings)).OnEventAsync(cancelled, CancellationToken.None);
 
         await _refunds.Received(1).RefundCancelledBookingAsync(cancelled.BookingId, cancelled.CancelledAt, Arg.Any<CancellationToken>());
     }
@@ -24,7 +25,7 @@ public sealed class RefundObserverTests
     {
         var booking = TestBookings.With(BookingStatus.Active);
 
-        await new RefundObserver(_refunds).OnEventAsync(booking.CheckOut(DateTime.UtcNow), CancellationToken.None);
+        await new RefundObserver(_refunds, new BookingEmailSender(Substitute.For<INotificationRepository>(), Substitute.For<INotificationSender>(), TestEmails.Settings)).OnEventAsync(booking.CheckOut(DateTime.UtcNow), CancellationToken.None);
 
         await _refunds.DidNotReceiveWithAnyArgs().RefundCancelledBookingAsync(default, default, default);
     }

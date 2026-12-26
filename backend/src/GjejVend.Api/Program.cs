@@ -2,6 +2,7 @@ using GjejVend.Api.Authentication;
 using GjejVend.Api.Middleware;
 using GjejVend.Api.Workers;
 using GjejVend.Application;
+using GjejVend.Infrastructure.Bookings;
 using GjejVend.Infrastructure.Payments;
 using Serilog;
 using Serilog.Events;
@@ -44,6 +45,7 @@ var payments = new PaymentsSettings(
     builder.Configuration["Frontend:BaseUrl"] ?? "http://localhost:5173",
     builder.Configuration["Payments:FakeWebhookSecret"] ?? "dev-webhook-secret-change-me");
 
+builder.Services.AddSingleton(builder.Configuration.GetSection("Email").Get<EmailSettings>() ?? new EmailSettings());
 builder.Services.AddApplication(connectionString, payments);
 builder.Services.AddSupabaseAuthentication(supabaseUrl);
 builder.Services.AddControllers()

@@ -12,6 +12,7 @@ public static class BookingsModule
         services
             .AddBookingsInfrastructure()
             .AddValidatorsFromAssemblyContaining<BookingService>(ServiceLifetime.Singleton, includeInternalTypes: true)
+            .AddScoped<BookingEmailSender>()
             .AddScoped<BookingEventPublisher>()
             .AddScoped<IBookingEventObserver, NotificationObserver>()
             .AddScoped<IBookingEventObserver, ReviewReminderObserver>()
@@ -23,6 +24,7 @@ public static class BookingsModule
             .AddScoped<IBookingExtension>(provider => provider.GetRequiredService<BookingService>())
             .AddScoped<BookingDeskService>()
             .AddScoped<BookingLifecycleService>()
+            .AddScoped<BookingReminderService>()
             .AddScoped<ReviewService>()
             .AddScoped<FavoriteService>()
             .AddScoped<NotificationService>();

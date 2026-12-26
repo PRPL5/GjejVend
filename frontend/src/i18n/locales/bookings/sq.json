@@ -128,7 +128,8 @@
       "booking_checked_in": "Hyrja u regjistrua",
       "booking_completed": "Rezervimi përfundoi",
       "booking_no_show": "Rezervimi u shënua si mosparaqitje",
-      "review_reminder": "Si ishte parkimi? Lini një vlerësim."
+      "review_reminder": "Si ishte parkimi? Lini një vlerësim.",
+      "booking_reminder": "Parkimi juaj fillon së shpejti"
     }
   },
   "favorites": {

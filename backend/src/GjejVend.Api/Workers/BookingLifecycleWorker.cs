@@ -19,6 +19,12 @@ internal sealed partial class BookingLifecycleWorker(IServiceScopeFactory scopes
                 {
                     LogClosed(logger, closed);
                 }
+
+                var reminded = await scope.ServiceProvider.GetRequiredService<BookingReminderService>().SendDueAsync(stoppingToken);
+                if (reminded > 0)
+                {
+                    LogReminded(logger, reminded);
+                }
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
@@ -30,6 +36,9 @@ internal sealed partial class BookingLifecycleWorker(IServiceScopeFactory scopes
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Closed {Count} overdue bookings")]
     private static partial void LogClosed(ILogger logger, int count);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Sent {Count} booking reminders")]
+    private static partial void LogReminded(ILogger logger, int count);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Closing overdue bookings failed")]
     private static partial void LogCloseFailed(ILogger logger, Exception exception);

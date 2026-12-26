@@ -58,7 +58,7 @@ export function NotificationsPage() {
                 <span className="text-sm text-ink-2">
                   {n.body} · {format.dateTime(n.createdAt)}
                 </span>
-                {n.type === 'review_reminder' && n.entityId && (
+                {(n.type === 'review_reminder' || n.type === 'booking_reminder') && n.entityId && (
                   <Link to={`/bookings/${n.entityId}`}>{t('notifications.openTicket')}</Link>
                 )}
               </div>

@@ -147,7 +147,7 @@ public sealed class BookingEventObserverTests
         _notifications.FindContactAsync(booking.CustomerId, Arg.Any<CancellationToken>())
             .Returns(new NotificationContact("driver@example.test", notifyEmail, notifyBooking));
 
-        await new EmailNotificationObserver(_notifications, _sender).OnEventAsync(booking.Confirm(DateTime.UtcNow), CancellationToken.None);
+        await new EmailNotificationObserver(new BookingEmailSender(_notifications, _sender, TestEmails.Settings)).OnEventAsync(booking.Confirm(DateTime.UtcNow), CancellationToken.None);
 
         await _sender.Received(expectedEmails).SendEmailAsync("driver@example.test", Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
     }

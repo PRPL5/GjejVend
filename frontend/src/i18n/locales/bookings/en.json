@@ -128,7 +128,8 @@
       "booking_checked_in": "Checked in",
       "booking_completed": "Booking completed",
       "booking_no_show": "Booking marked as no-show",
-      "review_reminder": "How was your parking? Leave a review."
+      "review_reminder": "How was your parking? Leave a review.",
+      "booking_reminder": "Your parking starts soon"
     }
   },
   "favorites": {

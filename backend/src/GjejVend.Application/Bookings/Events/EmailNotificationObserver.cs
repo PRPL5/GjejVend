@@ -1,28 +1,15 @@
 using GjejVend.Domain.Bookings;
-using GjejVend.Infrastructure.Bookings;
 
 namespace GjejVend.Application.Bookings.Events;
 
-internal sealed class EmailNotificationObserver(INotificationRepository notifications, INotificationSender sender) : IBookingEventObserver
+internal sealed class EmailNotificationObserver(BookingEmailSender emails) : IBookingEventObserver
 {
-    public async Task OnEventAsync(BookingEvent bookingEvent, CancellationToken cancellationToken)
+    public Task OnEventAsync(BookingEvent bookingEvent, CancellationToken cancellationToken) => bookingEvent switch
     {
-        var subject = bookingEvent switch
-        {
-            BookingConfirmed => $"Your GjejVend booking {bookingEvent.Reference} is confirmed",
-            BookingCancelled => $"Your GjejVend booking {bookingEvent.Reference} was cancelled",
-            _ => null,
-        };
-
-        if (subject is null)
-        {
-            return;
-        }
-
-        var contact = await notifications.FindContactAsync(bookingEvent.CustomerId, cancellationToken);
-        if (contact is { Email: { } email, NotifyEmail: true, NotifyBooking: true })
-        {
-            await sender.SendEmailAsync(email, subject, $"Booking reference: {bookingEvent.Reference}", cancellationToken);
-        }
-    }
+        BookingConfirmed => emails.SendAsync(
+            bookingEvent.CustomerId, new BookingEmail(BookingEmailKind.Confirmed, bookingEvent.BookingId, bookingEvent.Reference), cancellationToken),
+        BookingCancelled => emails.SendAsync(
+            bookingEvent.CustomerId, new BookingEmail(BookingEmailKind.Cancelled, bookingEvent.BookingId, bookingEvent.Reference), cancellationToken),
+        _ => Task.CompletedTask,
+    };
 }

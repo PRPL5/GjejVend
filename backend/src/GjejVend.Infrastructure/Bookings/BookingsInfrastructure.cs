@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace GjejVend.Infrastructure.Bookings;
 
@@ -10,5 +11,8 @@ public static class BookingsInfrastructure
             .AddScoped<IReviewRepository, ReviewRepository>()
             .AddScoped<IFavoriteRepository, FavoriteRepository>()
             .AddScoped<INotificationRepository, NotificationRepository>()
-            .AddSingleton<INotificationSender, LoggingNotificationSender>();
+            .AddScoped<IBookingReminderRepository, BookingReminderRepository>()
+            .AddSingleton<INotificationSender>(provider => provider.GetService<EmailSettings>() is { IsConfigured: true } email
+                ? new SmtpNotificationSender(email)
+                : new LoggingNotificationSender(provider.GetRequiredService<ILogger<LoggingNotificationSender>>()));
 }

@@ -83,3 +83,10 @@ ON CONFLICT DO NOTHING;
 ```
 
 **Next admins and owners.** An admin opens `/admin/users`, searches by email or name, and uses **Make admin** / **Make owner** or **Remove**. The API (`PUT` / `DELETE api/admin/users/{userId}/roles/{role}`) records the admin in `user_roles.granted_by`, and the `audit_row_change` trigger writes every change to `audit_logs`. Only the `admin` and `provider` roles can be changed, and an admin cannot remove their own admin role.
+
+## Email notifications
+
+The API emails the driver when a booking is confirmed or cancelled, one hour before it starts (the background job, which also adds an in-app notification), and when a refund is issued. Emails respect the profile settings (`notify_email` and `notify_booking`) and use the profile language (Albanian or English). They go out over SMTP, configured with the `Email__*` settings in `backend/.env` (see `backend/.env.example`). Without `Email__Host` they are only written to the log.
+
+- **Local (Mailpit):** the test stack in `dev/test-env/compose.test.yml` starts [Mailpit](https://mailpit.axllent.org) and points the API at it. Every email appears at http://localhost:8026 and none leaves the machine. A backend started outside Docker can use it too with `Email__Host=localhost`, `Email__Port=1026`, `Email__UseSsl=false`.
+- **Real delivery (Gmail, free):** turn on 2-Step Verification on the Gmail account, create an App Password, then set `Email__Host=smtp.gmail.com`, `Email__Port=587`, `Email__UseSsl=true`, `Email__UserName` and `Email__From` to the Gmail address, and `Email__Password` to the App Password. Keep the App Password only in `backend/.env` or a deployment secret.

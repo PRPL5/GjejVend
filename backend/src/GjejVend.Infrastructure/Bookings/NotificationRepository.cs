@@ -18,7 +18,7 @@ public interface INotificationRepository
     Task<NotificationContact?> FindContactAsync(Guid userId, CancellationToken cancellationToken);
 }
 
-public sealed record NotificationContact(string? Email, bool NotifyEmail, bool NotifyBooking);
+public sealed record NotificationContact(string? Email, bool NotifyEmail, bool NotifyBooking, Language Language = Language.Sq);
 
 internal sealed class NotificationRepository(GjejVendDbContext context) : INotificationRepository
 {
@@ -59,6 +59,6 @@ internal sealed class NotificationRepository(GjejVendDbContext context) : INotif
     public Task<NotificationContact?> FindContactAsync(Guid userId, CancellationToken cancellationToken) =>
         context.Set<Profile>()
             .Where(p => p.Id == userId && p.Status == AccountStatus.Active)
-            .Select(p => new NotificationContact(p.Email, p.NotifyEmail, p.NotifyBooking))
+            .Select(p => new NotificationContact(p.Email, p.NotifyEmail, p.NotifyBooking, p.PreferredLanguage))
             .SingleOrDefaultAsync(cancellationToken);
 }
