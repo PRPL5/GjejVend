@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { AdminLayout } from '@/features/admin/AdminLayout'
 import { AdminUsersPage } from '@/features/admin/AdminUsersPage'
 import { SignInPage } from '@/features/auth/SignInPage'
+import { SignUpPage } from '@/features/auth/SignUpPage'
 import { HomePage } from '@/features/discover/HomePage'
 import { LotPage } from '@/features/discover/LotPage'
 import { MapPage } from '@/features/discover/MapPage'
@@ -10,6 +11,8 @@ import { OwnersPage } from '@/features/discover/OwnersPage'
 import { ListingPage } from '@/features/listing/ListingPage'
 import { LotEditPage } from '@/features/listing/LotEditPage'
 import { MyLotsPage } from '@/features/listing/MyLotsPage'
+import { TestCheckoutPage } from '@/features/payments/TestCheckoutPage'
+import { RequireSession } from '@/features/booking/RequireSession'
 import { ProfilePage } from '@/features/profile/ProfilePage'
 import { AppShell } from './layouts/AppShell'
 import { m2Routes, page } from './m2Routes'
@@ -17,6 +20,7 @@ import { m3AdminRoutes, m3Routes } from './m3Routes'
 
 export const router = createBrowserRouter([
   { path: '/sign-in', element: <SignInPage /> },
+  { path: '/sign-up', element: <SignUpPage /> },
   {
     element: <AppShell />,
     children: [
@@ -28,6 +32,14 @@ export const router = createBrowserRouter([
       { path: '/owner/listings/new', element: page(<ListingPage />) },
       { path: '/owner/listings', element: page(<MyLotsPage />) },
       { path: '/owner/listings/:locationId', element: page(<LotEditPage />) },
+      {
+        path: '/fake-checkout/:reference',
+        element: (
+          <RequireSession>
+            <TestCheckoutPage />
+          </RequireSession>
+        ),
+      },
       { path: '/me/profile', element: page(<ProfilePage />) },
       ...m2Routes,
       ...m3Routes,

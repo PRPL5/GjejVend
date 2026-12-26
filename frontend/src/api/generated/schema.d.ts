@@ -3484,6 +3484,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/payments/test-checkout/{reference}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    reference: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TestCheckoutDetails"];
+                        "application/json": components["schemas"]["TestCheckoutDetails"];
+                        "text/json": components["schemas"]["TestCheckoutDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payments/test-checkout/{reference}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    reference: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["TestCheckoutDetails"];
+                        "application/json": components["schemas"]["TestCheckoutDetails"];
+                        "text/json": components["schemas"]["TestCheckoutDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3686,7 +3764,7 @@ export interface components {
         ExtendBookingResult: {
             /** Format: double */
             amountDue?: number;
-            currency?: string;
+            currency?: string | null;
             checkoutUrl?: string | null;
         };
         FavoriteView: {
@@ -3883,6 +3961,8 @@ export interface components {
             amount?: number;
             currency?: string | null;
         };
+        /** @enum {string} */
+        PaymentStatus: "Pending" | "Authorized" | "Succeeded" | "Failed" | "PartiallyRefunded" | "Refunded";
         PayoutDto: {
             /** Format: uuid */
             id?: string;
@@ -4193,6 +4273,15 @@ export interface components {
         SpaceStatus: "Active" | "OutOfService";
         SubmitRequest: {
             documentPaths?: string[] | null;
+        };
+        TestCheckoutDetails: {
+            reference?: string | null;
+            bookingReference?: string | null;
+            /** Format: double */
+            amount?: number;
+            currency?: string | null;
+            status?: components["schemas"]["PaymentStatus"];
+            returnPath?: string | null;
         };
         TicketScanRequest: {
             /** Format: uuid */

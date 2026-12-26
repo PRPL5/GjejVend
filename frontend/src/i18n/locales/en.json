@@ -243,6 +243,24 @@
     "languages": {
       "sq": "Shqip",
       "en": "English"
+    },
+    "noAccount": "No account?",
+    "createAccount": "Create one",
+    "signUp": {
+      "title": "Create account",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "passwordHint": "At least {{count}} letters or digits.",
+      "submit": "Create account",
+      "submitting": "Creating…",
+      "haveAccount": "Have an account?",
+      "confirm": "We sent an email to {{email}}. Open it and click the link to confirm your address, then sign in.",
+      "confirmed": "Confirmed it?",
+      "errors": {
+        "exists": "This email already has an account. Sign in with it.",
+        "weak": "The password is too weak. Try a longer one.",
+        "other": "The account was not created. Try again."
+      }
     }
   },
   "discover": {
@@ -473,5 +491,14 @@
     "total": "Total paid",
     "commission": "Platform commission",
     "print": "Print / save as PDF"
+  },
+  "testCheckout": {
+    "title": "Test payment",
+    "note": "This is the test payment page, with no card and no real money. With Stripe, its secure checkout page opens here instead.",
+    "booking": "Booking",
+    "amount": "Amount",
+    "pay": "Pay {{amount}}",
+    "cancel": "Go back without paying",
+    "openTicket": "Open the ticket"
   }
 }

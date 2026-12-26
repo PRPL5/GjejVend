@@ -76,6 +76,46 @@ export async function signIn(email: string, password: string): Promise<void> {
   useSession.getState().setSession(toSession(token, email))
 }
 
+export interface SignUpInput {
+  firstName: string
+  lastName: string
+  email: string
+  password: string
+}
+
+export type SignUpResult = 'signedIn' | 'confirmEmail'
+
+export async function signUp(input: SignUpInput): Promise<SignUpResult> {
+  const response = await fetch(`${SUPABASE_URL.replace(/\/$/, '')}/auth/v1/signup`, {
+    method: 'POST',
+    headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      email: input.email,
+      password: input.password,
+      data: { first_name: input.firstName, last_name: input.lastName },
+    }),
+  })
+  const body = (await response.json().catch(() => ({}))) as Partial<TokenResponse> & {
+    error_code?: string
+    code?: string | number
+    msg?: string
+  }
+  if (!response.ok) {
+    const code = body.error_code ?? (typeof body.code === 'string' ? body.code : '')
+    if (
+      code === 'user_already_exists' ||
+      code === 'email_exists' ||
+      /already registered/i.test(body.msg ?? '')
+    )
+      throw new Error('exists')
+    if (code === 'weak_password') throw new Error('weak')
+    throw new Error(`HTTP ${response.status}`)
+  }
+  if (!body.access_token) return 'confirmEmail'
+  useSession.getState().setSession(toSession(body as TokenResponse, input.email))
+  return 'signedIn'
+}
+
 export function signOut(): void {
   useSession.getState().setSession(null)
 }

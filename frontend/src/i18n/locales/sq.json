@@ -243,6 +243,24 @@
     "languages": {
       "sq": "Shqip",
       "en": "English"
+    },
+    "noAccount": "Nuk ke llogari?",
+    "createAccount": "Krijo një",
+    "signUp": {
+      "title": "Krijo llogari",
+      "firstName": "Emri",
+      "lastName": "Mbiemri",
+      "passwordHint": "Të paktën {{count}} shkronja ose shifra.",
+      "submit": "Krijo llogarinë",
+      "submitting": "Duke e krijuar…",
+      "haveAccount": "Ke llogari?",
+      "confirm": "Të dërguam një email te {{email}}. Hape dhe kliko lidhjen për ta konfirmuar adresën, pastaj hyr.",
+      "confirmed": "E konfirmove?",
+      "errors": {
+        "exists": "Ky email ka tashmë një llogari. Hyr me të.",
+        "weak": "Fjalëkalimi është shumë i dobët. Provo një më të gjatë.",
+        "other": "Llogaria nuk u krijua. Provo sërish."
+      }
     }
   },
   "discover": {
@@ -473,5 +491,14 @@
     "total": "Totali i paguar",
     "commission": "Komisioni i platformës",
     "print": "Printo / ruaj si PDF"
+  },
+  "testCheckout": {
+    "title": "Pagesë provë",
+    "note": "Kjo është faqja e pagesës për testim, pa kartë dhe pa para të vërteta. Në versionin me Stripe këtu hapet faqja e sigurt e Stripe-it.",
+    "booking": "Rezervimi",
+    "amount": "Shuma",
+    "pay": "Paguaj {{amount}}",
+    "cancel": "Kthehu pa paguar",
+    "openTicket": "Hap biletën"
   }
 }

@@ -29,6 +29,7 @@ public static class DependencyInjection
         services.AddScoped<ICommissionService, CommissionService>();
         services.AddScoped<IPaymentService, PaymentService>();
         services.AddScoped<IPaymentWebhookService, PaymentWebhookService>();
+        services.AddScoped<ITestCheckoutService, TestCheckoutService>();
 
         services.AddSingleton<IRefundPolicy, TimeBasedRefundPolicy>();
         services.AddSingleton<IRefundPolicy, FullRefundPolicy>();

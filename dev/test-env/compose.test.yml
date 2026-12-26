@@ -1,13 +1,21 @@
 # Local test stack: the app with a stand-in for Supabase sign-in and the local database.
 #   docker compose -f docker-compose.yml -f dev/test-env/compose.test.yml up -d --build
 #   node dev/test-env/seed.mjs
-# Emails sent by the API land in Mailpit: http://localhost:8026
+# New drivers can also sign up at http://localhost:5173/sign-up (added to users.json and auth.users).
+# Emails sent by the API land in Mailpit (http://localhost:8026), unless EMAIL_* in the root .env points at a real SMTP server.
 services:
   auth:
-    image: node:24-alpine
+    build:
+      context: ./dev/test-env
+      dockerfile: auth.Dockerfile
     command: ["node", "/auth/auth-stub.mjs"]
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: gjejvend_dev
+      PGDATABASE: gjejvend
     volumes:
-      - ./dev/test-env:/auth:ro
+      - ./dev/test-env:/auth
     ports:
       - "127.0.0.1:8999:9999"
 
@@ -16,9 +24,12 @@ services:
       ConnectionStrings__Default: Host=db;Port=5432;Database=gjejvend;Username=postgres;Password=gjejvend_dev
       Supabase__Url: http://auth:9999
       Authentication__Schemes__Bearer__RequireHttpsMetadata: "false"
-      Email__Host: mailpit
-      Email__Port: "1025"
-      Email__From: no-reply@gjejvend.test
+      Email__Host: ${EMAIL_HOST:-mailpit}
+      Email__Port: ${EMAIL_PORT:-1025}
+      Email__UseSsl: ${EMAIL_USE_SSL:-false}
+      Email__UserName: ${EMAIL_USERNAME:-}
+      Email__Password: ${EMAIL_PASSWORD:-}
+      Email__From: ${EMAIL_FROM:-no-reply@gjejvend.test}
     depends_on:
       auth:
         condition: service_started

@@ -46,6 +46,12 @@ services:
       Stripe__WebhookSecret: ${STRIPE_WEBHOOK_SECRET:-}
       Frontend__BaseUrl: http://localhost:5173
       Bookings__CloseOverdue: ${BOOKINGS_CLOSE_OVERDUE:-true}
+      Email__Host: ${EMAIL_HOST:-}
+      Email__Port: ${EMAIL_PORT:-587}
+      Email__UseSsl: ${EMAIL_USE_SSL:-true}
+      Email__UserName: ${EMAIL_USERNAME:-}
+      Email__Password: ${EMAIL_PASSWORD:-}
+      Email__From: ${EMAIL_FROM:-}
     ports:
       - "127.0.0.1:5185:8080"
     depends_on:
