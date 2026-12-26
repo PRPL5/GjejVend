@@ -8,6 +8,7 @@ import { Button, Notice } from '@/components/ui'
 import { profileKeys, saveSignInLanguage } from '@/features/profile/profileApi'
 import { AuthFrame, AuthSwitch } from './AuthFrame'
 import { isSignInConfigured, signUp } from './session'
+import { useReturnTo } from './useReturnTo'
 
 export const MIN_PASSWORD_LENGTH = 8
 
@@ -17,6 +18,7 @@ export function SignUpPage() {
   const { t, i18n } = useTranslation()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const returnTo = useReturnTo()
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
@@ -47,7 +49,7 @@ export function SignUpPage() {
       }
       const profile = await saveSignInLanguage(i18n.language)
       if (profile) queryClient.setQueryData(profileKeys.profile, profile)
-      navigate('/')
+      navigate(returnTo, { replace: true })
     } catch (error) {
       const message = error instanceof Error ? error.message : ''
       setFailed(message === 'exists' || message === 'weak' ? message : 'other')

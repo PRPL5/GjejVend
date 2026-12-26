@@ -130,8 +130,8 @@ export async function getValidToken(now: () => number = () => Date.now() / 1000)
     const refreshed = toSession(token, session.email)
     setSession(refreshed)
     return refreshed.accessToken
-  } catch {
-    setSession(null)
+  } catch (error) {
+    if (error instanceof Error && error.message === 'invalid') setSession(null)
     return null
   }
 }

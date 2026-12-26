@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { RouteObject } from 'react-router-dom'
 import { AdminPayoutsPage } from '@/features/admin/AdminPayoutsPage'
 import { AuditLogPage } from '@/features/admin/AuditLogPage'
@@ -7,13 +8,16 @@ import { VerificationQueuePage } from '@/features/admin/VerificationQueuePage'
 import { InvoicesPage } from '@/features/booking/InvoicesPage'
 import { PaymentPage } from '@/features/booking/PaymentPage'
 import { ReceiptPage } from '@/features/booking/ReceiptPage'
+import { RequireSession } from '@/features/booking/RequireSession'
 import { OwnerDashboardPage } from '@/features/owner/OwnerDashboardPage'
 
+const guarded = (page: ReactNode) => <RequireSession standalone>{page}</RequireSession>
+
 export const m3Routes: RouteObject[] = [
-  { path: '/bookings/:bookingId/pay', element: <PaymentPage /> },
-  { path: '/me/invoices', element: <InvoicesPage /> },
-  { path: '/bookings/:bookingId/receipt', element: <ReceiptPage /> },
-  { path: '/owner', element: <OwnerDashboardPage /> },
+  { path: '/bookings/:bookingId/pay', element: guarded(<PaymentPage />) },
+  { path: '/me/invoices', element: guarded(<InvoicesPage />) },
+  { path: '/bookings/:bookingId/receipt', element: guarded(<ReceiptPage />) },
+  { path: '/owner', element: guarded(<OwnerDashboardPage />) },
 ]
 
 export const m3AdminRoutes: RouteObject[] = [

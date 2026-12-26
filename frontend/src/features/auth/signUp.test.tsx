@@ -1,5 +1,6 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 import { json, renderWithProviders, route } from '@/test-utils'
 import { useSession } from './session'
@@ -109,4 +110,36 @@ test('the sign-in page links to the new sign-up page', () => {
   renderWithProviders(<SignInPage />, '/sign-in')
 
   expect(screen.getByRole('link', { name: 'Krijo një' })).toHaveAttribute('href', '/sign-up')
+})
+
+test.each([
+  ['signing up', <SignUpPage key="up" />, () => fillIn()],
+  [
+    'signing in',
+    <SignInPage key="in" />,
+    async () => {
+      await userEvent.type(screen.getByLabelText('Email'), 'arta@gmail.com')
+      await userEvent.type(screen.getByLabelText('Fjalëkalimi'), 'shume-sekret')
+      await userEvent.click(screen.getByRole('button', { name: 'Hyr' }))
+    },
+  ],
+])('%s returns the driver to the page they came from', async (_, page, submit) => {
+  mockApi((request) =>
+    new URL(request.url).pathname.startsWith('/auth/v1/') ? json(session) : undefined,
+  )
+  const Where = () => {
+    const { pathname, search } = useLocation()
+    return <p>{pathname + search}</p>
+  }
+  renderWithProviders(
+    <Routes>
+      <Route path="/form" element={page} />
+      <Route path="*" element={<Where />} />
+    </Routes>,
+    { pathname: '/form', state: { from: '/checkout/l1?from=a&to=b' } },
+  )
+
+  await submit()
+
+  expect(await screen.findByText('/checkout/l1?from=a&to=b')).toBeInTheDocument()
 })

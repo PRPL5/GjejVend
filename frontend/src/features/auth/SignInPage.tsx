@@ -8,11 +8,13 @@ import { Button, Notice } from '@/components/ui'
 import { isDeletedAccount, profileKeys, saveSignInLanguage } from '@/features/profile/profileApi'
 import { AuthFrame, AuthSwitch } from './AuthFrame'
 import { isSignInConfigured, signIn, signOut } from './session'
+import { useReturnTo } from './useReturnTo'
 
 export function SignInPage() {
   const { t, i18n } = useTranslation()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const returnTo = useReturnTo()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -27,7 +29,7 @@ export function SignInPage() {
       const profile = await saveSignInLanguage(i18n.language)
       if (profile) queryClient.setQueryData(profileKeys.profile, profile)
       else queryClient.removeQueries({ queryKey: profileKeys.profile })
-      navigate('/')
+      navigate(returnTo, { replace: true })
     } catch (error) {
       if (isDeletedAccount(error)) {
         signOut()

@@ -32,7 +32,7 @@ function AdminGuard() {
 
 export function AdminLayout() {
   return (
-    <RequireSession>
+    <RequireSession standalone>
       <AdminGuard />
     </RequireSession>
   )

@@ -14,42 +14,50 @@ import { MyLotsPage } from '@/features/listing/MyLotsPage'
 import { TestCheckoutPage } from '@/features/payments/TestCheckoutPage'
 import { RequireSession } from '@/features/booking/RequireSession'
 import { ProfilePage } from '@/features/profile/ProfilePage'
+import { CrashPage, NotFoundPage } from './FallbackPages'
 import { AppShell } from './layouts/AppShell'
 import { m2Routes, page } from './m2Routes'
 import { m3AdminRoutes, m3Routes } from './m3Routes'
 
 export const router = createBrowserRouter([
-  { path: '/sign-in', element: <SignInPage /> },
-  { path: '/sign-up', element: <SignUpPage /> },
+  { path: '/sign-in', element: <SignInPage />, errorElement: <CrashPage /> },
+  { path: '/sign-up', element: <SignUpPage />, errorElement: <CrashPage /> },
   {
     element: <AppShell />,
+    errorElement: <CrashPage />,
     children: [
-      { path: '/', element: <HomePage /> },
-      { path: '/map', element: <MapPage /> },
-      { path: '/parking/:locationId', element: <LotPage /> },
-      { path: '/neighbourhood/:name', element: <NeighbourhoodPage /> },
-      { path: '/owners', element: <OwnersPage /> },
-      { path: '/owner/listings/new', element: page(<ListingPage />) },
-      { path: '/owner/listings', element: page(<MyLotsPage />) },
-      { path: '/owner/listings/:locationId', element: page(<LotEditPage />) },
       {
-        path: '/fake-checkout/:reference',
-        element: (
-          <RequireSession>
-            <TestCheckoutPage />
-          </RequireSession>
-        ),
-      },
-      { path: '/me/profile', element: page(<ProfilePage />) },
-      ...m2Routes,
-      ...m3Routes,
-      {
-        path: '/admin',
-        element: <AdminLayout />,
+        errorElement: <CrashPage />,
         children: [
-          { index: true, element: <Navigate to="/admin/verifications" replace /> },
-          ...m3AdminRoutes,
-          { path: '/admin/users', element: <AdminUsersPage /> },
+          { path: '/', element: <HomePage /> },
+          { path: '/map', element: <MapPage /> },
+          { path: '/parking/:locationId', element: <LotPage /> },
+          { path: '/neighbourhood/:name', element: <NeighbourhoodPage /> },
+          { path: '/owners', element: <OwnersPage /> },
+          { path: '/owner/listings/new', element: page(<ListingPage />) },
+          { path: '/owner/listings', element: page(<MyLotsPage />) },
+          { path: '/owner/listings/:locationId', element: page(<LotEditPage />) },
+          {
+            path: '/fake-checkout/:reference',
+            element: (
+              <RequireSession standalone>
+                <TestCheckoutPage />
+              </RequireSession>
+            ),
+          },
+          { path: '/me/profile', element: page(<ProfilePage />) },
+          ...m2Routes,
+          ...m3Routes,
+          {
+            path: '/admin',
+            element: <AdminLayout />,
+            children: [
+              { index: true, element: <Navigate to="/admin/verifications" replace /> },
+              ...m3AdminRoutes,
+              { path: '/admin/users', element: <AdminUsersPage /> },
+            ],
+          },
+          { path: '*', element: <NotFoundPage /> },
         ],
       },
     ],
