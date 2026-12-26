@@ -3,6 +3,7 @@ import { api, ApiError, unwrap } from '@/api/http'
 import type { components } from '@/api/generated/schema'
 import { getAccessToken } from '@/lib/auth'
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/env'
+import { compressImage } from '@/lib/image'
 
 type Schemas = components['schemas']
 
@@ -276,7 +277,7 @@ const PHOTO_TYPES: Record<string, string> = {
   'image/png': 'png',
   'image/webp': 'webp',
 }
-export const MAX_PHOTO_BYTES = 5 * 1024 * 1024
+export const MAX_PHOTO_BYTES = 20 * 1024 * 1024
 
 export function photoPath(
   locationId: string,
@@ -291,7 +292,10 @@ export function photoPath(
 export function useUploadPhoto(locationId: string) {
   return useLotMutation(locationId, 'photos', async (file: File) => {
     if (file.size > MAX_PHOTO_BYTES) throw new ApiError(400, 'photo_size')
-    const storagePath = photoPath(locationId, file)
+    const photo = await compressImage(file).catch(() => {
+      throw new ApiError(400, 'photo_type')
+    })
+    const storagePath = photoPath(locationId, photo)
     const token = await getAccessToken()
     let response: Response
     try {
@@ -302,9 +306,9 @@ export function useUploadPhoto(locationId: string) {
           headers: {
             apikey: SUPABASE_ANON_KEY,
             Authorization: `Bearer ${token ?? SUPABASE_ANON_KEY}`,
-            'Content-Type': file.type,
+            'Content-Type': photo.type,
           },
-          body: file,
+          body: photo,
         },
       )
     } catch {

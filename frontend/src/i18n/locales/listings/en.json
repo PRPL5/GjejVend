@@ -110,14 +110,14 @@
     "empty": "No photos yet. The first photo becomes the cover.",
     "upload": "Upload photo",
     "uploading": "Uploading…",
-    "hint": "JPG, PNG or WebP, up to 5 MB. Up to 10 photos.",
+    "hint": "JPG, PNG or WebP, up to 20 MB. Up to 10 photos.",
     "primary": "Cover",
     "makePrimary": "Make cover",
     "delete": "Delete",
     "alt": "Photo {{n}}",
     "errors": {
       "photo_type": "This file type is not accepted. Choose JPG, PNG or WebP.",
-      "photo_size": "The photo is larger than 5 MB.",
+      "photo_size": "The photo is larger than 20 MB.",
       "photo_upload": "The photo upload failed. Try again."
     }
   },

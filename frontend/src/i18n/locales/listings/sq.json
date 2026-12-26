@@ -110,14 +110,14 @@
     "empty": "Ende nuk ka foto. Fotoja e parë bëhet kopertinë.",
     "upload": "Ngarko foto",
     "uploading": "Duke ngarkuar…",
-    "hint": "JPG, PNG ose WebP, deri në 5 MB. Deri në 10 foto.",
+    "hint": "JPG, PNG ose WebP, deri në 20 MB. Deri në 10 foto.",
     "primary": "Kopertina",
     "makePrimary": "Bëje kopertinë",
     "delete": "Fshi",
     "alt": "Foto {{n}}",
     "errors": {
       "photo_type": "Lloji i skedarit nuk pranohet. Zgjidh JPG, PNG ose WebP.",
-      "photo_size": "Fotoja është më e madhe se 5 MB.",
+      "photo_size": "Fotoja është më e madhe se 20 MB.",
       "photo_upload": "Ngarkimi i fotos dështoi. Provo përsëri."
     }
   },
