@@ -49,7 +49,7 @@ builder.Services.AddSingleton(builder.Configuration.GetSection("Email").Get<Emai
 builder.Services.AddApplication(connectionString, payments);
 builder.Services.AddSupabaseAuthentication(supabaseUrl);
 builder.Services.AddControllers()
-    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter(allowIntegerValues: false)));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddHealthChecks();

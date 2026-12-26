@@ -44,8 +44,7 @@ public sealed class AvailabilityService(
 
     private async Task RequireVisibleLotAsync(Guid locationId, DateTimeOffset startsAt, DateTimeOffset endsAt, CancellationToken ct)
     {
-        if (endsAt <= startsAt)
-            throw new BusinessRuleException("The stay must end after it starts.");
+        StayPeriod.Require(startsAt, endsAt);
 
         var location = await listings.FindByIdAsync(locationId, ct) ?? throw new NotFoundException("Parking lot not found.");
         if (location.ListingStatus != ListingStatus.Published)

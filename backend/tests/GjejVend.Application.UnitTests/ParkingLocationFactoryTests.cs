@@ -11,6 +11,7 @@ internal sealed class FakeListingRepository(params string[] takenSlugs) : IListi
     public Task<IReadOnlyList<ParkingLocation>> ListByProviderAsync(Guid providerId, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<ParkingLocation>>([]);
     public Task<bool> SlugExistsAsync(string slug, CancellationToken ct = default) => Task.FromResult(takenSlugs.Contains(slug));
+    public Task<bool> HasOpenBookingsAsync(Guid locationId, DateTime now, CancellationToken ct = default) => Task.FromResult(false);
     public void Add(ParkingLocation location) { }
     public Task SaveChangesAsync(CancellationToken ct = default) => Task.CompletedTask;
 }

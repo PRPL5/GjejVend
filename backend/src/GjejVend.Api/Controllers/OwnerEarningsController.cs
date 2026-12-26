@@ -11,10 +11,10 @@ public sealed class OwnerEarningsController(IEarningsService earnings, TimeProvi
 {
     [HttpGet]
     public async Task<ActionResult<EarningsSummary>> Get(
-        [FromQuery] DateTime? from, [FromQuery] DateTime? to, CancellationToken ct)
+        [FromQuery] DateTimeOffset? from, [FromQuery] DateTimeOffset? to, CancellationToken ct)
     {
-        var end = to ?? clock.GetUtcNow().UtcDateTime;
-        var start = from ?? end.AddDays(-7);
+        var end = (to ?? clock.GetUtcNow()).UtcDateTime;
+        var start = from?.UtcDateTime ?? end.AddDays(-7);
         return Ok(await earnings.GetOwnerEarningsAsync(start, end, ct));
     }
 }

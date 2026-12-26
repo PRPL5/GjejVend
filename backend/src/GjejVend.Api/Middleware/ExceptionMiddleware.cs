@@ -2,6 +2,7 @@ using FluentValidation;
 using GjejVend.Application.Common;
 using GjejVend.Domain.Common;
 using Microsoft.AspNetCore.Mvc;
+using Npgsql;
 
 namespace GjejVend.Api.Middleware;
 
@@ -46,6 +47,17 @@ public sealed class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionM
                 Extensions = { ["code"] = "validation_failed" },
             });
         }
+        catch (Exception ex) when (RejectedByDatabase(ex) is { } status)
+        {
+            logger.LogWarning(ex, "The database rejected {Method} {Path}", context.Request.Method, context.Request.Path);
+            await Write(context, new ProblemDetails
+            {
+                Status = status,
+                Title = status == StatusCodes.Status409Conflict
+                    ? "This was changed at the same time. Try again."
+                    : "The request is not valid.",
+            });
+        }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogError(ex, "Unhandled exception for {Method} {Path} (trace {TraceId})", context.Request.Method, context.Request.Path, context.TraceIdentifier);
@@ -58,6 +70,15 @@ public sealed class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionM
             });
         }
     }
+
+    private static int? RejectedByDatabase(Exception exception) =>
+        (exception as PostgresException ?? exception.InnerException as PostgresException)?.SqlState switch
+        {
+            PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.ExclusionViolation => StatusCodes.Status409Conflict,
+            PostgresErrorCodes.CheckViolation => StatusCodes.Status400BadRequest,
+            { } state when state.StartsWith("22", StringComparison.Ordinal) => StatusCodes.Status400BadRequest,
+            _ => null,
+        };
 
     private static Task Write(HttpContext context, ProblemDetails problem)
     {

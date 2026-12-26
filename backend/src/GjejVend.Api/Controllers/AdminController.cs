@@ -46,9 +46,9 @@ public sealed class AdminController(
     [HttpGet("audit-logs")]
     public async Task<ActionResult<PagedResult<AuditLogItem>>> ListAuditLogs(
         [FromQuery] Guid? actorId, [FromQuery] string? entityType, [FromQuery] Guid? entityId,
-        [FromQuery] DateTime? from, [FromQuery] DateTime? to,
+        [FromQuery] DateTimeOffset? from, [FromQuery] DateTimeOffset? to,
         [FromQuery] int page = 1, [FromQuery] int pageSize = 50, CancellationToken ct = default)
-        => Ok(await auditLogs.ListAsync(new AuditLogQuery(actorId, entityType, entityId, from, to, page, pageSize), ct));
+        => Ok(await auditLogs.ListAsync(new AuditLogQuery(actorId, entityType, entityId, from?.UtcDateTime, to?.UtcDateTime, page, pageSize), ct));
 
     [HttpGet("settings")]
     public async Task<ActionResult<PlatformSettingsView>> GetSettings(CancellationToken ct)
@@ -64,10 +64,10 @@ public sealed class AdminController(
 
     [HttpGet("commission-summary")]
     public async Task<ActionResult<EarningsSummary>> CommissionSummary(
-        [FromQuery] DateTime? from, [FromQuery] DateTime? to, CancellationToken ct)
+        [FromQuery] DateTimeOffset? from, [FromQuery] DateTimeOffset? to, CancellationToken ct)
     {
-        var end = to ?? clock.GetUtcNow().UtcDateTime;
-        return Ok(await earnings.GetPlatformSummaryAsync(from ?? end.AddDays(-30), end, ct));
+        var end = (to ?? clock.GetUtcNow()).UtcDateTime;
+        return Ok(await earnings.GetPlatformSummaryAsync(from?.UtcDateTime ?? end.AddDays(-30), end, ct));
     }
 }
 

@@ -36,6 +36,8 @@ public interface IReportService
 
 public sealed class ReportService(GjejVendDbContext db, AccessGuard access, IListingModeration moderation, TimeProvider clock) : IReportService
 {
+    public const int MaxDescriptionLength = 1000;
+
     public async Task<ReportItem> CreateAsync(CreateReportRequest request, CancellationToken ct = default)
     {
         var reporterId = access.RequireUser();
@@ -44,6 +46,8 @@ public sealed class ReportService(GjejVendDbContext db, AccessGuard access, ILis
         if (targets != 1) throw new BusinessRuleException("Report exactly one thing: a lot, a review or a user.");
         if (string.IsNullOrWhiteSpace(request.Description))
             throw new BusinessRuleException("Describe what is wrong.");
+        if (request.Description.Length > MaxDescriptionLength)
+            throw new BusinessRuleException($"The description can have at most {MaxDescriptionLength} characters.");
         if (request.ReportedUserId == reporterId) throw new BusinessRuleException("You cannot report yourself.");
 
         var exists = request switch

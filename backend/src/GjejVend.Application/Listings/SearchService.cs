@@ -80,6 +80,8 @@ public sealed class SearchService(ISearchRepository search) : ISearchService
             throw new BusinessRuleException("Give both 'from' and 'to', or neither.");
         if (from >= to)
             throw new BusinessRuleException("'to' must be after 'from'.");
+        if (to - from > StayPeriod.Max)
+            throw new BusinessRuleException($"The search period can be at most {StayPeriod.Max.Days} days.");
         if (maxPrice <= 0)
             throw new BusinessRuleException("The price cap must be greater than 0.");
         var take = limit ?? DefaultLimit;

@@ -143,6 +143,11 @@ public sealed class BookingService(
             throw new ConflictException("booking_invalid_period", "The booking period is not valid.");
         }
 
+        if (await bookings.FindBookableLocationAsync(booking.LocationId, cancellationToken) is null)
+        {
+            throw new ConflictException("booking_location_unavailable", "This parking is not available for booking.");
+        }
+
         if (booking.SpaceId is { } spaceId)
         {
             if (!await availability.IsSpaceFreeAsync(booking.LocationId, spaceId, Utc(booking.EndsAt), Utc(endsAt), cancellationToken))
