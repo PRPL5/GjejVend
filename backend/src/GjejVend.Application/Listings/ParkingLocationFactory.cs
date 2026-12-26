@@ -38,6 +38,8 @@ public sealed class ParkingLocationFactory(IListingRepository listings) : IParki
     public const decimal MinLongitude = 21.05m;
     public const decimal MaxLongitude = 21.30m;
 
+    public const int MaxNameLength = 120;
+    public const int MaxTextLength = 2000;
     private const int MaxSlugLength = 60;
 
     public async Task<ParkingLocation> CreateAsync(Guid providerId, ListingRequest request, CancellationToken ct = default)
@@ -63,6 +65,8 @@ public sealed class ParkingLocationFactory(IListingRepository listings) : IParki
     public void Apply(ParkingLocation location, ListingRequest request)
     {
         Validate(request);
+        if (request.TotalCapacity < location.OfflineOccupied)
+            throw new BusinessRuleException($"Capacity cannot be lower than the {location.OfflineOccupied} spots marked as taken.");
         location.Name = request.Name.Trim();
         location.AddressLine = request.AddressLine.Trim();
         Copy(location, request);
@@ -90,6 +94,10 @@ public sealed class ParkingLocationFactory(IListingRepository listings) : IParki
             throw new BusinessRuleException("The lot needs a name.");
         if (string.IsNullOrWhiteSpace(request.AddressLine))
             throw new BusinessRuleException("The lot needs an address.");
+        if (request.Name.Length > MaxNameLength || request.AddressLine.Length > MaxNameLength)
+            throw new BusinessRuleException($"The name and address can have at most {MaxNameLength} characters each.");
+        if (request.Description?.Length > MaxTextLength || request.ArrivalInstructions?.Length > MaxTextLength || request.AccessInstructions?.Length > MaxTextLength)
+            throw new BusinessRuleException($"The description and instructions can have at most {MaxTextLength} characters each.");
         if (request.TotalCapacity <= 0)
             throw new BusinessRuleException("Capacity must be at least 1 spot.");
         if (request.Latitude is < MinLatitude or > MaxLatitude || request.Longitude is < MinLongitude or > MaxLongitude)

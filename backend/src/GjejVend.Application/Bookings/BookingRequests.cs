@@ -1,4 +1,5 @@
 using FluentValidation;
+using GjejVend.Application.Common;
 using GjejVend.Domain.Identity;
 using GjejVend.Infrastructure.Bookings;
 
@@ -54,7 +55,10 @@ internal sealed class CreateBookingRequestValidator : AbstractValidator<CreateBo
     public CreateBookingRequestValidator()
     {
         RuleFor(r => r.LocationId).NotEmpty();
-        RuleFor(r => r.EndsAt).GreaterThan(r => r.StartsAt);
+        RuleFor(r => r.EndsAt)
+            .GreaterThan(r => r.StartsAt)
+            .Must((r, endsAt) => endsAt - r.StartsAt <= StayPeriod.Max)
+            .WithMessage($"The stay can be at most {StayPeriod.Max.Days} days.");
         RuleFor(r => r.VehiclePlate).NotEmpty().Matches("^[A-Za-z0-9][A-Za-z0-9 -]{1,14}$");
         RuleFor(r => r.VehicleType).IsInEnum();
     }

@@ -74,8 +74,7 @@ public sealed class PricingQuery(IRateRepository rates, IListingRepository listi
     public async Task<QuoteResponse> QuoteAsync(
         Guid locationId, DateTimeOffset startsAt, DateTimeOffset endsAt, Guid? spaceId = null, CancellationToken ct = default)
     {
-        if (endsAt <= startsAt)
-            throw new BusinessRuleException("The stay must end after it starts.");
+        StayPeriod.Require(startsAt, endsAt);
 
         var location = await listings.FindByIdAsync(locationId, ct) ?? throw new NotFoundException("Parking lot not found.");
         if (location.ListingStatus != ListingStatus.Published)

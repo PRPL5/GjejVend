@@ -80,6 +80,8 @@ public sealed class ProviderService(IProviderRepository providers, AccessGuard a
     {
         if (string.IsNullOrWhiteSpace(request.DisplayName))
             throw new BusinessRuleException("Display name is required.");
+        if (request.DisplayName.Length > ParkingLocationFactory.MaxNameLength)
+            throw new BusinessRuleException($"The display name can have at most {ParkingLocationFactory.MaxNameLength} characters.");
         if (request.ProviderType == ProviderType.Business && string.IsNullOrWhiteSpace(request.LegalName))
             throw new BusinessRuleException("A business needs its legal name.");
     }

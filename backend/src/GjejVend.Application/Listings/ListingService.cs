@@ -1,6 +1,7 @@
 using GjejVend.Application.Common;
 using GjejVend.Domain.Listings;
 using GjejVend.Infrastructure.Listings;
+using ConflictException = GjejVend.Domain.Common.ConflictException;
 
 namespace GjejVend.Application.Listings;
 
@@ -92,6 +93,8 @@ public sealed class ListingService(
     public async Task<ListingResponse> UpdateAsync(Guid id, ListingRequest request, CancellationToken ct = default)
     {
         var location = await ownership.RequireOwnedLotAsync(id, ct);
+        if (request.InventoryMode != location.InventoryMode)
+            await RequireNoOpenBookingsAsync(id, ct);
         factory.Apply(location, request);
         await listings.SaveChangesAsync(ct);
         return ToResponse(location);
@@ -100,8 +103,15 @@ public sealed class ListingService(
     public async Task DeleteAsync(Guid id, CancellationToken ct = default)
     {
         var location = await ownership.RequireOwnedLotAsync(id, ct);
+        await RequireNoOpenBookingsAsync(id, ct);
         location.DeletedAt = clock.GetUtcNow().UtcDateTime;
         await listings.SaveChangesAsync(ct);
+    }
+
+    private async Task RequireNoOpenBookingsAsync(Guid id, CancellationToken ct)
+    {
+        if (await listings.HasOpenBookingsAsync(id, clock.GetUtcNow().UtcDateTime, ct))
+            throw new ConflictException("lot_has_open_bookings", "This lot still has current or upcoming bookings.");
     }
 
     private static ListingResponse ToResponse(ParkingLocation l) => new(

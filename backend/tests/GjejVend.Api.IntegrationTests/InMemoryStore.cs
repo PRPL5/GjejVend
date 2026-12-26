@@ -90,6 +90,8 @@ public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IL
             .OrderByDescending(l => l.CreatedAt)
             .ToList());
 
+    Task<bool> IListingRepository.HasOpenBookingsAsync(Guid locationId, DateTime now, CancellationToken ct) => Task.FromResult(false);
+
     public Task<bool> SlugExistsAsync(string slug, CancellationToken ct = default) =>
         Task.FromResult(_locations.Values.Any(l => l.Slug == slug));
 
