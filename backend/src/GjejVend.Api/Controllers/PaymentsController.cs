@@ -31,8 +31,8 @@ public sealed class PaymentsController(
 
     [HttpGet("bookings/{bookingId:guid}/invoice")]
     [Authorize]
-    public async Task<ActionResult<BookingInvoice>> GetInvoice(Guid bookingId, CancellationToken ct)
-        => Ok(await invoices.GetForBookingAsync(bookingId, ct));
+    public async Task<ActionResult<BookingInvoice>> GetInvoice(Guid bookingId, [FromQuery] Guid? paymentId, CancellationToken ct)
+        => Ok(await invoices.GetForBookingAsync(bookingId, paymentId, ct));
 
     [HttpPost("webhook")]
     [AllowAnonymous]

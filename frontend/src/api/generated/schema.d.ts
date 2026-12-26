@@ -2213,7 +2213,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    paymentId?: string;
+                };
                 header?: never;
                 path: {
                     bookingId: string;

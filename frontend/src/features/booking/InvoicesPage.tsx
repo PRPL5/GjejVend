@@ -5,17 +5,20 @@ import { EmptyState } from '@/components/Feedback'
 import { formatDate, formatMoney } from '@/lib/format'
 import { useOpenInvoice, usePaidBookings } from './api'
 
-export function InvoiceButton({ bookingId }: { bookingId: string }) {
+export function InvoiceButton({ bookingId, paymentId }: { bookingId: string; paymentId?: string }) {
   const { t } = useTranslation()
   const invoice = useOpenInvoice()
 
   function open() {
-    invoice.mutate(bookingId, {
-      onSuccess: (result) => {
-        const url = result.hostedUrl ?? result.pdfUrl
-        if (url) window.open(url, '_blank', 'noopener,noreferrer')
+    invoice.mutate(
+      { bookingId, paymentId },
+      {
+        onSuccess: (result) => {
+          const url = result.hostedUrl ?? result.pdfUrl
+          if (url) window.open(url, '_blank', 'noopener,noreferrer')
+        },
       },
-    })
+    )
   }
 
   return (
@@ -69,7 +72,9 @@ export function InvoicesPage() {
                   {t(`invoices.status.${booking.status ?? 'Succeeded'}`)}
                 </p>
               </div>
-              {booking.bookingId ? <InvoiceButton bookingId={booking.bookingId} /> : null}
+              {booking.bookingId ? (
+                <InvoiceButton bookingId={booking.bookingId} paymentId={booking.paymentId} />
+              ) : null}
             </li>
           ))}
         </ul>
