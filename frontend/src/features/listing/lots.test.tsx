@@ -175,3 +175,30 @@ test('a photo goes under the lot folder with an accepted extension', () => {
   expect(photoPath('l1', file, 'abc')).toBe('l1/abc.jpg')
   expect(() => photoPath('l1', new File(['x'], 'a.gif', { type: 'image/gif' }))).toThrow()
 })
+
+test('a driver without a provider profile is invited to add a first car park', async () => {
+  mockApi((request) =>
+    route(request, 'GET', '/api/listings/mine')
+      ? json({ detail: 'Create your provider profile before listing a lot.' }, 403)
+      : undefined,
+  )
+  renderWithProviders(<MyLotsPage />)
+
+  expect(await screen.findByText(/Ende nuk ke asnjë parking/)).toBeInTheDocument()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
+
+test('a car park with bookings explains why it cannot be deleted', async () => {
+  const calls = editApi((request) =>
+    route(request, 'DELETE', '/api/listings/l1')
+      ? json({ title: 'Busy', code: 'lot_has_open_bookings' }, 409)
+      : undefined,
+  )
+  renderEdit()
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Fshi parkingun' }))
+  expect(calls.some((r) => r.method === 'DELETE')).toBe(false)
+  await userEvent.click(screen.getByRole('button', { name: 'Po, fshije' }))
+
+  expect(await screen.findByText(/ka ende rezervime aktuale/)).toBeInTheDocument()
+})

@@ -184,5 +184,13 @@
     "sentTitle": "Your car park was sent for review",
     "sentText": "We will let you know once our team approves it. Until then you can edit it in \"My car parks\".",
     "openLot": "Open the car park"
+  },
+  "delete": {
+    "title": "Delete car park",
+    "text": "It disappears from the map and from your list. Past bookings and earnings stay.",
+    "button": "Delete car park",
+    "confirmTitle": "Delete this car park?",
+    "confirm": "Yes, delete it",
+    "keep": "Keep it"
   }
 }

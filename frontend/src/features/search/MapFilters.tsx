@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { SelectField, TextField } from '@/components/Field'
-import { fromLocalInput, toLocalInput, useFormat } from '@/features/booking/format'
+import { fromLocalInput, readDateParam, toLocalInput, useFormat } from '@/features/booking/format'
 import { DURATIONS, nextQuarter } from '@/features/listing/BookingCard'
 import { VEHICLE_TYPES } from '@/features/listing/lotsApi'
 import type { SearchFilters, VehicleType } from './api'
@@ -13,8 +13,8 @@ export function readFilters(params: URLSearchParams): SearchFilters {
   const vehicle = params.get('vehicle')
   const maxPrice = Number(params.get('maxPrice'))
   return {
-    from: params.get('from') ?? undefined,
-    to: params.get('to') ?? undefined,
+    from: readDateParam(params, 'from'),
+    to: readDateParam(params, 'to'),
     vehicleType: VEHICLE_TYPES.includes(vehicle as VehicleType)
       ? (vehicle as VehicleType)
       : undefined,

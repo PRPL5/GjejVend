@@ -49,6 +49,20 @@ export function useLot(id: string) {
   })
 }
 
+export function useDeleteLot(locationId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () =>
+      unwrap(api.DELETE('/api/listings/{id}', { params: { path: { id: locationId } } })),
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: lotKeys.mine }),
+        client.invalidateQueries({ queryKey: ['search'] }),
+      ])
+    },
+  })
+}
+
 export function useRates(locationId: string) {
   return useQuery({
     queryKey: lotKeys.part(locationId, 'rates'),

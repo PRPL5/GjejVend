@@ -114,7 +114,7 @@ export function searchableArea(bounds: Bounds | undefined): Bounds | undefined {
 export const freeSpots = (hit: SearchHit) => (hit.isOpen === false ? 0 : (hit.freeCapacity ?? 0))
 
 export function pinStatus(hit: SearchHit): PinStatus {
-  if (hit.freeCapacity === 0) return 'full'
+  if (hit.isOpen === false || hit.freeCapacity === 0) return 'full'
   if (hit.freeCapacity != null && hit.freeCapacity <= FEW_SPOTS) return 'few'
   return 'avail'
 }

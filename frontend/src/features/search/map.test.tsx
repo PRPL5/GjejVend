@@ -4,7 +4,7 @@ import { Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 import { MapPage } from '@/features/discover/MapPage'
 import { json, mockApi, renderWithProviders, route } from '@/test-utils'
-import { searchableArea, type Bounds, type SearchHit } from './api'
+import { pinStatus, searchableArea, type Bounds, type SearchHit } from './api'
 import { readFilters } from './MapFilters'
 
 vi.mock('./LotMap', () => ({
@@ -162,4 +162,11 @@ test('unknown filter values in the address are ignored', () => {
   const filters = readFilters(new URLSearchParams('vehicle=Tank&maxPrice=abc'))
   expect(filters.vehicleType).toBeUndefined()
   expect(filters.maxPrice).toBeUndefined()
+})
+
+test('a closed car park is not shown as available on the map', () => {
+  const hit = { locationId: 'a', freeCapacity: 20 } as SearchHit
+
+  expect(pinStatus({ ...hit, isOpen: true })).toBe('avail')
+  expect(pinStatus({ ...hit, isOpen: false })).toBe('full')
 })

@@ -73,7 +73,9 @@
     "title": "Cancel this booking?",
     "reason": "Reason (optional)",
     "submit": "Yes, cancel it",
-    "keep": "Keep booking"
+    "keep": "Keep booking",
+    "refund": "You get back {{refund}} of the {{paid}} you paid.",
+    "noRefund": "It is too late for a refund. If you cancel now, you do not get your money back."
   },
   "review": {
     "title": "How was your parking?",
@@ -95,8 +97,8 @@
     "findParking": "Find parking"
   },
   "arrivals": {
-    "title": "Today's arrivals",
-    "empty": "No arrivals today.",
+    "title": "Arrivals",
+    "empty": "No arrivals on this day.",
     "checkIn": "Check in",
     "checkOut": "Check out",
     "scanTitle": "Scan a ticket",
@@ -104,7 +106,11 @@
     "token": "Ticket code",
     "scanCheckIn": "Check in",
     "scanCheckOut": "Check out",
-    "done": "{{plate}}: {{status}}"
+    "done": "{{plate}}: {{status}}",
+    "day": "Day",
+    "cancel": "Cancel booking",
+    "cancelNote": "The driver of {{plate}} gets a full refund and sees your reason.",
+    "cancelReason": "Reason"
   },
   "ownerReviews": {
     "title": "Reviews of your parkings",
@@ -161,7 +167,8 @@
     "ticket_not_found": "This ticket does not exist.",
     "ticket_wrong_location": "This ticket is for another parking.",
     "not_location_owner": "Only the owner of this parking can do this.",
-    "notification_not_found": "Notification not found."
+    "notification_not_found": "Notification not found.",
+    "lot_has_open_bookings": "This car park still has current or upcoming bookings. Finish or cancel them first."
   },
   "signInRequired": "Sign in to continue.",
   "nav": {

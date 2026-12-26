@@ -19,21 +19,30 @@ export const openStatuses: BookingStatus[] = ['Pending', 'Confirmed', 'Active']
 export function useFormat() {
   const { i18n } = useTranslation()
   const locale = locales[i18n.language] ?? 'sq-AL'
+  const dateTime = (value: string) =>
+    new Intl.DateTimeFormat(locale, {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).format(new Date(value))
+  const time = (value: string) =>
+    new Intl.DateTimeFormat(locale, {
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).format(new Date(value))
   return {
     money: (amount: number, currency: string) =>
       new Intl.NumberFormat(locale, { style: 'currency', currency }).format(amount),
-    dateTime: (value: string) =>
-      new Intl.DateTimeFormat(locale, {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-      }).format(new Date(value)),
-    time: (value: string) =>
-      new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(
-        new Date(value),
-      ),
+    dateTime,
+    time,
+    period: (start: string, end: string) => {
+      const sameDay = new Date(start).toDateString() === new Date(end).toDateString()
+      return `${dateTime(start)} – ${sameDay ? time(end) : dateTime(end)}`
+    },
   }
 }
 
@@ -54,6 +63,11 @@ export function toLocalInput(date: Date): string {
 
 export function fromLocalInput(value: string): string {
   return new Date(value).toISOString()
+}
+
+export function readDateParam(params: URLSearchParams, key: string): string | undefined {
+  const value = params.get(key)
+  return value && !Number.isNaN(Date.parse(value)) ? value : undefined
 }
 
 export function mapsLink(latitude: number, longitude: number): string {

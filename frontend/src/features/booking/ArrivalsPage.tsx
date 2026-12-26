@@ -2,23 +2,65 @@ import { Car, ScanLine } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Loading, Notice, PageHeader } from '@/components/ui'
+import { Sheet } from '@/components/Sheet'
 import { EmptyState, ErrorMessage, StatusDot } from '@/components/Feedback'
-import { SelectField, TextField } from '@/components/Field'
-import { useArrivals, useDeskAction } from '@/features/booking/bookingsApi'
+import { SelectField, TextAreaField, TextField } from '@/components/Field'
+import {
+  useArrivals,
+  useCancelBooking,
+  useDeskAction,
+  type Arrival,
+} from '@/features/booking/bookingsApi'
 import { statusTones, useFormat } from '@/features/booking/format'
+import { toDateInput } from '@/lib/format'
 
-function today(): [string, string] {
-  const start = new Date()
-  start.setHours(0, 0, 0, 0)
+function dayRange(day: string): [string, string] {
+  const start = new Date(`${day}T00:00:00`)
   const end = new Date(start)
   end.setDate(end.getDate() + 1)
   return [start.toISOString(), end.toISOString()]
 }
 
+const startsByToday = (arrival: Arrival) =>
+  toDateInput(new Date(arrival.startsAt)) <= toDateInput(new Date())
+
+function CancelArrival({ arrival, onDone }: { arrival: Arrival; onDone: () => void }) {
+  const { t } = useTranslation('bookings')
+  const cancel = useCancelBooking(arrival.id)
+  const [reason, setReason] = useState('')
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    cancel.mutate(reason, { onSuccess: onDone })
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <p className="text-ink-2">{t('arrivals.cancelNote', { plate: arrival.vehiclePlate })}</p>
+      <TextAreaField
+        label={t('arrivals.cancelReason')}
+        value={reason}
+        maxLength={500}
+        onChange={(e) => setReason(e.target.value)}
+        required
+      />
+      {cancel.isError && <ErrorMessage error={cancel.error} />}
+      <Button type="submit" variant="danger" loading={cancel.isPending}>
+        {t('cancel.submit')}
+      </Button>
+      <Button variant="secondary" onClick={onDone}>
+        {t('cancel.keep')}
+      </Button>
+    </form>
+  )
+}
+
 export function ArrivalsPage() {
   const { t } = useTranslation('bookings')
   const format = useFormat()
-  const [[from, to]] = useState(today)
+  const [day, setDay] = useState(() => toDateInput(new Date()))
+  const [from, to] = dayRange(day)
+  const [cancelling, setCancelling] = useState<Arrival | null>(null)
   const arrivals = useArrivals(from, to)
   const desk = useDeskAction()
   const [locationId, setLocationId] = useState('')
@@ -39,13 +81,20 @@ export function ArrivalsPage() {
     )
   }
 
-  if (arrivals.isPending) return <Loading />
-  if (arrivals.isError)
-    return <ErrorMessage error={arrivals.error} onRetry={() => void arrivals.refetch()} />
-
   return (
     <div className="flex flex-col gap-8">
       <PageHeader title={t('arrivals.title')} />
+      <TextField
+        label={t('arrivals.day')}
+        type="date"
+        className="sm:max-w-56"
+        value={day}
+        onChange={(e) => e.target.value && setDay(e.target.value)}
+      />
+      {arrivals.isPending && <Loading />}
+      {arrivals.isError && (
+        <ErrorMessage error={arrivals.error} onRetry={() => void arrivals.refetch()} />
+      )}
 
       {desk.isError && <ErrorMessage error={desk.error} />}
       {desk.isSuccess && (
@@ -57,9 +106,8 @@ export function ArrivalsPage() {
         </Notice>
       )}
 
-      {arrivals.data.length === 0 ? (
-        <EmptyState icon={Car}>{t('arrivals.empty')}</EmptyState>
-      ) : (
+      {arrivals.data?.length === 0 && <EmptyState icon={Car}>{t('arrivals.empty')}</EmptyState>}
+      {arrivals.data && arrivals.data.length > 0 && (
         <>
           <ul className="rounded-card bg-surface px-5 shadow-sh-1 sm:px-6">
             {arrivals.data.map((arrival) => (
@@ -72,26 +120,32 @@ export function ArrivalsPage() {
                     {arrival.vehiclePlate}
                   </span>
                   <span className="text-ink-2">
-                    {format.time(arrival.startsAt)} – {format.time(arrival.endsAt)} ·{' '}
-                    {arrival.locationName}
+                    {format.period(arrival.startsAt, arrival.endsAt)} · {arrival.locationName}
                   </span>
                   <StatusDot tone={statusTones[arrival.status]}>
                     {t(`status.${arrival.status}`)}
                   </StatusDot>
                 </div>
                 {arrival.status === 'Confirmed' && (
-                  <Button
-                    variant="secondary"
-                    type="button"
-                    loading={
-                      desk.isPending &&
-                      desk.variables?.kind === 'check-in' &&
-                      desk.variables.bookingId === arrival.id
-                    }
-                    onClick={() => desk.mutate({ kind: 'check-in', bookingId: arrival.id })}
-                  >
-                    {t('arrivals.checkIn')}
-                  </Button>
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="ghost" onClick={() => setCancelling(arrival)}>
+                      {t('arrivals.cancel')}
+                    </Button>
+                    {startsByToday(arrival) && (
+                      <Button
+                        variant="secondary"
+                        type="button"
+                        loading={
+                          desk.isPending &&
+                          desk.variables?.kind === 'check-in' &&
+                          desk.variables.bookingId === arrival.id
+                        }
+                        onClick={() => desk.mutate({ kind: 'check-in', bookingId: arrival.id })}
+                      >
+                        {t('arrivals.checkIn')}
+                      </Button>
+                    )}
+                  </div>
                 )}
                 {arrival.status === 'Active' && (
                   <Button
@@ -159,6 +213,13 @@ export function ArrivalsPage() {
           </form>
         </>
       )}
+      <Sheet
+        open={cancelling !== null}
+        title={t('cancel.title')}
+        onClose={() => setCancelling(null)}
+      >
+        {cancelling && <CancelArrival arrival={cancelling} onDone={() => setCancelling(null)} />}
+      </Sheet>
     </div>
   )
 }
