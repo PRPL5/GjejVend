@@ -1,4 +1,4 @@
-import { ChevronLeft, ImageOff, Star } from 'lucide-react'
+import { ChevronLeft, Star } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
@@ -9,47 +9,10 @@ import { BookingCard } from '@/features/listing/BookingCard'
 import { LotArrival, LotReview } from '@/features/listing/LotAbout'
 import { OpeningHours } from '@/features/listing/OpeningHours'
 import { ReportButton } from '@/features/moderation/ReportButton'
-import { photoUrl, useCitySearch, usePhotos, type SearchHit } from '@/features/search/api'
+import { useCitySearch, type SearchHit } from '@/features/search/api'
 import { useLotLabels } from '@/features/search/labels'
 import { LotMap } from '@/features/search/LotMap'
-
-function Gallery({ locationId, name }: { locationId: string; name: string }) {
-  const { t } = useTranslation()
-  const photos = usePhotos(locationId)
-  const urls = (photos.data ?? []).map(photoUrl).filter((url): url is string => url !== null)
-  if (urls.length === 0) {
-    return (
-      <div className="grid h-72 place-items-center rounded-card bg-paper-2 text-ink-3 sm:h-96">
-        <span className="flex flex-col items-center gap-2">
-          <ImageOff aria-hidden className="size-6" />
-          {t('lot.noPhotos')}
-        </span>
-      </div>
-    )
-  }
-  const [first, ...rest] = urls
-  return (
-    <div className="grid h-72 gap-2 overflow-hidden rounded-card sm:h-96 sm:grid-cols-[2fr_1fr]">
-      <img
-        src={first}
-        alt={`${name}, ${t('lot.photo', { n: 1 })}`}
-        className="size-full object-cover"
-      />
-      {rest.length > 0 ? (
-        <div className="hidden grid-rows-2 gap-2 sm:grid">
-          {rest.slice(0, 2).map((url, index) => (
-            <img
-              key={url}
-              src={url}
-              alt={t('lot.photo', { n: index + 2 })}
-              className="size-full object-cover"
-            />
-          ))}
-        </div>
-      ) : null}
-    </div>
-  )
-}
+import { Gallery } from './Gallery'
 
 function LotDetail({ hit }: { hit: SearchHit }) {
   const { t } = useTranslation()

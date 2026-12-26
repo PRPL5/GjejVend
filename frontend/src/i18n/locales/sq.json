@@ -381,6 +381,8 @@
     "noRating": "Ende pa vlerësime",
     "noPhotos": "Ende pa foto",
     "photo": "Foto e parkingut {{n}}",
+    "previousPhoto": "Fotoja e mëparshme",
+    "nextPhoto": "Fotoja tjetër",
     "freeOf": "vende të lira tani",
     "daily": "{{price}} në ditë",
     "book": "Rezervo",

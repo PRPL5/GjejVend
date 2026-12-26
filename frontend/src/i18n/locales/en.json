@@ -381,6 +381,8 @@
     "noRating": "No reviews yet",
     "noPhotos": "No photos yet",
     "photo": "Car park photo {{n}}",
+    "previousPhoto": "Previous photo",
+    "nextPhoto": "Next photo",
     "freeOf": "spots free now",
     "daily": "{{price}} per day",
     "book": "Book",
