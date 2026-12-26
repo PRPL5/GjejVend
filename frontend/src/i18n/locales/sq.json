@@ -502,5 +502,16 @@
     "pay": "Paguaj {{amount}}",
     "cancel": "Kthehu pa paguar",
     "openTicket": "Hap biletën"
+  },
+  "fallback": {
+    "notFound": {
+      "title": "Faqja nuk u gjet",
+      "text": "Kjo faqe nuk ekziston ose është zhvendosur."
+    },
+    "crash": {
+      "title": "Diçka shkoi keq",
+      "text": "Nuk arritëm ta shfaqim këtë faqe. Provo përsëri nga harta ose nga faqja kryesore."
+    },
+    "home": "Shko te faqja kryesore"
   }
 }

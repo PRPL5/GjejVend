@@ -56,3 +56,11 @@ test('a rejected refresh token signs the user out', async () => {
   expect(await getValidToken(() => NOW)).toBeNull()
   expect(useSession.getState().session).toBeNull()
 })
+
+test('a dropped connection keeps the user signed in', async () => {
+  useSession.getState().setSession({ accessToken: 'old', refreshToken: 'r1', expiresAt: NOW - 5, email: 'a@b.test' })
+  vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'))
+
+  expect(await getValidToken(() => NOW)).toBeNull()
+  expect(useSession.getState().session?.email).toBe('a@b.test')
+})

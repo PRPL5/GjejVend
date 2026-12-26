@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { LanguageChoice } from '@/components/LanguageChoice'
 import { Logo } from '@/components/Logo'
 import { PageHeader } from '@/components/ui'
@@ -39,11 +39,13 @@ export function AuthSwitch({
   action: string
   to: string
 }) {
+  const { state } = useLocation()
   return (
     <p className="text-center text-sm text-ink-2">
       {question}{' '}
       <Link
         to={to}
+        state={state}
         className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4"
       >
         {action}

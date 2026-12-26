@@ -502,5 +502,16 @@
     "pay": "Pay {{amount}}",
     "cancel": "Go back without paying",
     "openTicket": "Open the ticket"
+  },
+  "fallback": {
+    "notFound": {
+      "title": "Page not found",
+      "text": "This page does not exist or has moved."
+    },
+    "crash": {
+      "title": "Something went wrong",
+      "text": "We could not show this page. Try again from the map or the home page."
+    },
+    "home": "Go to the home page"
   }
 }
