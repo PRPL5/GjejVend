@@ -304,4 +304,134 @@ public sealed class PaymentFlowTests(DatabaseFixture database)
         Assert.Equal(0.45m, forOwner.Commission);
         await Assert.ThrowsAsync<ForbiddenException>(() => Invoices(stranger).GetReceiptAsync(booking));
     }
+
+    [Fact]
+    public async Task A_refund_after_a_payout_is_taken_off_the_next_payout()
+    {
+        await using var connection = await database.OpenAsync();
+        var customer = await connection.CreateUserAsync();
+        var admin = await connection.CreateUserAsync();
+        await connection.ExecuteAsync("INSERT INTO user_roles (user_id, role) VALUES ($1, 'admin')", admin);
+        var location = await connection.CreateLocationAsync(capacity: 3);
+        var providerId = await connection.ScalarAsync<Guid>("SELECT provider_id FROM parking_locations WHERE id = $1", location);
+        var refunded = await connection.BookAsync(customer, location, startHours: 200, endHours: 203);
+        await using var customerDb = database.CreateContext(new TestUser(customer));
+        var driver = Build(customerDb, customer);
+        await using var adminDb = database.CreateContext(new TestUser(admin));
+        var payouts = Build(adminDb, admin).Payouts;
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        await PayAndConfirmAsync(driver, refunded);
+        await MoveLedgerBackAsync(connection, providerId, days: 9);
+        var first = await payouts.RecordAsync(providerId, today.AddDays(-10), today.AddDays(-8), "BANK-1");
+        await driver.Refunds.RefundCancelledBookingAsync(refunded, DateTime.UtcNow);
+        await MoveLedgerBackAsync(connection, providerId, days: 5);
+        for (var i = 0; i < 2; i++)
+            await PayAndConfirmAsync(driver, await connection.BookAsync(customer, location, startHours: 210, endHours: 213));
+        await MoveLedgerBackAsync(connection, providerId, days: 2);
+        var second = await payouts.RecordAsync(providerId, today.AddDays(-3), today.AddDays(-1), "BANK-2");
+
+        Assert.Equal(4.05m, first.Amount);
+        Assert.Equal(4.05m, second.Amount);
+        Assert.Equal(0m, (await payouts.BalancesAsync()).Single(row => row.ProviderId == providerId).Balance);
+    }
+
+    [Fact]
+    public async Task Money_already_being_transferred_is_not_paid_again()
+    {
+        await using var connection = await database.OpenAsync();
+        var customer = await connection.CreateUserAsync();
+        var admin = await connection.CreateUserAsync();
+        await connection.ExecuteAsync("INSERT INTO user_roles (user_id, role) VALUES ($1, 'admin')", admin);
+        var location = await connection.CreateLocationAsync();
+        var providerId = await connection.ScalarAsync<Guid>("SELECT provider_id FROM parking_locations WHERE id = $1", location);
+        await using (var customerDb = database.CreateContext(new TestUser(customer)))
+            await PayAndConfirmAsync(Build(customerDb, customer), await connection.BookAsync(customer, location));
+        await connection.ExecuteAsync(
+            "INSERT INTO provider_payouts (provider_id, amount, period_start, period_end, status) VALUES ($1, 3.00, current_date - 9, current_date - 8, 'pending')",
+            providerId);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await using var db = database.CreateContext(new TestUser(admin));
+
+        var payout = await Build(db, admin, new FixedTimeProvider(DateTimeOffset.UtcNow.AddDays(2))).Payouts.RecordAsync(providerId, today, today, "BANK-1");
+
+        Assert.Equal(1.05m, payout.Amount);
+    }
+
+    [Fact]
+    public async Task Parallel_requests_record_one_payout_for_a_period()
+    {
+        await using var connection = await database.OpenAsync();
+        var customer = await connection.CreateUserAsync();
+        var admin = await connection.CreateUserAsync();
+        await connection.ExecuteAsync("INSERT INTO user_roles (user_id, role) VALUES ($1, 'admin')", admin);
+        var location = await connection.CreateLocationAsync();
+        var providerId = await connection.ScalarAsync<Guid>("SELECT provider_id FROM parking_locations WHERE id = $1", location);
+        await using (var customerDb = database.CreateContext(new TestUser(customer)))
+            await PayAndConfirmAsync(Build(customerDb, customer), await connection.BookAsync(customer, location));
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var clock = new FixedTimeProvider(DateTimeOffset.UtcNow.AddDays(2));
+
+        var recorded = await Task.WhenAll(Enumerable.Range(0, 6).Select(async i =>
+        {
+            await using var db = database.CreateContext(new TestUser(admin));
+            try
+            {
+                await Build(db, admin, clock).Payouts.RecordAsync(providerId, today, today, $"BANK-{i}");
+                return true;
+            }
+            catch (BusinessRuleException)
+            {
+                return false;
+            }
+        }));
+
+        Assert.Single(recorded, won => won);
+        Assert.Equal(1L, await connection.ScalarAsync<long>("SELECT count(*) FROM provider_payouts WHERE provider_id = $1", providerId));
+    }
+
+    [Fact]
+    public async Task After_an_extension_the_receipt_adds_up_and_each_payment_has_its_own_invoice()
+    {
+        await using var connection = await database.OpenAsync();
+        var customer = await connection.CreateUserAsync();
+        var booking = await connection.BookAsync(customer, await connection.CreateLocationAsync(), startHours: 30, endHours: 32);
+        await using var db = database.CreateContext(new TestUser(customer));
+        var services = Build(db, customer);
+        var first = await PayAndConfirmAsync(services, booking);
+        var endsAt = await connection.ScalarAsync<DateTime>("SELECT ends_at FROM bookings WHERE id = $1", booking);
+        var second = await services.Pay.PayExtensionAsync(booking, new BookingExtensionTarget(endsAt, endsAt.AddHours(1)), 1.50m);
+        var body = $$"""{"type":"payment.succeeded","reference":"{{second.Reference}}"}""";
+        Assert.True(await services.Webhook.HandleAsync(body, _gateway.Sign(body)));
+        var invoices = new InvoiceService(db, _gateway, new AccessGuard(new TestUser(customer), db));
+
+        var receipt = await invoices.GetReceiptAsync(booking);
+        var firstInvoice = await invoices.GetForBookingAsync(booking, first.PaymentId);
+        var secondInvoice = await invoices.GetForBookingAsync(booking, second.PaymentId);
+        await using var refundDb = database.CreateContext(new TestUser(customer));
+        var refunds = Build(refundDb, customer).Refunds;
+        await refunds.RefundInFullAsync(second.PaymentId, "The booking could not be extended");
+        var afterFailedExtension = await invoices.GetReceiptAsync(booking);
+        await refunds.RefundInFullAsync(first.PaymentId, "Cancelled");
+        var afterFullRefund = await invoices.GetReceiptAsync(booking);
+
+        Assert.Equal(4.50m, receipt.Total);
+        Assert.Equal(first.PaymentId, firstInvoice.PaymentId);
+        Assert.Equal(second.PaymentId, secondInvoice.PaymentId);
+        Assert.NotEqual(firstInvoice.Number, secondInvoice.Number);
+        Assert.Equal(3.00m, afterFailedExtension.Total);
+        Assert.Equal(4.50m, afterFullRefund.Total);
+    }
+
+    private static async Task MoveLedgerBackAsync(Npgsql.NpgsqlConnection connection, Guid providerId, int days)
+    {
+        await connection.ExecuteAsync("SET session_replication_role = replica");
+        await connection.ExecuteAsync(
+            """
+            UPDATE ledger_entries SET created_at = now() - make_interval(days => $2)
+            WHERE provider_id = $1 AND entry_type <> 'payout' AND created_at > now() - interval '1 hour'
+            """,
+            providerId, days);
+        await connection.ExecuteAsync("SET session_replication_role = origin");
+    }
 }

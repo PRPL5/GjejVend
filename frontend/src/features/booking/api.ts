@@ -19,9 +19,11 @@ export function usePaidBookings() {
 
 export function useOpenInvoice() {
   return useMutation({
-    mutationFn: (bookingId: string) =>
+    mutationFn: ({ bookingId, paymentId }: { bookingId: string; paymentId?: string }) =>
       unwrap(
-        api.GET('/api/payments/bookings/{bookingId}/invoice', { params: { path: { bookingId } } }),
+        api.GET('/api/payments/bookings/{bookingId}/invoice', {
+          params: { path: { bookingId }, query: { paymentId } },
+        }),
       ),
   })
 }

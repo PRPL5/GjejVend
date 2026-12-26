@@ -94,7 +94,7 @@ public sealed class PayoutService(
 
         var results = new List<PayoutRunItem>();
         foreach (var provider in providers.OrderBy(p => p.DisplayName))
-            results.Add(await PayProviderAsync(provider, periodStart, periodEnd, from, to, ct));
+            results.Add(await PayProviderAsync(provider, periodStart, periodEnd, ct));
         return results;
     }
 
@@ -106,12 +106,10 @@ public sealed class PayoutService(
         var providers = await db.Set<ParkingProvider>().AsNoTracking()
             .Where(p => ids.Contains(p.Id)).OrderBy(p => p.DisplayName).ToListAsync(ct);
 
-        var from = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-        var to = clock.GetUtcNow().UtcDateTime.AddDays(1);
         var balances = new List<ProviderBalance>();
         foreach (var provider in providers)
         {
-            var summary = await earnings.GetProviderEarningsAsync(provider.Id, from, to, ct);
+            var summary = await GetAllTimeEarningsAsync(provider.Id, ct);
             balances.Add(new ProviderBalance(provider.Id, provider.DisplayName, summary.Balance, summary.Currency));
         }
         return balances;
@@ -128,63 +126,25 @@ public sealed class PayoutService(
 
         var provider = await db.Set<ParkingProvider>().FirstOrDefaultAsync(p => p.Id == providerId, ct)
                        ?? throw new NotFoundException("Provider not found.");
-        if (await db.Set<ProviderPayout>().AnyAsync(p => p.ProviderId == providerId
-                && p.Status != PayoutStatus.Failed && p.PeriodStart <= periodEnd && p.PeriodEnd >= periodStart, ct))
-            throw new BusinessRuleException("A payout already covers this period.");
-
-        var summary = await earnings.GetProviderEarningsAsync(providerId,
-            periodStart.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
-            periodEnd.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc), ct);
-        if (summary.Net <= 0) throw new BusinessRuleException("Nothing to pay out for this period.");
-
-        var payout = new ProviderPayout
-        {
-            Id = Guid.NewGuid(),
-            ProviderId = providerId,
-            Amount = summary.Net,
-            Currency = summary.Currency,
-            PeriodStart = periodStart,
-            PeriodEnd = periodEnd,
-            Status = PayoutStatus.Pending,
-        };
-        db.Set<ProviderPayout>().Add(payout);
-        await db.SaveChangesAsync(ct);
-
+        var payout = NewPayout(providerId, periodStart, periodEnd);
         payout.ProviderReference = reference.Trim();
         payout.Status = PayoutStatus.Paid;
         payout.PaidAt = clock.GetUtcNow().UtcDateTime;
-        await db.SaveChangesAsync(ct);
+        if (await ReserveAsync(payout, ct) is { } refusal) throw new BusinessRuleException(refusal);
         return ToDto(payout, provider.DisplayName);
     }
 
     private async Task<PayoutRunItem> PayProviderAsync(
-        ParkingProvider provider, DateOnly periodStart, DateOnly periodEnd, DateTime from, DateTime to, CancellationToken ct)
+        ParkingProvider provider, DateOnly periodStart, DateOnly periodEnd, CancellationToken ct)
     {
         PayoutRunItem Result(string outcome, decimal amount = 0m, string? detail = null)
             => new(provider.Id, provider.DisplayName, outcome, amount, detail);
 
-        var overlaps = await db.Set<ProviderPayout>().AnyAsync(p => p.ProviderId == provider.Id
-            && p.Status != PayoutStatus.Failed && p.PeriodStart <= periodEnd && p.PeriodEnd >= periodStart, ct);
-        if (overlaps) return Result("skipped", detail: "A payout already covers this period.");
-
         if (string.IsNullOrEmpty(provider.PaymentAccountId))
             return Result("skipped", detail: "The provider has not set up payouts yet.");
 
-        var summary = await earnings.GetProviderEarningsAsync(provider.Id, from, to, ct);
-        if (summary.Net <= 0) return Result("skipped", detail: "Nothing to pay out for this period.");
-
-        var payout = new ProviderPayout
-        {
-            Id = Guid.NewGuid(),
-            ProviderId = provider.Id,
-            Amount = summary.Net,
-            Currency = summary.Currency,
-            PeriodStart = periodStart,
-            PeriodEnd = periodEnd,
-            Status = PayoutStatus.Pending,
-        };
-        db.Set<ProviderPayout>().Add(payout);
-        await db.SaveChangesAsync(ct);
+        var payout = NewPayout(provider.Id, periodStart, periodEnd);
+        if (await ReserveAsync(payout, ct) is { } refusal) return Result("skipped", detail: refusal);
 
         try
         {
@@ -204,6 +164,48 @@ public sealed class PayoutService(
         await db.SaveChangesAsync(ct);
         return Result("paid", payout.Amount);
     }
+
+    private static ProviderPayout NewPayout(Guid providerId, DateOnly periodStart, DateOnly periodEnd) => new()
+    {
+        Id = Guid.NewGuid(),
+        ProviderId = providerId,
+        PeriodStart = periodStart,
+        PeriodEnd = periodEnd,
+        Status = PayoutStatus.Pending,
+    };
+
+    private Task<string?> ReserveAsync(ProviderPayout payout, CancellationToken ct)
+        => db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
+            await db.Database.ExecuteSqlAsync(
+                $"SELECT 1 FROM public.parking_providers WHERE id = {payout.ProviderId} FOR NO KEY UPDATE", ct);
+
+            var overlaps = await db.Set<ProviderPayout>().AnyAsync(p => p.ProviderId == payout.ProviderId
+                && p.Status != PayoutStatus.Failed && p.PeriodStart <= payout.PeriodEnd && p.PeriodEnd >= payout.PeriodStart, ct);
+            if (overlaps) return "A payout already covers this period.";
+
+            var period = await earnings.GetProviderEarningsAsync(payout.ProviderId,
+                payout.PeriodStart.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
+                payout.PeriodEnd.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc), ct);
+            var allTime = await GetAllTimeEarningsAsync(payout.ProviderId, ct);
+            var inTransfer = await db.Set<ProviderPayout>()
+                .Where(p => p.ProviderId == payout.ProviderId
+                    && (p.Status == PayoutStatus.Pending || p.Status == PayoutStatus.Processing))
+                .SumAsync(p => p.Amount, ct);
+            payout.Amount = Math.Min(period.Net, allTime.Balance - inTransfer);
+            payout.Currency = period.Currency;
+            if (payout.Amount <= 0) return "Nothing to pay out for this period.";
+
+            db.Set<ProviderPayout>().Add(payout);
+            await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+            return null;
+        });
+
+    private Task<EarningsSummary> GetAllTimeEarningsAsync(Guid providerId, CancellationToken ct)
+        => earnings.GetProviderEarningsAsync(
+            providerId, new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc), clock.GetUtcNow().UtcDateTime.AddDays(1), ct);
 
     private static async Task<IReadOnlyList<PayoutDto>> LoadAsync(
         IQueryable<ProviderPayout> payouts, IQueryable<ParkingProvider> providers, CancellationToken ct)
