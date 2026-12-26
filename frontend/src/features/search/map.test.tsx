@@ -85,6 +85,21 @@ test('moving the map searches the visible area', async () => {
   expect(area.searchParams.get('MaxLng')).toBe('21.18')
 })
 
+test('without a chosen time the search asks for the spots free right now', async () => {
+  const calls = mockApi((request) =>
+    route(request, 'GET', '/api/search') ? json([hit('a', 'Parking Qendra', 12)]) : undefined,
+  )
+  const before = Date.now()
+  renderMap()
+  await screen.findByText('Parking Qendra')
+
+  const { searchParams } = new URL(calls[0]!.url)
+  const from = new Date(searchParams.get('From')!).getTime()
+  expect(from).toBeGreaterThanOrEqual(before)
+  expect(from).toBeLessThanOrEqual(Date.now())
+  expect(new Date(searchParams.get('To')!).getTime()).toBeGreaterThan(from)
+})
+
 test('tapping a pin opens the parking page with the chosen time', async () => {
   mockApi((request) =>
     route(request, 'GET', '/api/search') ? json([hit('a', 'Parking Qendra', 12)]) : undefined,

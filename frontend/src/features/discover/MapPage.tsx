@@ -3,7 +3,13 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { EmptyState, ErrorMessage } from '@/components/Feedback'
 import { buttonClass, Loading } from '@/components/ui'
-import { searchableArea, useMapSearch, type Bounds, type SearchHit } from '@/features/search/api'
+import {
+  freeSpots,
+  searchableArea,
+  useMapSearch,
+  type Bounds,
+  type SearchHit,
+} from '@/features/search/api'
 import { lotPath, useLotLabels } from '@/features/search/labels'
 import { LotMap } from '@/features/search/LotMap'
 import { MapFilters, readFilters } from '@/features/search/MapFilters'
@@ -31,7 +37,7 @@ export function MapPage() {
 
   const hits = useMemo(() => {
     const all = (search.data ?? []).filter(
-      (hit) => (!hood || hit.neighbourhood === hood) && (!onlyFree || (hit.freeCapacity ?? 0) > 0),
+      (hit) => (!hood || hit.neighbourhood === hood) && (!onlyFree || freeSpots(hit) > 0),
     )
     return all.sort((a, b) =>
       sort === 'near'

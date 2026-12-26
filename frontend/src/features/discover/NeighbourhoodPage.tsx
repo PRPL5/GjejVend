@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
 import { EmptyState, ErrorMessage } from '@/components/Feedback'
 import { buttonClass, Loading } from '@/components/ui'
-import { nearbyNeighbourhoods, useCitySearch } from '@/features/search/api'
+import { freeSpots, nearbyNeighbourhoods, useCitySearch } from '@/features/search/api'
 import { lotPath, useLotLabels } from '@/features/search/labels'
 import { LotMap } from '@/features/search/LotMap'
 
@@ -18,7 +18,7 @@ export function NeighbourhoodPage() {
     [search.data, name],
   )
   const nearby = useMemo(() => nearbyNeighbourhoods(search.data ?? [], name), [search.data, name])
-  const free = lots.reduce((sum, lot) => sum + (lot.freeCapacity ?? 0), 0)
+  const free = lots.reduce((sum, lot) => sum + freeSpots(lot), 0)
   const cheapest = lots
     .filter((lot) => lot.hourlyRate != null)
     .sort((a, b) => (a.hourlyRate ?? 0) - (b.hourlyRate ?? 0))[0]

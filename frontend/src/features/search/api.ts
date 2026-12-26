@@ -13,11 +13,18 @@ export const CITY_CENTER: [number, number] = [42.6629, 21.1655]
 const CITY_RADIUS_METERS = 20000
 const CITY_LIMIT = 200
 const FEW_SPOTS = 5
+const RIGHT_NOW_MS = 60_000
 
 export type Window = { from?: string; to?: string }
 export type VehicleType = Schemas['VehicleType']
 export type SearchFilters = Window & { vehicleType?: VehicleType; maxPrice?: number }
 export type Bounds = { minLat: number; minLng: number; maxLat: number; maxLng: number }
+
+function searchWindow({ from, to }: Window) {
+  if (from && to) return { From: from, To: to }
+  const now = Date.now()
+  return { From: new Date(now).toISOString(), To: new Date(now + RIGHT_NOW_MS).toISOString() }
+}
 
 export function useCitySearch({ from, to }: Window = {}) {
   return useMapSearch({ from, to })
@@ -26,8 +33,6 @@ export function useCitySearch({ from, to }: Window = {}) {
 export function useMapSearch(filters: SearchFilters, bounds?: Bounds) {
   const { from, to, vehicleType, maxPrice } = filters
   const shared = {
-    From: from,
-    To: to,
     VehicleType: vehicleType,
     MaxPrice: maxPrice,
     Limit: CITY_LIMIT,
@@ -51,6 +56,7 @@ export function useMapSearch(filters: SearchFilters, bounds?: Bounds) {
                   MinLng: bounds.minLng,
                   MaxLat: bounds.maxLat,
                   MaxLng: bounds.maxLng,
+                  ...searchWindow(filters),
                   ...shared,
                 },
               },
@@ -61,6 +67,7 @@ export function useMapSearch(filters: SearchFilters, bounds?: Bounds) {
                   Lat: CITY_CENTER[0],
                   Lng: CITY_CENTER[1],
                   Radius: CITY_RADIUS_METERS,
+                  ...searchWindow(filters),
                   ...shared,
                 },
               },
@@ -104,6 +111,8 @@ export function searchableArea(bounds: Bounds | undefined): Bounds | undefined {
   return meters < CITY_RADIUS_METERS - 500 ? bounds : undefined
 }
 
+export const freeSpots = (hit: SearchHit) => (hit.isOpen === false ? 0 : (hit.freeCapacity ?? 0))
+
 export function pinStatus(hit: SearchHit): PinStatus {
   if (hit.freeCapacity === 0) return 'full'
   if (hit.freeCapacity != null && hit.freeCapacity <= FEW_SPOTS) return 'few'
@@ -145,7 +154,7 @@ export function neighbourhoods(hits: SearchHit[]) {
     .map(([name, lots]) => ({
       name,
       lots,
-      free: lots.reduce((sum, lot) => sum + (lot.freeCapacity ?? 0), 0),
+      free: lots.reduce((sum, lot) => sum + freeSpots(lot), 0),
       cheapest: lots
         .filter((lot) => lot.hourlyRate != null)
         .sort((x, y) => (x.hourlyRate ?? 0) - (y.hourlyRate ?? 0))[0],

@@ -15,7 +15,7 @@ import { Logo } from '@/components/Logo'
 import { buttonClass } from '@/components/ui'
 import { fromLocalInput, toLocalInput } from '@/features/booking/format'
 import { HealthBadge } from '@/features/health/HealthBadge'
-import { neighbourhoods, useCitySearch, type SearchHit } from '@/features/search/api'
+import { freeSpots, neighbourhoods, useCitySearch, type SearchHit } from '@/features/search/api'
 import { lotPath, useLotLabels } from '@/features/search/labels'
 import { LotMap } from '@/features/search/LotMap'
 
@@ -189,9 +189,9 @@ export function HomePage() {
   const navigate = useNavigate()
   const [measureContent, contentBottom] = useContentBottom()
   const nearest = [...hits]
-    .filter((hit) => (hit.freeCapacity ?? 0) > 0)
+    .filter((hit) => freeSpots(hit) > 0)
     .sort((a, b) => (a.distanceMeters ?? 0) - (b.distanceMeters ?? 0))[0]
-  const free = hits.reduce((sum, hit) => sum + (hit.freeCapacity ?? 0), 0)
+  const free = hits.reduce((sum, hit) => sum + freeSpots(hit), 0)
   const padding = useMemo(
     () => ({ top: contentBottom + 24, bottom: 24, side: 48 }),
     [contentBottom],

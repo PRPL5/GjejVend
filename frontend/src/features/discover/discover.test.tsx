@@ -40,6 +40,14 @@ test('home lists published car parks and the free spots right now', async () => 
   expect(screen.getByText('12 vende të lira tani')).toBeInTheDocument()
 })
 
+test('home leaves closed car parks out of the free spots right now', async () => {
+  const closed = { ...hit('c', 'Parkingu Mati 1', 20, 0.5), isOpen: false }
+  mockApi((request) => (route(request, 'GET', '/api/search') ? json([...lots, closed]) : undefined))
+  renderWithProviders(<HomePage />)
+
+  expect(await screen.findByText('12 vende të lira tani')).toBeInTheDocument()
+})
+
 test('home says so when no car park is published', async () => {
   mockApi((request) => (route(request, 'GET', '/api/search') ? json([]) : undefined))
   renderWithProviders(<HomePage />)
