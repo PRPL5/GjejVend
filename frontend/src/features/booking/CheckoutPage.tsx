@@ -12,7 +12,7 @@ import {
   type VehicleType,
 } from '@/features/booking/bookingsApi'
 import { FavoriteButton } from '@/features/booking/FavoriteButton'
-import { fromLocalInput, toLocalInput, useFormat } from '@/features/booking/format'
+import { fromLocalInput, readDateParam, toLocalInput, useFormat } from '@/features/booking/format'
 
 const vehicleTypes: VehicleType[] = ['Car', 'Motorcycle', 'Van', 'Suv']
 
@@ -23,8 +23,8 @@ function defaultStart(): Date {
 }
 
 function initialPeriod(params: URLSearchParams): [string, string] {
-  const from = params.get('from')
-  const to = params.get('to')
+  const from = readDateParam(params, 'from')
+  const to = readDateParam(params, 'to')
   const start = from ? new Date(from) : defaultStart()
   const end = to ? new Date(to) : new Date(start.getTime() + 2 * 3_600_000)
   return [toLocalInput(start), toLocalInput(end)]

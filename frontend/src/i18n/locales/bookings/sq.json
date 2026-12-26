@@ -73,7 +73,9 @@
     "title": "Anulo rezervimin?",
     "reason": "Arsyeja (opsionale)",
     "submit": "Po, anuloje",
-    "keep": "Mbaje rezervimin"
+    "keep": "Mbaje rezervimin",
+    "refund": "Do t’ju kthehen {{refund}} nga {{paid}} që keni paguar.",
+    "noRefund": "Është vonë për rimbursim. Nëse anuloni tani, paratë nuk kthehen."
   },
   "review": {
     "title": "Si ishte parkimi?",
@@ -95,8 +97,8 @@
     "findParking": "Gjej parking"
   },
   "arrivals": {
-    "title": "Ardhjet sot",
-    "empty": "Asnjë ardhje sot.",
+    "title": "Ardhjet",
+    "empty": "Asnjë ardhje këtë ditë.",
     "checkIn": "Regjistro hyrjen",
     "checkOut": "Regjistro daljen",
     "scanTitle": "Skano biletën",
@@ -104,7 +106,11 @@
     "token": "Kodi i biletës",
     "scanCheckIn": "Hyrje",
     "scanCheckOut": "Dalje",
-    "done": "{{plate}}: {{status}}"
+    "done": "{{plate}}: {{status}}",
+    "day": "Dita",
+    "cancel": "Anulo rezervimin",
+    "cancelNote": "Shoferit me targën {{plate}} i kthehen të gjitha paratë dhe e sheh arsyen tënde.",
+    "cancelReason": "Arsyeja"
   },
   "ownerReviews": {
     "title": "Vlerësimet e parkingjeve",
@@ -161,7 +167,8 @@
     "ticket_not_found": "Kjo biletë nuk ekziston.",
     "ticket_wrong_location": "Kjo biletë është për një parking tjetër.",
     "not_location_owner": "Vetëm pronari i këtij parkingu mund ta bëjë këtë.",
-    "notification_not_found": "Njoftimi nuk u gjet."
+    "notification_not_found": "Njoftimi nuk u gjet.",
+    "lot_has_open_bookings": "Ky parking ka ende rezervime aktuale ose të ardhshme. Përfundoji ose anuloji ato së pari."
   },
   "signInRequired": "Hyni në llogari për të vazhduar.",
   "nav": {

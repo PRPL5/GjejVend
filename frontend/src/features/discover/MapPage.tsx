@@ -61,7 +61,7 @@ export function MapPage() {
   }
 
   return (
-    <div className="grid lg:h-[calc(100dvh-4.5rem)] lg:grid-cols-[26.25rem_minmax(0,1fr)]">
+    <main className="grid lg:h-[calc(100dvh-4.5rem)] lg:grid-cols-[26.25rem_minmax(0,1fr)]">
       <section className="flex min-h-0 flex-col gap-4 px-4 pt-4 pb-6 max-lg:order-2 sm:px-6">
         <div className="flex flex-col gap-3">
           <h1 className="font-display text-3xl font-extrabold tracking-[-0.03em]">
@@ -174,6 +174,6 @@ export function MapPage() {
           </div>
         ) : null}
       </div>
-    </div>
+    </main>
   )
 }

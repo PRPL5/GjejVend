@@ -21,6 +21,7 @@ import {
   toLocalInput,
   useFormat,
 } from '@/features/booking/format'
+import { useRefundPreview } from '@/features/booking/api'
 import { ReviewForm } from '@/features/booking/ReviewForm'
 import { useNow } from '@/features/booking/useNow'
 
@@ -119,7 +120,7 @@ export function TicketPage() {
       <dl className="grid grid-cols-[auto_1fr] border-t border-line">
         {[
           [t('ticket.reference'), <span className="tabular font-semibold">{data.reference}</span>],
-          [t('ticket.period'), `${format.dateTime(data.startsAt)} – ${format.time(data.endsAt)}`],
+          [t('ticket.period'), format.period(data.startsAt, data.endsAt)],
           [t('ticket.plate'), <span className="tabular font-semibold">{data.vehiclePlate}</span>],
           [
             t('ticket.total'),
@@ -202,7 +203,8 @@ function ExtendForm({ ticket, onDone }: { ticket: Ticket; onDone: () => void }) 
   function submit(event: FormEvent) {
     event.preventDefault()
     extend.mutate(fromLocalInput(endsAt), {
-      onSuccess: (result) => (result.checkoutUrl ? window.location.assign(result.checkoutUrl) : onDone()),
+      onSuccess: (result) =>
+        result.checkoutUrl ? window.location.assign(result.checkoutUrl) : onDone(),
     })
   }
 
@@ -227,6 +229,8 @@ function ExtendForm({ ticket, onDone }: { ticket: Ticket; onDone: () => void }) 
 
 function CancelForm({ ticket, onDone }: { ticket: Ticket; onDone: () => void }) {
   const { t } = useTranslation('bookings')
+  const format = useFormat()
+  const refund = useRefundPreview(ticket.id)
   const cancel = useCancelBooking(ticket.id)
   const [reason, setReason] = useState('')
 
@@ -235,8 +239,19 @@ function CancelForm({ ticket, onDone }: { ticket: Ticket; onDone: () => void }) 
     cancel.mutate(reason, { onSuccess: onDone })
   }
 
+  const money = (amount: number) => format.money(amount, refund.data?.currency ?? 'EUR')
+  const paid = refund.data?.paidAmount ?? 0
+  const back = refund.data?.refundAmount ?? 0
+
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
+      {paid > 0 && (
+        <Notice tone={back > 0 ? 'success' : 'warning'}>
+          {back > 0
+            ? t('cancel.refund', { refund: money(back), paid: money(paid) })
+            : t('cancel.noRefund')}
+        </Notice>
+      )}
       <TextAreaField
         label={t('cancel.reason')}
         value={reason}

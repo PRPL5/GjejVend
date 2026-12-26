@@ -45,7 +45,17 @@ const keys = {
   favorites: ['favorites'] as const,
 }
 
-const ticketStorageKey = (id: string) => `gjejvend:ticket:${id}`
+const TICKET_STORAGE_PREFIX = 'gjejvend:ticket:'
+const ticketStorageKey = (id: string) => `${TICKET_STORAGE_PREFIX}${id}`
+
+export function forgetSavedTickets() {
+  try {
+    for (const key of Object.keys(localStorage))
+      if (key.startsWith(TICKET_STORAGE_PREFIX)) localStorage.removeItem(key)
+  } catch {
+    return
+  }
+}
 
 function readSavedTicket(id: string): Ticket | undefined {
   try {
@@ -132,6 +142,7 @@ function useTicketMutation<TBody, TResult>(id: string, run: (body: TBody) => Pro
     mutationFn: run,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: keys.bookings })
+      void queryClient.invalidateQueries({ queryKey: ['arrivals'] })
       void queryClient.invalidateQueries({ queryKey: keys.notifications })
     },
     onError: () => void queryClient.invalidateQueries({ queryKey: keys.ticket(id) }),

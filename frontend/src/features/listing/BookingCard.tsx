@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { ErrorMessage, StatusDot } from '@/components/Feedback'
 import { SelectField, TextField } from '@/components/Field'
 import { buttonClass } from '@/components/ui'
-import { fromLocalInput, toLocalInput, useFormat } from '@/features/booking/format'
+import { fromLocalInput, readDateParam, toLocalInput, useFormat } from '@/features/booking/format'
 import { useQuote, useStayAvailability } from './lotsApi'
 
 export const DURATIONS = [1, 2, 3, 4, 6, 8, 12, 24]
@@ -20,8 +20,8 @@ export function initialStay(
   params: URLSearchParams,
   now = new Date(),
 ): { start: string; hours: number } {
-  const from = params.get('from')
-  const to = params.get('to')
+  const from = readDateParam(params, 'from')
+  const to = readDateParam(params, 'to')
   const start = from ? new Date(from) : nextQuarter(now)
   const hours = from && to ? Math.round((new Date(to).getTime() - start.getTime()) / HOUR) : 2
   return {

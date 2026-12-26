@@ -1,6 +1,7 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Schemas } from '@/features/booking/bookingsApi'
+import { toDateInput } from '@/lib/format'
 import { json, mockApi, renderRoute, route } from '@/test-utils'
 
 const locationId = '11111111-1111-1111-1111-111111111111'
@@ -163,6 +164,22 @@ describe('ticket', () => {
     ).toEqual({ reason: 'Ndryshim plani' })
   })
 
+  test.each([
+    [{ paidAmount: 4.5, refundAmount: 2.25, currency: 'EUR' }, /Do t’ju kthehen 2,25/],
+    [{ paidAmount: 4.5, refundAmount: 0, currency: 'EUR' }, /Është vonë për rimbursim/],
+  ])('says how much money comes back before cancelling', async (refund, message) => {
+    mockApi((request) => {
+      if (route(request, 'GET', `/bookings/${bookingId}`)) return json(ticket())
+      if (route(request, 'GET', `/api/payments/bookings/${bookingId}/refund-preview`))
+        return json(refund)
+    })
+    renderRoute(`/bookings/${bookingId}`)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Anulo' }))
+
+    expect(await screen.findByText(message)).toBeInTheDocument()
+  })
+
   test('extending sends the driver to pay for the extra time', async () => {
     const calls = mockApi((request) => {
       if (route(request, 'GET', `/bookings/${bookingId}`)) return json(ticket())
@@ -323,5 +340,47 @@ describe('lists', () => {
 
     expect(await screen.findByRole('button', { name: 'Regjistro daljen' })).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('01ABC123: Në parking')
+  })
+
+  test('owner opens a later day, cannot check in early and cancels with a reason', async () => {
+    const later = new Date(Date.now() + 3 * 86_400_000)
+    const calls = mockApi((request) => {
+      if (route(request, 'GET', '/owner/arrivals'))
+        return json([
+          {
+            id: bookingId,
+            reference: 'GVAB12CD34',
+            status: 'Confirmed',
+            locationId,
+            locationName: 'Parkingu Qendra',
+            vehiclePlate: '01ABC123',
+            vehicleType: 'Car',
+            startsAt: later.toISOString(),
+            endsAt: new Date(later.getTime() + 3_600_000).toISOString(),
+            checkedInAt: null,
+            checkedOutAt: null,
+          },
+        ])
+      if (route(request, 'POST', `/bookings/${bookingId}/cancel`)) return json(null, 204)
+    })
+    renderRoute('/owner/arrivals')
+
+    fireEvent.change(await screen.findByLabelText('Dita'), {
+      target: { value: toDateInput(later) },
+    })
+    await userEvent.click(await screen.findByRole('button', { name: 'Anulo rezervimin' }))
+    await userEvent.type(screen.getByLabelText('Arsyeja'), 'Punime në rrugë')
+    await userEvent.click(screen.getByRole('button', { name: 'Po, anuloje' }))
+
+    await waitFor(() =>
+      expect(calls.some((r) => route(r, 'POST', `/bookings/${bookingId}/cancel`))).toBe(true),
+    )
+    const request = calls.find((r) => route(r, 'POST', `/bookings/${bookingId}/cancel`))!
+    expect(await request.json()).toEqual({ reason: 'Punime në rrugë' })
+    expect(screen.queryByRole('button', { name: 'Regjistro hyrjen' })).not.toBeInTheDocument()
+    const asked = calls.filter((r) => route(r, 'GET', '/owner/arrivals')).at(-1)!
+    expect(new URL(asked.url).searchParams.get('From')).toBe(
+      new Date(`${toDateInput(later)}T00:00:00`).toISOString(),
+    )
   })
 })

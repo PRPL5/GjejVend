@@ -32,8 +32,8 @@ function BookingRow({ booking, paid }: { booking: Summary; paid: boolean }) {
           </span>
         </span>
         <span className="text-ink-2">
-          {format.dateTime(booking.startsAt)} – {format.time(booking.endsAt)} ·{' '}
-          <span className="tabular font-semibold">{booking.vehiclePlate}</span>
+          {format.period(booking.startsAt, booking.endsAt)} ·{' '}
+          <span className="tabular font-semibold whitespace-nowrap">{booking.vehiclePlate}</span>
         </span>
         <StatusDot tone={statusTones[booking.status]}>{t(`status.${booking.status}`)}</StatusDot>
       </Link>

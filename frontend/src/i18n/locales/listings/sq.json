@@ -184,5 +184,13 @@
     "sentTitle": "Parkingu u dërgua për shqyrtim",
     "sentText": "Do të të njoftojmë kur ta aprovojë ekipi ynë. Deri atëherë mund t’i ndryshosh të dhënat te “Parkingjet e mia”.",
     "openLot": "Hap parkingun"
+  },
+  "delete": {
+    "title": "Fshi parkingun",
+    "text": "Zhduket nga harta dhe nga lista jote. Rezervimet e kaluara dhe të ardhurat mbeten.",
+    "button": "Fshi parkingun",
+    "confirmTitle": "Ta fshijmë këtë parking?",
+    "confirm": "Po, fshije",
+    "keep": "Mbaje"
   }
 }

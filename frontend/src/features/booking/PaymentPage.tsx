@@ -16,10 +16,15 @@ export function PaymentPage() {
         <Card>
           <Notice tone="success">{t('payment.success')}</Notice>
           <p className="text-ink-2">{t('payment.successHint')}</p>
-          <Link className={buttonClass('secondary', 'self-start')} to="/me/invoices">
-            {t('payment.viewInvoices')}
-            <ArrowRight aria-hidden className="size-4" />
-          </Link>
+          <div className="flex flex-wrap gap-3">
+            <Link className={buttonClass('primary')} to={`/bookings/${bookingId}`}>
+              {t('testCheckout.openTicket')}
+              <ArrowRight aria-hidden className="size-4" />
+            </Link>
+            <Link className={buttonClass('secondary')} to="/me/invoices">
+              {t('payment.viewInvoices')}
+            </Link>
+          </div>
         </Card>
       ) : (
         <Card>

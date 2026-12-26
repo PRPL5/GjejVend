@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { ApiError } from '@/api/http'
 import { EmptyState, ErrorMessage, StatusDot } from '@/components/Feedback'
 import { buttonClass, Loading, Notice, PageHeader } from '@/components/ui'
+import { DeleteSection } from './edit/DeleteSection'
 import { DetailsSection } from './edit/DetailsSection'
 import { FeaturesSection } from './edit/FeaturesSection'
 import { HoursSection } from './edit/HoursSection'
@@ -74,6 +75,7 @@ function LotEditor({ lot }: { lot: Lot }) {
       <FeaturesSection locationId={lot.id} />
       <PhotosSection locationId={lot.id} />
       {status === 'Draft' ? <SubmitSection locationId={lot.id} /> : null}
+      <DeleteSection locationId={lot.id} />
     </>
   )
 }
