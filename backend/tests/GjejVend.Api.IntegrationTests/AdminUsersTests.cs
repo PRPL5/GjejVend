@@ -101,4 +101,110 @@ public sealed class AdminUsersTests(DatabaseApiFactory factory) : IClassFixture<
         Assert.Equal(HttpStatusCode.BadRequest, customer.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
     }
+
+    [Fact]
+    public async Task Removing_the_owner_role_takes_the_lots_offline_and_blocks_owner_tools_until_it_is_granted_again()
+    {
+        await using var connection = await factory.OpenAsync();
+        var location = await connection.CreateLocationAsync();
+        var ownerId = await connection.OwnerOfAsync(location);
+        using var admin = factory.ClientFor(await CreateAdminAsync(connection));
+        using var owner = factory.ClientFor(ownerId);
+
+        (await admin.DeleteAsync(new Uri($"/api/admin/users/{ownerId}/roles/Provider", UriKind.Relative))).Dispose();
+        using var blocked = await owner.GetAsync(new Uri("/api/listings/mine", UriKind.Relative));
+        using var hidden = await factory.CreateClient().GetAsync(new Uri($"/api/listings/{location}/public", UriKind.Relative));
+        (await admin.PutAsync(new Uri($"/api/admin/users/{ownerId}/roles/Provider", UriKind.Relative), null)).Dispose();
+        using var restored = await owner.GetAsync(new Uri("/api/listings/mine", UriKind.Relative));
+
+        Assert.Equal(HttpStatusCode.Forbidden, blocked.StatusCode);
+        Assert.Equal("owner_access_removed", await CodeAsync(blocked));
+        Assert.Equal(HttpStatusCode.NotFound, hidden.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, restored.StatusCode);
+        Assert.Equal("draft", await connection.ScalarAsync<string>("SELECT listing_status FROM parking_locations WHERE id = $1", location));
+    }
+
+    [Fact]
+    public async Task A_removed_owner_can_still_check_in_drivers_who_already_booked()
+    {
+        await using var connection = await factory.OpenAsync();
+        var location = await connection.CreateLocationAsync();
+        var ownerId = await connection.OwnerOfAsync(location);
+        var booking = await connection.BookAsync(await connection.CreateUserAsync(), location);
+        await connection.ExecuteAsync("UPDATE bookings SET status = 'confirmed' WHERE id = $1", booking);
+        using var admin = factory.ClientFor(await CreateAdminAsync(connection));
+        using var owner = factory.ClientFor(ownerId);
+
+        (await admin.DeleteAsync(new Uri($"/api/admin/users/{ownerId}/roles/Provider", UriKind.Relative))).Dispose();
+        using var checkIn = await owner.PostAsync(new Uri($"/bookings/{booking}/check-in", UriKind.Relative), null);
+
+        Assert.Equal(HttpStatusCode.OK, checkIn.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("DELETE", "roles/Provider")]
+    [InlineData("PUT", "suspension")]
+    public async Task A_lot_cannot_be_approved_while_its_owner_is_removed_or_suspended(string method, string change)
+    {
+        await using var connection = await factory.OpenAsync();
+        var location = await connection.CreateLocationAsync();
+        var ownerId = await connection.OwnerOfAsync(location);
+        await connection.ExecuteAsync("UPDATE parking_locations SET listing_status = 'pending_review' WHERE id = $1", location);
+        var request = await connection.ScalarAsync<Guid>(
+            "INSERT INTO verification_requests (location_id, submitted_by, document_paths) VALUES ($1, $2, ARRAY['x/a.pdf']) RETURNING id", location, ownerId);
+        using var admin = factory.ClientFor(await CreateAdminAsync(connection));
+        using var message = new HttpRequestMessage(new HttpMethod(method), $"/api/admin/users/{ownerId}/{change}");
+        (await admin.SendAsync(message)).EnsureSuccessStatusCode().Dispose();
+
+        using var approved = await admin.PostAsJsonAsync($"/api/admin/verifications/{request}/review", new { approve = true });
+
+        Assert.Equal(HttpStatusCode.BadRequest, approved.StatusCode);
+        Assert.Equal("pending_review", await connection.ScalarAsync<string>("SELECT listing_status FROM parking_locations WHERE id = $1", location));
+    }
+
+    [Fact]
+    public async Task A_suspended_account_is_locked_out_and_its_lots_go_offline_until_it_is_reactivated()
+    {
+        await using var connection = await factory.OpenAsync();
+        var location = await connection.CreateLocationAsync();
+        var ownerId = await connection.OwnerOfAsync(location);
+        var adminId = await CreateAdminAsync(connection);
+        using var admin = factory.ClientFor(adminId);
+        using var owner = factory.ClientFor(ownerId);
+
+        using var suspended = await admin.PutAsync(new Uri($"/api/admin/users/{ownerId}/suspension", UriKind.Relative), null);
+        using var blocked = await owner.GetAsync(new Uri("/me/profile", UriKind.Relative));
+        var lotStatus = await connection.ScalarAsync<string>("SELECT listing_status FROM parking_locations WHERE id = $1", location);
+        using var reactivated = await admin.DeleteAsync(new Uri($"/api/admin/users/{ownerId}/suspension", UriKind.Relative));
+        using var allowed = await owner.GetAsync(new Uri("/me/profile", UriKind.Relative));
+
+        Assert.Equal("Suspended", (await suspended.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetString());
+        Assert.Equal(HttpStatusCode.Unauthorized, blocked.StatusCode);
+        Assert.Equal("account_suspended", await CodeAsync(blocked));
+        Assert.Equal("draft", lotStatus);
+        Assert.Equal("Active", (await reactivated.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetString());
+        Assert.Equal(HttpStatusCode.OK, allowed.StatusCode);
+        Assert.Equal("""{"status": {"to": "suspended", "from": "active"}}""", await connection.ScalarAsync<string>(
+            "SELECT metadata::text FROM audit_logs WHERE entity_type = 'profiles' AND entity_id = $1 AND actor_id = $2 ORDER BY created_at LIMIT 1", ownerId, adminId));
+    }
+
+    [Fact]
+    public async Task Admins_cannot_suspend_themselves_and_others_cannot_suspend_anyone()
+    {
+        await using var connection = await factory.OpenAsync();
+        var adminId = await CreateAdminAsync(connection);
+        using var admin = factory.ClientFor(adminId);
+        using var driver = factory.ClientFor(await connection.CreateUserAsync());
+
+        using var self = await admin.PutAsync(new Uri($"/api/admin/users/{adminId}/suspension", UriKind.Relative), null);
+        using var unknown = await admin.PutAsync(new Uri($"/api/admin/users/{Guid.NewGuid()}/suspension", UriKind.Relative), null);
+        using var forbidden = await driver.PutAsync(new Uri($"/api/admin/users/{adminId}/suspension", UriKind.Relative), null);
+
+        Assert.Equal("cannot_suspend_self", await CodeAsync(self));
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+    }
+
+    private static async Task<string?> CodeAsync(HttpResponseMessage response) =>
+        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString();
 }

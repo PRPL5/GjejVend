@@ -69,13 +69,16 @@ export async function saveSignInLanguage(language: string): Promise<Profile | nu
       }),
     )
   } catch (error) {
-    if (isDeletedAccount(error)) throw error
+    if (blockedAccount(error)) throw error
     return null
   }
 }
 
-export const isDeletedAccount = (error: unknown) =>
-  error instanceof ApiError && error.code === 'account_deleted'
+export function blockedAccount(error: unknown): 'deleted' | 'suspended' | null {
+  if (!(error instanceof ApiError)) return null
+  if (error.code === 'account_deleted') return 'deleted'
+  return error.code === 'account_suspended' ? 'suspended' : null
+}
 
 export function useDeleteAccount() {
   const queryClient = useQueryClient()

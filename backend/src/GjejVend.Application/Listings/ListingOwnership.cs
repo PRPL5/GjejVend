@@ -1,4 +1,5 @@
 using GjejVend.Application.Common;
+using GjejVend.Domain.Identity;
 using GjejVend.Domain.Listings;
 using GjejVend.Infrastructure.Listings;
 
@@ -16,8 +17,11 @@ public sealed class ListingOwnership(IListingRepository listings, IProviderRepos
     public async Task<ParkingProvider> RequireProviderAsync(CancellationToken ct = default)
     {
         var userId = access.RequireUser();
-        return await providers.FindByOwnerAsync(userId, ct)
+        var provider = await providers.FindByOwnerAsync(userId, ct)
             ?? throw new ForbiddenException("Create your provider profile before listing a lot.");
+        if (!await providers.HasRoleAsync(userId, Role.Provider, ct))
+            throw new Domain.Common.ForbiddenException("owner_access_removed", "Your owner access has been removed.");
+        return provider;
     }
 
     public async Task<ParkingLocation> RequireOwnedLotAsync(Guid locationId, CancellationToken ct = default)

@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { ErrorBox } from '@/components/Feedback'
 import { TextField } from '@/components/Field'
 import { Button, Notice } from '@/components/ui'
-import { isDeletedAccount, profileKeys, saveSignInLanguage } from '@/features/profile/profileApi'
+import { blockedAccount, profileKeys, saveSignInLanguage } from '@/features/profile/profileApi'
 import { AuthFrame, AuthSwitch } from './AuthFrame'
 import { isSignInConfigured, signIn, signOut } from './session'
 import { useReturnTo } from './useReturnTo'
@@ -18,7 +18,7 @@ export function SignInPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState<'invalid' | 'deleted' | 'other' | null>(null)
+  const [failed, setFailed] = useState<'invalid' | 'deleted' | 'suspended' | 'other' | null>(null)
 
   async function submit(event: React.FormEvent) {
     event.preventDefault()
@@ -31,9 +31,10 @@ export function SignInPage() {
       else queryClient.removeQueries({ queryKey: profileKeys.profile })
       navigate(returnTo, { replace: true })
     } catch (error) {
-      if (isDeletedAccount(error)) {
+      const blocked = blockedAccount(error)
+      if (blocked) {
         signOut()
-        setFailed('deleted')
+        setFailed(blocked)
         return
       }
       setFailed(error instanceof Error && error.message === 'invalid' ? 'invalid' : 'other')
@@ -64,11 +65,7 @@ export function SignInPage() {
           />
           {failed ? (
             <ErrorBox>
-              {failed === 'invalid'
-                ? t('auth.invalid')
-                : failed === 'deleted'
-                  ? t('auth.deleted')
-                  : t('common.errors.generic')}
+              {failed === 'other' ? t('common.errors.generic') : t(`auth.${failed}`)}
             </ErrorBox>
           ) : null}
           <Button type="submit" loading={busy} className="mt-2">
