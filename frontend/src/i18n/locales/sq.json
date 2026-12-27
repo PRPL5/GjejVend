@@ -206,7 +206,22 @@
         "Provider": "Hiq pronarin"
       },
       "errors": {
-        "cannot_remove_own_admin": "Nuk mund ta heqësh vetë rolin tënd të adminit."
+        "cannot_remove_own_admin": "Nuk mund ta heqësh vetë rolin tënd të adminit.",
+        "cannot_suspend_self": "Nuk mund ta pezullosh llogarinë tënde."
+      },
+      "suspend": "Pezullo",
+      "reactivate": "Riaktivizo",
+      "suspended": "Llogari e pezulluar",
+      "confirm": {
+        "suspend": {
+          "text": "Ky person nuk mund të hyjë më, të hapë bileta ose të regjistrojë hyrjen e shoferëve, dhe parkingjet e tij hiqen nga harta. Rezervimet ekzistuese nuk anulohen dhe nuk kthehen para.",
+          "submit": "Po, pezulloje"
+        },
+        "removeOwner": {
+          "text": "Parkingjet e këtij pronari hiqen nga harta. Ai mund të regjistrojë ende shoferët që kanë rezervuar. Nëse e bën sërish pronar, çdo parking duhet verifikuar përsëri.",
+          "submit": "Po, hiqe"
+        },
+        "keep": "Kthehu"
       }
     }
   },
@@ -261,7 +276,8 @@
         "weak": "Fjalëkalimi është shumë i dobët. Provo një më të gjatë.",
         "other": "Llogaria nuk u krijua. Provo sërish."
       }
-    }
+    },
+    "suspended": "Kjo llogari është pezulluar. Na shkruaj nëse mendon se është gabim."
   },
   "discover": {
     "hero": {

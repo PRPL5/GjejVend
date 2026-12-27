@@ -106,3 +106,49 @@ test('searching sends the text to the api', async () => {
   expect(await screen.findByText('Nuk u gjet asnjë përdorues.')).toBeInTheDocument()
   expect(calls.some((call) => new URL(call.url).searchParams.get('q') === 'arta')).toBe(true)
 })
+
+test('removing an owner asks first and says what happens to the car parks', async () => {
+  const owner = { ...arta, status: 'Active', roles: ['Customer', 'Provider'] }
+  const calls = mockApi((request) => {
+    if (route(request, 'GET', '/me')) return json(me)
+    if (route(request, 'GET', '/api/admin/users')) return json([owner])
+    if (route(request, 'DELETE', '/api/admin/users/u2/roles/Provider')) return json(arta)
+    return undefined
+  })
+  renderAdmin()
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Hiq pronarin: Arta Krasniqi' }))
+  expect(screen.getByText(/Parkingjet e këtij pronari hiqen nga harta/)).toBeInTheDocument()
+  expect(calls.some((call) => call.method === 'DELETE')).toBe(false)
+  await userEvent.click(screen.getByRole('button', { name: 'Po, hiqe' }))
+
+  await vi.waitFor(() =>
+    expect(calls.some((call) => route(call, 'DELETE', '/api/admin/users/u2/roles/Provider'))).toBe(
+      true,
+    ),
+  )
+})
+
+test('an admin suspends an account and reactivates it, but not their own', async () => {
+  let current = { ...arta, status: 'Active' }
+  mockApi((request) => {
+    if (route(request, 'GET', '/me')) return json(me)
+    if (route(request, 'GET', '/api/admin/users'))
+      return json([{ ...self, status: 'Active' }, current])
+    if (route(request, 'PUT', '/api/admin/users/u2/suspension'))
+      return json((current = { ...arta, status: 'Suspended' }))
+    if (route(request, 'DELETE', '/api/admin/users/u2/suspension'))
+      return json((current = { ...arta, status: 'Active' }))
+    return undefined
+  })
+  renderAdmin()
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Pezullo: Arta Krasniqi' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Po, pezulloje' }))
+
+  expect(await screen.findByText('Llogari e pezulluar')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Riaktivizo: Arta Krasniqi' }))
+  expect(await screen.findByRole('button', { name: 'Pezullo: Arta Krasniqi' })).toBeInTheDocument()
+  expect(screen.queryByText('Llogari e pezulluar')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Pezullo: admin@example.test' })).toBeDisabled()
+})

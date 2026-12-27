@@ -77,12 +77,12 @@ test('a failing profile call does not block signing in', async () => {
   expect(await saveSignInLanguage('en')).toBeNull()
 })
 
-test('a deleted account cannot sign in', async () => {
+test.each(['account_deleted', 'account_suspended'])('%s cannot sign in', async (code) => {
   mockApi((request) =>
     route(request, 'GET', '/me/profile')
-      ? json({ status: 401, title: 'This account has been deleted.', code: 'account_deleted' }, 401)
+      ? json({ status: 401, title: 'Blocked', code }, 401)
       : undefined,
   )
 
-  await expect(saveSignInLanguage('sq')).rejects.toMatchObject({ code: 'account_deleted' })
+  await expect(saveSignInLanguage('sq')).rejects.toMatchObject({ code })
 })

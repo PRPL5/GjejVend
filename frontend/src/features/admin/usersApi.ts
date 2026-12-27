@@ -31,17 +31,25 @@ export function useAdminUsers(query: string) {
   })
 }
 
-export function useChangeRole() {
+type UserChange = { userId: string } & ({ role: Role; grant: boolean } | { suspend: boolean })
+
+function sendChange(change: UserChange) {
+  if ('role' in change) {
+    const params = { params: { path: { userId: change.userId, role: change.role } } }
+    return change.grant
+      ? api.PUT('/api/admin/users/{userId}/roles/{role}', params)
+      : api.DELETE('/api/admin/users/{userId}/roles/{role}', params)
+  }
+  const params = { params: { path: { userId: change.userId } } }
+  return change.suspend
+    ? api.PUT('/api/admin/users/{userId}/suspension', params)
+    : api.DELETE('/api/admin/users/{userId}/suspension', params)
+}
+
+export function useChangeUser() {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: ({ userId, role, grant }: { userId: string; role: Role; grant: boolean }) => {
-      const params = { params: { path: { userId, role } } }
-      return unwrap(
-        grant
-          ? api.PUT('/api/admin/users/{userId}/roles/{role}', params)
-          : api.DELETE('/api/admin/users/{userId}/roles/{role}', params),
-      )
-    },
+    mutationFn: (change: UserChange) => unwrap(sendChange(change)),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ['admin', 'users'] })
       void client.invalidateQueries({ queryKey: meKey })

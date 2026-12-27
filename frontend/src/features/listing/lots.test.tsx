@@ -75,6 +75,17 @@ test('my lots lists each car park with its status in words', async () => {
   expect(screen.getByText('I pezulluar')).toBeInTheDocument()
 })
 
+test('a removed owner is told why the car parks are gone', async () => {
+  mockApi((request) =>
+    route(request, 'GET', '/api/listings/mine')
+      ? json({ code: 'owner_access_removed', title: 'Removed' }, 403)
+      : undefined,
+  )
+  renderWithProviders(<MyLotsPage />)
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Qasja jote si pronar është hequr.')
+})
+
 test('a car park in review explains the verification', async () => {
   mockApi((request) =>
     route(request, 'GET', '/api/listings/mine')

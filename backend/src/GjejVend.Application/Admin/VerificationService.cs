@@ -1,6 +1,7 @@
 using GjejVend.Application.Common;
 using GjejVend.Application.Listings;
 using GjejVend.Domain.Engagement;
+using GjejVend.Domain.Identity;
 using GjejVend.Domain.Listings;
 using GjejVend.Domain.Moderation;
 using GjejVend.Infrastructure.Persistence;
@@ -42,6 +43,8 @@ public sealed class VerificationService(GjejVendDbContext db, AccessGuard access
             throw new BusinessRuleException("This request was already reviewed.");
         if (!approve && string.IsNullOrWhiteSpace(notes))
             throw new BusinessRuleException("Tell the owner why the request was rejected.");
+        if (approve && !await IsActiveOwnerAsync(request.SubmittedBy, ct))
+            throw new BusinessRuleException("This owner is suspended or no longer an owner, so the request cannot be approved.");
 
         request.Status = approve ? VerificationRequestStatus.Approved : VerificationRequestStatus.Rejected;
         request.ReviewerId = adminId;
@@ -73,6 +76,10 @@ public sealed class VerificationService(GjejVendDbContext db, AccessGuard access
 
         return (await ToItemsAsync([request], ct))[0];
     }
+
+    private Task<bool> IsActiveOwnerAsync(Guid userId, CancellationToken ct) =>
+        db.Set<UserRole>().AnyAsync(r => r.UserId == userId && r.Role == Role.Provider
+            && db.Set<Profile>().Any(p => p.Id == userId && p.Status == AccountStatus.Active), ct);
 
     private async Task<string> ApplyDecisionAsync(VerificationRequest request, bool approve, CancellationToken ct)
     {

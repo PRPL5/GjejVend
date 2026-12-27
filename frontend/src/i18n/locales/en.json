@@ -206,7 +206,22 @@
         "Provider": "Remove owner"
       },
       "errors": {
-        "cannot_remove_own_admin": "You cannot remove your own admin role."
+        "cannot_remove_own_admin": "You cannot remove your own admin role.",
+        "cannot_suspend_self": "You cannot suspend your own account."
+      },
+      "suspend": "Suspend",
+      "reactivate": "Reactivate",
+      "suspended": "Account suspended",
+      "confirm": {
+        "suspend": {
+          "text": "This person can no longer sign in, open tickets or check drivers in, and their car parks are taken off the map. Existing bookings are not cancelled or refunded.",
+          "submit": "Yes, suspend"
+        },
+        "removeOwner": {
+          "text": "This owner's car parks are taken off the map. They can still check in drivers who already booked. If you make them an owner again, each car park must be verified again.",
+          "submit": "Yes, remove"
+        },
+        "keep": "Go back"
       }
     }
   },
@@ -261,7 +276,8 @@
         "weak": "The password is too weak. Try a longer one.",
         "other": "The account was not created. Try again."
       }
-    }
+    },
+    "suspended": "This account has been suspended. Contact us if you think this is a mistake."
   },
   "discover": {
     "hero": {

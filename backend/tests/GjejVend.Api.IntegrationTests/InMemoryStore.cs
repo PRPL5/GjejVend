@@ -62,6 +62,10 @@ public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IL
         return Task.CompletedTask;
     }
 
+    public Task SuspendAsync(Guid userId, CancellationToken ct = default) => Task.CompletedTask;
+
+    public Task ReactivateAsync(Guid userId, CancellationToken ct = default) => Task.CompletedTask;
+
     public Task<ParkingProvider?> FindByOwnerAsync(Guid ownerId, CancellationToken ct = default) =>
         Task.FromResult(_providers.TryGetValue(ownerId, out var p) ? p : null);
 

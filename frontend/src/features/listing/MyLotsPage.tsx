@@ -16,7 +16,10 @@ export const listingTones: Record<ListingStatus, Tone> = {
 export function MyLotsPage() {
   const { t } = useTranslation('listings')
   const lots = useMyLots()
-  const notAnOwnerYet = lots.error instanceof ApiError && lots.error.status === 403
+  const notAnOwnerYet =
+    lots.error instanceof ApiError &&
+    lots.error.status === 403 &&
+    lots.error.code !== 'owner_access_removed'
 
   const add = (
     <Link to="/owner/listings/new" className={buttonClass('primary')}>

@@ -79,7 +79,7 @@ public interface IProfileService
 
     Task DeleteAccountAsync(CancellationToken ct = default);
 
-    Task<bool> IsDeletedAsync(Guid userId, CancellationToken ct = default);
+    Task<AccountStatus?> GetStatusAsync(Guid userId, CancellationToken ct = default);
 }
 
 public sealed partial class ProfileService(
@@ -196,8 +196,8 @@ public sealed partial class ProfileService(
         await profiles.DeleteAccountAsync(profile, ct);
     }
 
-    public async Task<bool> IsDeletedAsync(Guid userId, CancellationToken ct = default) =>
-        await profiles.GetStatusAsync(userId, ct) == AccountStatus.Deleted;
+    public Task<AccountStatus?> GetStatusAsync(Guid userId, CancellationToken ct = default) =>
+        profiles.GetStatusAsync(userId, ct);
 
     private async Task<Profile> RequireProfileAsync(Guid userId, CancellationToken ct) =>
         await profiles.FindProfileAsync(userId, ct) ?? throw new NotFoundException("Profile not found.");
