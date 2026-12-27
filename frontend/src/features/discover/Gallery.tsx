@@ -73,6 +73,30 @@ export function PhotoViewer({ urls, name, start, onClose }: ViewerProps) {
   )
 }
 
+export function PhotoButton({
+  url,
+  alt,
+  onClick,
+}: {
+  url: string
+  alt: string
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="group isolate size-full min-h-0 cursor-zoom-in overflow-hidden focus-visible:-outline-offset-4"
+    >
+      <img
+        src={url}
+        alt={alt}
+        className="relative -z-1 size-full object-cover transition-transform duration-(--duration-enter) ease-(--ease-out) group-hover:scale-103 group-focus-visible:scale-103"
+      />
+    </button>
+  )
+}
+
 export function Gallery({ locationId, name }: { locationId: string; name: string }) {
   const { t } = useTranslation()
   const photos = usePhotos(locationId)
@@ -91,14 +115,7 @@ export function Gallery({ locationId, name }: { locationId: string; name: string
   }
 
   const thumbnail = (url: string, index: number, alt: string) => (
-    <button
-      key={url}
-      type="button"
-      onClick={() => setViewing(index)}
-      className="min-h-0 cursor-zoom-in focus-visible:-outline-offset-4"
-    >
-      <img src={url} alt={alt} className="size-full object-cover" />
-    </button>
+    <PhotoButton key={url} url={url} alt={alt} onClick={() => setViewing(index)} />
   )
   const [first = '', ...rest] = urls
 
