@@ -58,10 +58,9 @@ function FindForm({ hoods }: { hoods: string[] }) {
   }
 
   const field =
-    'flex min-h-15 min-w-0 flex-col justify-center gap-0.5 rounded-[1.25rem] px-4 text-left transition-colors hover:bg-paper-2'
+    'flex min-h-15 min-w-0 flex-col justify-center gap-0.5 rounded-[1.25rem] px-4 text-left transition-colors hover:bg-paper-2 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-ink'
   const label = 'text-xs font-semibold text-ink-3'
-  const control =
-    'w-full min-w-0 border-0 border-b border-field-edge bg-transparent pb-0.5 font-bold text-ink focus-visible:outline-offset-4'
+  const control = 'w-full min-w-0 bg-transparent font-bold text-ink outline-none'
 
   return (
     <form

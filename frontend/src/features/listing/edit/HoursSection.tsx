@@ -89,7 +89,7 @@ function WeekForm({
                   <input
                     type="time"
                     aria-label={`${name}, ${t('hours.opens')}`}
-                    className="min-h-11 rounded-control border border-field-edge bg-surface px-3 text-base"
+                    className="min-h-11 rounded-control border border-field-edge bg-surface px-3 text-base focus-visible:-outline-offset-1"
                     value={day.opensAt}
                     onChange={(e) => change(day.weekday, { opensAt: e.target.value })}
                     required
@@ -98,7 +98,7 @@ function WeekForm({
                   <input
                     type="time"
                     aria-label={`${name}, ${t('hours.closes')}`}
-                    className="min-h-11 rounded-control border border-field-edge bg-surface px-3 text-base"
+                    className="min-h-11 rounded-control border border-field-edge bg-surface px-3 text-base focus-visible:-outline-offset-1"
                     value={day.closesAt}
                     onChange={(e) => change(day.weekday, { closesAt: e.target.value })}
                     required
