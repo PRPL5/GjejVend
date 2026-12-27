@@ -77,7 +77,10 @@ public sealed class SpaceService(ISpaceRepository spaces, IListingOwnership owne
     {
         await ownership.RequireOwnedLotAsync(locationId, ct);
         var space = await spaces.FindAsync(locationId, spaceId, ct) ?? throw new NotFoundException("Space not found.");
-        space.DeletedAt = clock.GetUtcNow().UtcDateTime;
+        var now = clock.GetUtcNow().UtcDateTime;
+        if (await spaces.HasOpenBookingsAsync(spaceId, now, ct))
+            throw new ConflictException("space_has_open_bookings", "This space still has current or upcoming bookings.");
+        space.DeletedAt = now;
         await spaces.SaveChangesAsync(ct);
     }
 

@@ -340,7 +340,7 @@ public sealed class BookingApiTests(DatabaseApiFactory factory) : IClassFixture<
         var customer = await connection.CreateUserAsync();
         using var client = factory.ClientFor(customer);
         var unattended = await CreateAsync(client, location);
-        var parked = await CreateAsync(client, location);
+        var parked = await CreateAsync(client, location, DateTimeOffset.UtcNow.AddHours(5));
         await ConfirmAsync(unattended);
         await ConfirmAsync(parked);
         await connection.ExecuteAsync("UPDATE bookings SET status = 'active' WHERE id = $1", parked);
@@ -453,4 +453,56 @@ public sealed class BookingApiTests(DatabaseApiFactory factory) : IClassFixture<
 
     private static async Task<string?> CodeAsync(HttpResponseMessage response) =>
         (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString();
+
+    [Fact]
+    public async Task Owner_cannot_check_a_driver_in_long_before_the_start()
+    {
+        await using var connection = await factory.OpenAsync();
+        var location = await connection.CreateLocationAsync();
+        using var customer = factory.ClientFor(await connection.CreateUserAsync());
+        using var owner = factory.ClientFor(await OwnerOfAsync(connection, location));
+        var booking = await CreateAsync(customer, location, DateTimeOffset.UtcNow.AddDays(3), 2);
+        await ConfirmAsync(booking);
+        var token = (await customer.GetFromJsonAsync<JsonElement>($"/bookings/{booking}")).GetProperty("ticketToken").GetString();
+
+        using var manual = await owner.PostAsync(new Uri($"/bookings/{booking}/check-in", UriKind.Relative), null);
+        using var scanned = await owner.PostAsJsonAsync("/bookings/check-in", new { locationId = location, token });
+
+        Assert.Equal("booking_check_in_too_early", await CodeAsync(manual));
+        Assert.Equal("booking_check_in_too_early", await CodeAsync(scanned));
+        Assert.Equal("confirmed", await connection.ScalarAsync<string>("SELECT status FROM bookings WHERE id = $1", booking));
+    }
+
+    [Fact]
+    public async Task A_booking_at_a_lot_with_named_spaces_shows_the_space_to_driver_and_owner()
+    {
+        await using var connection = await factory.OpenAsync();
+        var location = await connection.CreateLocationAsync(inventoryMode: "spaces");
+        await connection.AddSpaceAsync(location, "B7");
+        using var customer = factory.ClientFor(await connection.CreateUserAsync());
+        using var owner = factory.ClientFor(await OwnerOfAsync(connection, location));
+        var booking = await CreateAsync(customer, location);
+        await ConfirmAsync(booking);
+        var from = Uri.EscapeDataString(DateTimeOffset.UtcNow.ToString("O"));
+        var to = Uri.EscapeDataString(DateTimeOffset.UtcNow.AddDays(1).ToString("O"));
+
+        var ticket = await customer.GetFromJsonAsync<JsonElement>($"/bookings/{booking}");
+        var arrivals = await owner.GetFromJsonAsync<JsonElement>($"/owner/arrivals?from={from}&to={to}");
+
+        Assert.Equal("B7", ticket.GetProperty("spaceLabel").GetString());
+        Assert.Equal("B7", Assert.Single(arrivals.EnumerateArray()).GetProperty("spaceLabel").GetString());
+    }
+
+    [Fact]
+    public async Task Holding_too_many_unpaid_bookings_returns_a_clear_conflict()
+    {
+        await using var connection = await factory.OpenAsync();
+        using var customer = factory.ClientFor(await connection.CreateUserAsync());
+        for (var i = 0; i < 3; i++) await CreateAsync(customer, await connection.CreateLocationAsync());
+
+        using var refused = await customer.PostAsJsonAsync("/bookings", Booking(await connection.CreateLocationAsync()));
+
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        Assert.Equal("booking_too_many_unpaid", await CodeAsync(refused));
+    }
 }

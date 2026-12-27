@@ -23,6 +23,7 @@ internal static class TestData
         double longitude = 21.1655)
     {
         var ownerId = await connection.CreateUserAsync();
+        await connection.ExecuteAsync("INSERT INTO user_roles (user_id, role) VALUES ($1, 'provider')", ownerId);
         var providerId = await connection.ScalarAsync<Guid>(
             "INSERT INTO parking_providers (owner_id, display_name) VALUES ($1, 'Provider') RETURNING id", ownerId);
         var locationId = await connection.ScalarAsync<Guid>(
@@ -41,9 +42,14 @@ internal static class TestData
         return locationId;
     }
 
-    public static Task<Guid> AddSpaceAsync(this NpgsqlConnection connection, Guid locationId) =>
+    public static Task<Guid> OwnerOfAsync(this NpgsqlConnection connection, Guid locationId) =>
         connection.ScalarAsync<Guid>(
-            "INSERT INTO parking_spaces (location_id, label, vehicle_type) VALUES ($1, $2, 'car') RETURNING id", locationId, Guid.NewGuid().ToString());
+            "SELECT p.owner_id FROM parking_locations l JOIN parking_providers p ON p.id = l.provider_id WHERE l.id = $1", locationId);
+
+    public static Task<Guid> AddSpaceAsync(this NpgsqlConnection connection, Guid locationId, string? label = null, string vehicleType = "car") =>
+        connection.ScalarAsync<Guid>(
+            "INSERT INTO parking_spaces (location_id, label, vehicle_type) VALUES ($1, $2, $3) RETURNING id",
+            locationId, label ?? Guid.NewGuid().ToString(), vehicleType);
 
     public static Task<Guid> BookAsync(this NpgsqlConnection connection, Guid customerId, Guid locationId, int startHours = 1, int endHours = 4, Guid? spaceId = null) =>
         connection.ScalarAsync<Guid>(

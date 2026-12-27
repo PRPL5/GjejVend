@@ -645,6 +645,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/users/{userId}/suspension": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AdminUserResponse"];
+                        "application/json": components["schemas"]["AdminUserResponse"];
+                        "text/json": components["schemas"]["AdminUserResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    userId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AdminUserResponse"];
+                        "application/json": components["schemas"]["AdminUserResponse"];
+                        "text/json": components["schemas"]["AdminUserResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/listings/{locationId}/availability": {
         parameters: {
             query?: never;
@@ -3568,12 +3630,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        AccountStatus: "Active" | "Suspended" | "Deleted";
         AdminUserResponse: {
             /** Format: uuid */
             id?: string;
             email?: string | null;
             firstName?: string | null;
             lastName?: string | null;
+            status?: components["schemas"]["AccountStatus"];
             roles?: components["schemas"]["Role"][] | null;
         };
         AmenityResponse: {
@@ -3589,6 +3654,7 @@ export interface components {
             /** Format: uuid */
             locationId?: string;
             locationName?: string | null;
+            spaceLabel?: string | null;
             vehiclePlate?: string | null;
             vehicleType?: components["schemas"]["VehicleType"];
             /** Format: date-time */
@@ -4305,6 +4371,7 @@ export interface components {
             longitude?: number;
             arrivalInstructions?: string | null;
             accessInstructions?: string | null;
+            spaceLabel?: string | null;
             vehiclePlate?: string | null;
             vehicleType?: components["schemas"]["VehicleType"];
             /** Format: date-time */

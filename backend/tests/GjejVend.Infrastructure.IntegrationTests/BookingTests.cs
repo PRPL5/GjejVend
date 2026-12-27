@@ -269,4 +269,129 @@ public sealed class BookingTests(DatabaseFixture database)
         Assert.False(await connection.ScalarAsync<bool>(
             "SELECT bool_or(metadata ? 'ticket_token') FROM audit_logs WHERE entity_type = 'bookings' AND entity_id = $1", booking));
     }
+
+    [Fact]
+    public async Task A_driver_can_hold_three_unpaid_bookings_at_most()
+    {
+        await using var connection = await database.OpenAsync();
+        var customer = await connection.CreateUserAsync();
+        var holds = new List<Guid>();
+        for (var i = 0; i < 3; i++)
+        {
+            holds.Add(await connection.BookAsync(customer, await connection.CreateLocationAsync()));
+        }
+
+        var location = await connection.CreateLocationAsync();
+        var error = await connection.FailureAsync(TestData.BookSql(1, 2), customer, location);
+        await connection.ExecuteAsync("UPDATE bookings SET expires_at = now() - interval '1 minute' WHERE id = $1", holds[0]);
+        await connection.BookAsync(customer, location);
+        await connection.ExecuteAsync("UPDATE bookings SET status = 'confirmed' WHERE id = $1", holds[1]);
+        await connection.BookAsync(customer, await connection.CreateLocationAsync());
+
+        Assert.Equal("booking_too_many_unpaid", error);
+    }
+
+    [Fact]
+    public async Task Parallel_bookings_at_different_lots_respect_the_unpaid_limit()
+    {
+        await using var setup = await database.OpenAsync();
+        var customer = await setup.CreateUserAsync();
+        var locations = new List<Guid>();
+        for (var i = 0; i < 8; i++)
+        {
+            locations.Add(await setup.CreateLocationAsync());
+        }
+
+        var errors = await Task.WhenAll(locations.Select(async location =>
+        {
+            await using var connection = await database.OpenAsync();
+            try
+            {
+                await connection.BookAsync(customer, location);
+                return null;
+            }
+            catch (Npgsql.PostgresException exception)
+            {
+                return exception.MessageText;
+            }
+        }));
+
+        Assert.Equal(3, errors.Count(error => error is null));
+        Assert.All(errors.Where(error => error is not null), error => Assert.Equal("booking_too_many_unpaid", error));
+    }
+
+    [Fact]
+    public async Task A_driver_cannot_book_the_same_plate_twice_for_overlapping_times_at_one_lot()
+    {
+        await using var connection = await database.OpenAsync();
+        var customer = await connection.CreateUserAsync();
+        var location = await connection.CreateLocationAsync(capacity: 5);
+        await connection.BookAsync(customer, location, 1, 4);
+
+        var error = await connection.FailureAsync(
+            "SELECT create_booking($1, $2, now() + interval '3 hours', now() + interval '5 hours', 'ab-123 cd', 'car')", customer, location);
+        await connection.BookAsync(customer, location, 4, 5);
+        await connection.BookAsync(await connection.CreateUserAsync(), location, 1, 4);
+
+        Assert.Equal("booking_duplicate_plate", error);
+    }
+
+    [Fact]
+    public async Task A_lot_with_named_spaces_assigns_a_free_one_until_it_is_full()
+    {
+        await using var connection = await database.OpenAsync();
+        var location = await connection.CreateLocationAsync(inventoryMode: "spaces");
+        await connection.AddSpaceAsync(location, "A1");
+        await connection.AddSpaceAsync(location, "A2");
+
+        var first = await connection.BookAsync(await connection.CreateUserAsync(), location);
+        var second = await connection.BookAsync(await connection.CreateUserAsync(), location);
+        var error = await connection.FailureAsync(TestData.BookSql(1, 2), await connection.CreateUserAsync(), location);
+
+        Assert.Equal("A1", await SpaceLabelAsync(connection, first));
+        Assert.Equal("A2", await SpaceLabelAsync(connection, second));
+        Assert.Equal("booking_no_capacity", error);
+    }
+
+    [Fact]
+    public async Task Parallel_bookings_at_a_lot_with_named_spaces_get_different_spaces()
+    {
+        await using var setup = await database.OpenAsync();
+        var location = await setup.CreateLocationAsync(inventoryMode: "spaces");
+        var customers = new List<Guid>();
+        for (var i = 0; i < 4; i++)
+        {
+            await setup.AddSpaceAsync(location);
+            customers.Add(await setup.CreateUserAsync());
+        }
+
+        await Task.WhenAll(customers.Select(async customer =>
+        {
+            await using var connection = await database.OpenAsync();
+            await connection.BookAsync(customer, location);
+        }));
+
+        Assert.Equal(4L, await setup.ScalarAsync<long>("SELECT count(DISTINCT space_id) FROM bookings WHERE location_id = $1", location));
+    }
+
+    [Fact]
+    public async Task Assigned_spaces_suit_the_vehicle()
+    {
+        await using var connection = await database.OpenAsync();
+        var location = await connection.CreateLocationAsync(inventoryMode: "spaces");
+        await connection.AddSpaceAsync(location, "A1", "motorcycle");
+        await connection.AddSpaceAsync(location, "A2", "van");
+        await connection.AddSpaceAsync(location, "A3");
+
+        var car = await connection.BookAsync(await connection.CreateUserAsync(), location);
+        var secondCar = await connection.BookAsync(await connection.CreateUserAsync(), location);
+        var error = await connection.FailureAsync(TestData.BookSql(1, 2), await connection.CreateUserAsync(), location);
+
+        Assert.Equal("A3", await SpaceLabelAsync(connection, car));
+        Assert.Equal("A2", await SpaceLabelAsync(connection, secondCar));
+        Assert.Equal("booking_no_matching_space", error);
+    }
+
+    private static Task<string> SpaceLabelAsync(Npgsql.NpgsqlConnection connection, Guid booking) =>
+        connection.ScalarAsync<string>("SELECT s.label FROM bookings b JOIN parking_spaces s ON s.id = b.space_id WHERE b.id = $1", booking);
 }

@@ -327,7 +327,7 @@ public sealed class PaymentFlowTests(DatabaseFixture database)
         await driver.Refunds.RefundCancelledBookingAsync(refunded, DateTime.UtcNow);
         await MoveLedgerBackAsync(connection, providerId, days: 5);
         for (var i = 0; i < 2; i++)
-            await PayAndConfirmAsync(driver, await connection.BookAsync(customer, location, startHours: 210, endHours: 213));
+            await PayAndConfirmAsync(driver, await connection.BookAsync(customer, location, startHours: 210 + (3 * i), endHours: 213 + (3 * i)));
         await MoveLedgerBackAsync(connection, providerId, days: 2);
         var second = await payouts.RecordAsync(providerId, today.AddDays(-3), today.AddDays(-1), "BANK-2");
 

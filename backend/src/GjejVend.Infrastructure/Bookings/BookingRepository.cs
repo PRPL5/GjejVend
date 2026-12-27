@@ -13,6 +13,8 @@ internal sealed class BookingRepository(GjejVendDbContext context) : IBookingRep
 
     private IQueryable<ParkingLocation> Locations => context.Set<ParkingLocation>();
 
+    private IQueryable<ParkingSpace> Spaces => context.Set<ParkingSpace>();
+
     private IQueryable<ParkingProvider> Providers => context.Set<ParkingProvider>();
 
     public Task<Booking> CreateAsync(NewBooking booking, CancellationToken cancellationToken)
@@ -87,6 +89,7 @@ internal sealed class BookingRepository(GjejVendDbContext context) : IBookingRep
                 x.Location.Longitude,
                 x.Location.ArrivalInstructions,
                 x.Booking.Status == BookingStatus.Confirmed || x.Booking.Status == BookingStatus.Active ? x.Location.AccessInstructions : null,
+                Spaces.Where(s => s.Id == x.Booking.SpaceId).Select(s => s.Label).FirstOrDefault(),
                 x.Booking.VehiclePlate,
                 x.Booking.VehicleType,
                 x.Booking.StartsAt,
@@ -147,6 +150,7 @@ internal sealed class BookingRepository(GjejVendDbContext context) : IBookingRep
                 x.Booking.Status,
                 x.Location.Id,
                 x.Location.Name,
+                Spaces.Where(s => s.Id == x.Booking.SpaceId).Select(s => s.Label).FirstOrDefault(),
                 x.Booking.VehiclePlate,
                 x.Booking.VehicleType,
                 x.Booking.StartsAt,
