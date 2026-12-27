@@ -277,7 +277,25 @@
         "other": "The account was not created. Try again."
       }
     },
-    "suspended": "This account has been suspended. Contact us if you think this is a mistake."
+    "suspended": "This account has been suspended. Contact us if you think this is a mistake.",
+    "forgot": {
+      "link": "Forgot your password?",
+      "title": "Forgot password",
+      "intro": "Enter your email and we will send you a link to choose a new password.",
+      "submit": "Send link",
+      "sent": "If {{email}} has an account, we sent it a link. Open it to choose a new password. Check your spam folder too.",
+      "wait": "You asked for too many links. Wait a while, then try again.",
+      "remembered": "Remember it?"
+    },
+    "reset": {
+      "title": "New password",
+      "password": "New password",
+      "submit": "Save password",
+      "same": "Choose a password that differs from the old one.",
+      "expired": "This link no longer works. Links can be used once and for a short time.",
+      "again": "Ask for a new link",
+      "done": "Your password was changed. Sign in with the new one."
+    }
   },
   "discover": {
     "hero": {

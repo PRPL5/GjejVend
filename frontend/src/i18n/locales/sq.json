@@ -277,7 +277,25 @@
         "other": "Llogaria nuk u krijua. Provo sërish."
       }
     },
-    "suspended": "Kjo llogari është pezulluar. Na shkruaj nëse mendon se është gabim."
+    "suspended": "Kjo llogari është pezulluar. Na shkruaj nëse mendon se është gabim.",
+    "forgot": {
+      "link": "Ke harruar fjalëkalimin?",
+      "title": "Fjalëkalim i harruar",
+      "intro": "Shkruaj emailin dhe të dërgojmë një lidhje për të zgjedhur një fjalëkalim të ri.",
+      "submit": "Dërgo lidhjen",
+      "sent": "Nëse {{email}} ka llogari, i dërguam një lidhje. Hape për të zgjedhur një fjalëkalim të ri. Shiko edhe te mesazhet e padëshiruara.",
+      "wait": "Ke kërkuar shumë lidhje. Prit pak, pastaj provo sërish.",
+      "remembered": "E kujtove?"
+    },
+    "reset": {
+      "title": "Fjalëkalim i ri",
+      "password": "Fjalëkalimi i ri",
+      "submit": "Ruaj fjalëkalimin",
+      "same": "Zgjidh një fjalëkalim tjetër nga ai i vjetri.",
+      "expired": "Kjo lidhje nuk vlen më. Lidhjet përdoren një herë dhe vlejnë për pak kohë.",
+      "again": "Kërko një lidhje të re",
+      "done": "Fjalëkalimi u ndryshua. Hyr me fjalëkalimin e ri."
+    }
   },
   "discover": {
     "hero": {

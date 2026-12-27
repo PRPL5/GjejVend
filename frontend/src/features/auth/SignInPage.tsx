@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBox } from '@/components/Feedback'
 import { TextField } from '@/components/Field'
 import { Button, Notice } from '@/components/ui'
@@ -15,6 +15,8 @@ export function SignInPage() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const returnTo = useReturnTo()
+  const passwordChanged = (useLocation().state as { passwordChanged?: boolean } | null)
+    ?.passwordChanged
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -47,6 +49,7 @@ export function SignInPage() {
     <AuthFrame title={t('auth.title')}>
       {isSignInConfigured() ? (
         <form onSubmit={submit} className="flex flex-col gap-4">
+          {passwordChanged ? <Notice tone="success">{t('auth.reset.done')}</Notice> : null}
           <TextField
             label={t('auth.email')}
             type="email"
@@ -63,6 +66,12 @@ export function SignInPage() {
             value={password}
             onChange={(event) => setPassword(event.target.value)}
           />
+          <Link
+            to="/forgot-password"
+            className="-my-2 inline-flex min-h-11 items-center self-start text-sm font-semibold text-ink underline underline-offset-4"
+          >
+            {t('auth.forgot.link')}
+          </Link>
           {failed ? (
             <ErrorBox>
               {failed === 'other' ? t('common.errors.generic') : t(`auth.${failed}`)}

@@ -1,6 +1,8 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { AdminLayout } from '@/features/admin/AdminLayout'
 import { AdminUsersPage } from '@/features/admin/AdminUsersPage'
+import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
+import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage'
 import { SignInPage } from '@/features/auth/SignInPage'
 import { SignUpPage } from '@/features/auth/SignUpPage'
 import { HomePage } from '@/features/discover/HomePage'
@@ -22,6 +24,8 @@ import { m3AdminRoutes, m3Routes } from './m3Routes'
 export const router = createBrowserRouter([
   { path: '/sign-in', element: <SignInPage />, errorElement: <CrashPage /> },
   { path: '/sign-up', element: <SignUpPage />, errorElement: <CrashPage /> },
+  { path: '/forgot-password', element: <ForgotPasswordPage />, errorElement: <CrashPage /> },
+  { path: '/reset-password', element: <ResetPasswordPage />, errorElement: <CrashPage /> },
   {
     element: <AppShell />,
     errorElement: <CrashPage />,
