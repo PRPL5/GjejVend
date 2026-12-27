@@ -52,12 +52,29 @@ interface TokenResponse {
   user?: { email?: string }
 }
 
-async function requestToken(grantType: 'password' | 'refresh_token', body: Record<string, string>): Promise<TokenResponse> {
-  const response = await fetch(`${SUPABASE_URL.replace(/\/$/, '')}/auth/v1/token?grant_type=${grantType}`, {
-    method: 'POST',
-    headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+interface AuthError {
+  error_code?: string
+  code?: string | number
+  msg?: string
+}
+
+const errorCode = (body: AuthError): string =>
+  body.error_code ?? (typeof body.code === 'string' ? body.code : '')
+
+function authRequest(method: 'POST' | 'PUT', path: string, body: unknown, accessToken?: string): Promise<Response> {
+  return fetch(`${SUPABASE_URL.replace(/\/$/, '')}/auth/v1/${path}`, {
+    method,
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      'Content-Type': 'application/json',
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+    },
     body: JSON.stringify(body),
   })
+}
+
+async function requestToken(grantType: 'password' | 'refresh_token', body: Record<string, string>): Promise<TokenResponse> {
+  const response = await authRequest('POST', `token?grant_type=${grantType}`, body)
   if (!response.ok) throw new Error(response.status === 400 || response.status === 401 ? 'invalid' : `HTTP ${response.status}`)
   return (await response.json()) as TokenResponse
 }
@@ -86,22 +103,14 @@ export interface SignUpInput {
 export type SignUpResult = 'signedIn' | 'confirmEmail'
 
 export async function signUp(input: SignUpInput): Promise<SignUpResult> {
-  const response = await fetch(`${SUPABASE_URL.replace(/\/$/, '')}/auth/v1/signup`, {
-    method: 'POST',
-    headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      email: input.email,
-      password: input.password,
-      data: { first_name: input.firstName, last_name: input.lastName },
-    }),
+  const response = await authRequest('POST', 'signup', {
+    email: input.email,
+    password: input.password,
+    data: { first_name: input.firstName, last_name: input.lastName },
   })
-  const body = (await response.json().catch(() => ({}))) as Partial<TokenResponse> & {
-    error_code?: string
-    code?: string | number
-    msg?: string
-  }
+  const body = (await response.json().catch(() => ({}))) as Partial<TokenResponse> & AuthError
   if (!response.ok) {
-    const code = body.error_code ?? (typeof body.code === 'string' ? body.code : '')
+    const code = errorCode(body)
     if (
       code === 'user_already_exists' ||
       code === 'email_exists' ||
@@ -114,6 +123,22 @@ export async function signUp(input: SignUpInput): Promise<SignUpResult> {
   if (!body.access_token) return 'confirmEmail'
   useSession.getState().setSession(toSession(body as TokenResponse, input.email))
   return 'signedIn'
+}
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  const redirectTo = encodeURIComponent(`${window.location.origin}/reset-password`)
+  const response = await authRequest('POST', `recover?redirect_to=${redirectTo}`, { email })
+  if (!response.ok) throw new Error(response.status === 429 ? 'wait' : `HTTP ${response.status}`)
+}
+
+export async function changePassword(recoveryToken: string, password: string): Promise<void> {
+  const response = await authRequest('PUT', 'user', { password }, recoveryToken)
+  if (response.ok) return
+  if (response.status === 401 || response.status === 403) throw new Error('expired')
+  const code = errorCode((await response.json().catch(() => ({}))) as AuthError)
+  if (code === 'same_password') throw new Error('same')
+  if (code === 'weak_password') throw new Error('weak')
+  throw new Error(`HTTP ${response.status}`)
 }
 
 export function signOut(): void {
