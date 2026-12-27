@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
 import { json, mockApi, renderWithProviders, route } from '@/test-utils'
 import { BookingCard, initialStay, nextQuarter } from './BookingCard'
-import { LotArrival, LotReview } from './LotAbout'
+import { LotArrival, LotReviews } from './LotAbout'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -95,7 +95,7 @@ test('arrival steps are shown one per line, and the newest review with the owner
   renderWithProviders(
     <>
       <LotArrival locationId="l1" />
-      <LotReview locationId="l1" />
+      <LotReviews locationId="l1" />
     </>,
   )
 
@@ -105,4 +105,39 @@ test('arrival steps are shown one per line, and the newest review with the owner
   expect(screen.getByLabelText('4 yje nga 5')).toBeInTheDocument()
   expect(screen.getByText('Faleminderit!')).toBeInTheDocument()
   await waitFor(() => expect(screen.queryByText('Kodi')).not.toBeInTheDocument())
+})
+
+test('three reviews show first and the button opens five more at a time', async () => {
+  const all = Array.from({ length: 10 }, (_, index) => ({
+    id: `r${index}`,
+    rating: 4,
+    comment: `Koment ${index + 1}`,
+    createdAt: '2026-12-20T10:00:00Z',
+  }))
+  mockApi((request) => (route(request, 'GET', '/reviews') ? json(all) : undefined))
+  renderWithProviders(<LotReviews locationId="l1" />)
+
+  const shown = () => screen.getAllByRole('article').map((review) => review.textContent)
+  const more = await screen.findByRole('button', { name: 'Shfaq më shumë' })
+  expect(shown()).toHaveLength(3)
+  expect(shown()[0]).toContain('Koment 1')
+
+  await userEvent.click(more)
+  expect(shown()).toHaveLength(8)
+
+  await userEvent.click(more)
+  expect(shown()).toHaveLength(10)
+  expect(screen.queryByRole('button', { name: 'Shfaq më shumë' })).not.toBeInTheDocument()
+})
+
+test('three reviews or fewer need no button', async () => {
+  mockApi((request) =>
+    route(request, 'GET', '/reviews')
+      ? json([1, 2, 3].map((n) => ({ id: `r${n}`, rating: n, createdAt: '2026-12-20T10:00:00Z' })))
+      : undefined,
+  )
+  renderWithProviders(<LotReviews locationId="l1" />)
+
+  expect(await screen.findAllByRole('article')).toHaveLength(3)
+  expect(screen.queryByRole('button', { name: 'Shfaq më shumë' })).not.toBeInTheDocument()
 })

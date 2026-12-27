@@ -152,6 +152,7 @@
   "public": {
     "arrival": "Si të vish",
     "review": "Çfarë thonë shoferët",
+    "moreReviews": "Shfaq më shumë",
     "stars_one": "{{count}} yll nga 5",
     "stars_other": "{{count}} yje nga 5",
     "ownerReply": "Përgjigja e pronarit:",

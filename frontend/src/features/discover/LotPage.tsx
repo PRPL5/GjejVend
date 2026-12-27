@@ -6,7 +6,7 @@ import { EmptyState, ErrorMessage } from '@/components/Feedback'
 import { Loading } from '@/components/ui'
 import { useFormat } from '@/features/booking/format'
 import { BookingCard } from '@/features/listing/BookingCard'
-import { LotArrival, LotReview } from '@/features/listing/LotAbout'
+import { LotArrival, LotReviews } from '@/features/listing/LotAbout'
 import { OpeningHours } from '@/features/listing/OpeningHours'
 import { ReportButton } from '@/features/moderation/ReportButton'
 import { useCitySearch, type SearchHit } from '@/features/search/api'
@@ -74,7 +74,7 @@ function LotDetail({ hit }: { hit: SearchHit }) {
           </div>
           <OpeningHours locationId={hit.locationId} />
           <LotArrival locationId={hit.locationId} />
-          <LotReview locationId={hit.locationId} />
+          <LotReviews locationId={hit.locationId} />
           <LotMap
             hits={hits}
             selectedId={hit.locationId}

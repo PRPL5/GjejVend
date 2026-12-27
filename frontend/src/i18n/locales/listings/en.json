@@ -152,6 +152,7 @@
   "public": {
     "arrival": "How to get here",
     "review": "What drivers say",
+    "moreReviews": "Show more",
     "stars_one": "{{count}} star out of 5",
     "stars_other": "{{count}} stars out of 5",
     "ownerReply": "Owner's reply:",
