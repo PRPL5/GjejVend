@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, ErrorNotice, Loading, PageShell } from '@/components/ui'
-import { EmptyState, StatusDot } from '@/components/Feedback'
+import { Button, Card, Loading, MoreButton, PageShell } from '@/components/ui'
+import { EmptyState, LoadError, StatusDot } from '@/components/Feedback'
 import { SelectField, TextAreaField } from '@/components/Field'
 import { formatDate } from '@/lib/format'
 import { AdminNav } from './AdminNav'
@@ -27,12 +27,22 @@ function targetKind(report: ReportTargets): 'lot' | 'review' | 'user' {
   return report.locationId ? 'lot' : report.reviewId ? 'review' : 'user'
 }
 
-function ResolveForm({ id, report }: { id: string; report: ReportTargets }) {
+function ResolveForm({
+  id,
+  report,
+  closed,
+}: {
+  id: string
+  report: ReportTargets
+  closed: boolean
+}) {
   const { t } = useTranslation()
   const resolve = useResolveReport()
   const options = actionsFor(report)
   const [action, setAction] = useState<ReportAction>(options[0] ?? 'Dismiss')
   const [resolution, setResolution] = useState('')
+
+  if (closed) return null
 
   return (
     <div className="flex flex-col gap-4 border-t border-line pt-4">
@@ -52,10 +62,8 @@ function ResolveForm({ id, report }: { id: string; report: ReportTargets }) {
         value={resolution}
         onChange={(event) => setResolution(event.target.value)}
       />
-      <ErrorNotice error={resolve.error} />
       <Button
         className="self-start"
-        loading={resolve.isPending}
         disabled={resolution.trim() === ''}
         onClick={() => resolve.mutate({ id, action, resolution })}
       >
@@ -88,11 +96,13 @@ export function ReportsQueuePage() {
       </div>
 
       {reports.isPending ? <Loading /> : null}
-      <ErrorNotice error={reports.error} />
-      {reports.data?.length === 0 ? <EmptyState>{t('admin.reports.empty')}</EmptyState> : null}
+      <LoadError query={reports} />
+      {reports.data?.items.length === 0 ? (
+        <EmptyState>{t('admin.reports.empty')}</EmptyState>
+      ) : null}
 
       <ul className="flex flex-col gap-3">
-        {reports.data?.map((report) => (
+        {reports.data?.items.map((report) => (
           <li key={report.id}>
             <Card>
               <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
@@ -113,13 +123,18 @@ export function ReportsQueuePage() {
                   {t('admin.reports.resolved')}: {report.resolution}
                 </p>
               ) : null}
-              {(report.status === 'Open' || report.status === 'Reviewing') && report.id ? (
-                <ResolveForm id={report.id} report={report} />
+              {report.id ? (
+                <ResolveForm
+                  id={report.id}
+                  report={report}
+                  closed={report.status === 'Resolved' || report.status === 'Dismissed'}
+                />
               ) : null}
             </Card>
           </li>
         ))}
       </ul>
+      <MoreButton list={reports} />
     </PageShell>
   )
 }

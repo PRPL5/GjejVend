@@ -9,7 +9,7 @@ public interface INotificationRepository
 {
     Task AddAsync(IReadOnlyCollection<Notification> notifications, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<Notification>> ListAsync(Guid userId, int limit, CancellationToken cancellationToken);
+    Task<PagedResult<Notification>> ListAsync(Guid userId, PageRequest paging, CancellationToken cancellationToken);
 
     Task<int> CountUnreadAsync(Guid userId, CancellationToken cancellationToken);
 
@@ -40,13 +40,12 @@ internal sealed class NotificationRepository(GjejVendDbContext context) : INotif
         }
     }
 
-    public async Task<IReadOnlyList<Notification>> ListAsync(Guid userId, int limit, CancellationToken cancellationToken) =>
-        await Notifications
+    public Task<PagedResult<Notification>> ListAsync(Guid userId, PageRequest paging, CancellationToken cancellationToken) =>
+        Notifications
             .AsNoTracking()
             .Where(n => n.UserId == userId)
-            .OrderByDescending(n => n.CreatedAt)
-            .Take(limit)
-            .ToListAsync(cancellationToken);
+            .OrderByDescending(n => n.CreatedAt).ThenBy(n => n.Id)
+            .ToPageAsync(paging, cancellationToken);
 
     public Task<int> CountUnreadAsync(Guid userId, CancellationToken cancellationToken) =>
         Notifications.CountAsync(n => n.UserId == userId && n.ReadAt == null, cancellationToken);

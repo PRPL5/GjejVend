@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { api, unwrap } from '@/api/http'
+import { usePagedList } from '@/lib/paging'
 
 export interface Range {
   from: string
@@ -15,11 +16,11 @@ export function useEarnings(range: Range) {
 }
 
 export function useMyPayouts() {
-  return useQuery({
-    queryKey: ['owner', 'payouts'],
-    queryFn: () => unwrap(api.GET('/api/owner/payouts')),
-    retry: false,
-  })
+  return usePagedList(
+    ['owner', 'payouts'],
+    (paging) => unwrap(api.GET('/api/owner/payouts', { params: { query: paging } })),
+    { retry: false },
+  )
 }
 
 export function useStartPayoutSetup() {

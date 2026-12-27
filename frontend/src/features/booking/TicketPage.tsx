@@ -1,12 +1,13 @@
 import { Navigation } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { Button, buttonClass, Loading, Notice } from '@/components/ui'
-import { ErrorMessage, StatusDot } from '@/components/Feedback'
+import { Link, useParams } from 'react-router-dom'
+import { Button, buttonClass, Loading } from '@/components/ui'
+import { LoadError, StatusDot } from '@/components/Feedback'
 import { TextAreaField, TextField } from '@/components/Field'
 import { Sheet } from '@/components/Sheet'
+import { useOutcomeToast } from '@/components/useOutcomeToast'
 import {
   useCancelBooking,
   useExtendBooking,
@@ -24,6 +25,7 @@ import {
 import { useRefundPreview } from '@/features/booking/api'
 import { ReviewForm } from '@/features/booking/ReviewForm'
 import { useNow } from '@/features/booking/useNow'
+import { toast } from '@/lib/toast'
 
 function countdown(ticket: Ticket, now: number): { key: string; target: number } | null {
   const starts = Date.parse(ticket.startsAt)
@@ -40,20 +42,22 @@ function countdown(ticket: Ticket, now: number): { key: string; target: number }
 export function TicketPage() {
   const { t } = useTranslation('bookings')
   const { id = '' } = useParams()
-  const [search] = useSearchParams()
-  const payment = search.get('payment')
   const ticket = useTicket(id)
   const now = useNow(15_000)
   const format = useFormat()
   const [sheet, setSheet] = useState<'extend' | 'cancel' | null>(null)
-  const [reviewed, setReviewed] = useState(false)
+  const showsSavedCopy = ticket.isError && ticket.data !== undefined
+
+  useOutcomeToast('payment', {
+    success: { tone: 'success', message: t('ticket.extensionPaid') },
+    cancelled: { tone: 'warning', message: t('ticket.extensionCancelled') },
+  })
+  useEffect(() => {
+    if (showsSavedCopy) toast.warning(t('ticket.offline'))
+  }, [showsSavedCopy, t])
 
   if (!ticket.data) {
-    return ticket.isError ? (
-      <ErrorMessage error={ticket.error} onRetry={() => void ticket.refetch()} />
-    ) : (
-      <Loading />
-    )
+    return ticket.isError ? <LoadError query={ticket} /> : <Loading />
   }
 
   const data = ticket.data
@@ -63,10 +67,6 @@ export function TicketPage() {
 
   return (
     <article className="flex flex-col gap-6">
-      {ticket.isError && <Notice tone="warning">{t('ticket.offline')}</Notice>}
-      {payment === 'success' && <Notice tone="success">{t('ticket.extensionPaid')}</Notice>}
-      {payment === 'cancelled' && <Notice tone="warning">{t('ticket.extensionCancelled')}</Notice>}
-
       <header className="flex flex-col gap-3">
         <StatusDot tone={statusTones[data.status]}>{t(`status.${data.status}`)}</StatusDot>
         <div className="flex flex-col gap-1">
@@ -164,10 +164,7 @@ export function TicketPage() {
         </section>
       )}
 
-      {data.status === 'Completed' && !data.hasReview && !reviewed && (
-        <ReviewForm bookingId={data.id} onDone={() => setReviewed(true)} />
-      )}
-      {reviewed && <p role="status">{t('review.thanks')}</p>}
+      {data.status === 'Completed' && <ReviewForm bookingId={data.id} reviewed={data.hasReview} />}
 
       <div className="flex flex-wrap gap-2">
         <a
@@ -227,7 +224,6 @@ function ExtendForm({ ticket, onDone }: { ticket: Ticket; onDone: () => void }) 
         required
       />
       <p className="text-sm text-ink-2">{t('extend.payNote')}</p>
-      {extend.isError && <ErrorMessage error={extend.error} />}
       <Button type="submit" variant="primary" loading={extend.isPending || extend.isSuccess}>
         {t('extend.submit')}
       </Button>
@@ -254,11 +250,11 @@ function CancelForm({ ticket, onDone }: { ticket: Ticket; onDone: () => void }) 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       {paid > 0 && (
-        <Notice tone={back > 0 ? 'success' : 'warning'}>
+        <p className="font-semibold">
           {back > 0
             ? t('cancel.refund', { refund: money(back), paid: money(paid) })
             : t('cancel.noRefund')}
-        </Notice>
+        </p>
       )}
       <TextAreaField
         label={t('cancel.reason')}
@@ -266,7 +262,6 @@ function CancelForm({ ticket, onDone }: { ticket: Ticket; onDone: () => void }) 
         maxLength={500}
         onChange={(e) => setReason(e.target.value)}
       />
-      {cancel.isError && <ErrorMessage error={cancel.error} />}
       <div className="flex flex-col gap-2">
         <Button type="submit" variant="danger" loading={cancel.isPending}>
           {t('cancel.submit')}

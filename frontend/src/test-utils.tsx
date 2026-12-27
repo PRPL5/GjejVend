@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import {
@@ -8,14 +8,29 @@ import {
   type InitialEntry,
 } from 'react-router-dom'
 import { m2Routes } from '@/app/m2Routes'
+import { createQueryClient } from '@/app/queryClient'
+import { Toaster } from '@/components/Toaster'
 import { useSession } from '@/features/auth/session'
 
-export function renderWithClient(ui: ReactElement) {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  })
-  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)
+function withClient(ui: ReactElement) {
+  return (
+    <QueryClientProvider client={createQueryClient({ retry: false })}>
+      {ui}
+      <Toaster />
+    </QueryClientProvider>
+  )
 }
+
+export function renderWithClient(ui: ReactElement) {
+  return render(withClient(ui))
+}
+
+export const paged = <T,>(items: T[], total = items.length) => ({
+  items,
+  page: 1,
+  pageSize: 20,
+  total,
+})
 
 export function renderWithProviders(ui: ReactElement, route: InitialEntry = '/') {
   return renderWithClient(<MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>)
@@ -61,16 +76,10 @@ export function renderRoute(path: string, signedIn = true) {
         }
       : null,
   })
-  const router = createMemoryRouter([...m2Routes, { path: '*', element: null }], { initialEntries: [path] })
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return {
-    router,
-    ...render(
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>,
-    ),
-  }
+  const router = createMemoryRouter([...m2Routes, { path: '*', element: null }], {
+    initialEntries: [path],
+  })
+  return { router, ...render(withClient(<RouterProvider router={router} />)) }
 }
 
 export function route(request: Request, method: string, pathname: string): boolean {

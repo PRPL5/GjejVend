@@ -1,4 +1,5 @@
 using GjejVend.Application.Payments;
+using GjejVend.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -21,8 +22,8 @@ public sealed class PaymentsController(
 
     [HttpGet("invoices")]
     [Authorize]
-    public async Task<ActionResult<IReadOnlyList<PaidBookingSummary>>> ListInvoices(CancellationToken ct)
-        => Ok(await invoices.ListMineAsync(ct));
+    public async Task<ActionResult<PagedResult<PaidBookingSummary>>> ListInvoices([FromQuery] PageRequest paging, CancellationToken ct)
+        => Ok(await invoices.ListMineAsync(paging, ct));
 
     [HttpGet("bookings/{bookingId:guid}/receipt")]
     [Authorize]

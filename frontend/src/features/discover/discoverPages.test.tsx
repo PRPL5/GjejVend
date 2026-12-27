@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { Route, Routes } from 'react-router-dom'
-import { json, mockApi, renderWithProviders, route } from '@/test-utils'
+import { json, mockApi, paged, renderWithProviders, route } from '@/test-utils'
 import { nearbyNeighbourhoods, type SearchHit } from '@/features/search/api'
 import { NeighbourhoodPage } from './NeighbourhoodPage'
 import { OwnersPage } from './OwnersPage'
@@ -43,7 +43,7 @@ test('nearby neighbourhoods are the closest others, nearest first', () => {
 })
 
 test('a neighbourhood page links to the nearby neighbourhoods', async () => {
-  mockApi((request) => (route(request, 'GET', '/api/search') ? json(lots) : undefined))
+  mockApi((request) => (route(request, 'GET', '/api/search') ? json(paged(lots)) : undefined))
   renderWithProviders(
     <Routes>
       <Route path="/neighbourhood/:name" element={<NeighbourhoodPage />} />

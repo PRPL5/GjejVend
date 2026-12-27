@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { api, unwrap } from '@/api/http'
 import type { components } from '@/api/generated/schema'
 import { SUPABASE_URL } from '@/lib/env'
+import { MAX_PAGE_SIZE } from '@/lib/paging'
 
 type Schemas = components['schemas']
 
@@ -13,7 +14,6 @@ export type Point = [number, number]
 
 export const CITY_CENTER: Point = [42.6629, 21.1655]
 const CITY_RADIUS_METERS = 20000
-const CITY_LIMIT = 200
 const FEW_SPOTS = 5
 const RIGHT_NOW_MS = 60_000
 
@@ -37,7 +37,7 @@ export function useMapSearch(filters: SearchFilters, bounds?: Bounds) {
   const shared = {
     VehicleType: vehicleType,
     MaxPrice: maxPrice,
-    Limit: CITY_LIMIT,
+    PageSize: MAX_PAGE_SIZE,
   }
   return useQuery({
     queryKey: [
@@ -48,8 +48,8 @@ export function useMapSearch(filters: SearchFilters, bounds?: Bounds) {
       maxPrice ?? null,
       bounds ?? null,
     ],
-    queryFn: async () =>
-      (await unwrap(
+    queryFn: async () => {
+      const page = await unwrap(
         bounds
           ? api.GET('/api/search/area', {
               params: {
@@ -74,7 +74,9 @@ export function useMapSearch(filters: SearchFilters, bounds?: Bounds) {
                 },
               },
             }),
-      )) as SearchHit[],
+      )
+      return (page.items ?? []) as SearchHit[]
+    },
     placeholderData: keepPreviousData,
   })
 }

@@ -1,11 +1,12 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using GjejVend.Application.Listings;
 using GjejVend.Domain.Identity;
 using GjejVend.Domain.Listings;
+using GjejVend.Infrastructure.Persistence;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Net;
+using System.Text.Json.Serialization;
+using System.Text.Json;
 
 namespace GjejVend.Api.IntegrationTests;
 
@@ -51,7 +52,7 @@ public sealed class SpacesApiTests(ApiFactory factory) : IClassFixture<ApiFactor
         using var changed = await owner.PutAsJsonAsync($"/api/listings/{lot}/spaces/{space!.Id}",
             new { label = "A1", status = "OutOfService" });
         using var deleted = await owner.DeleteAsync($"/api/listings/{lot}/spaces/{space.Id}");
-        var left = await owner.GetFromJsonAsync<List<SpaceResponse>>($"/api/listings/{lot}/spaces", Json);
+        var left = await owner.GetFromJsonAsync<PagedResult<SpaceResponse>>($"/api/listings/{lot}/spaces", Json);
 
         Assert.Equal(HttpStatusCode.Created, added.StatusCode);
         Assert.Equal("A1", space.Label);
@@ -59,7 +60,7 @@ public sealed class SpacesApiTests(ApiFactory factory) : IClassFixture<ApiFactor
         Assert.Equal(210, space.HeightLimitCm);
         Assert.Equal(SpaceStatus.OutOfService, (await changed.Content.ReadFromJsonAsync<SpaceResponse>(Json))!.Status);
         Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
-        var a2 = Assert.Single(left!);
+        var a2 = Assert.Single(left!.Items);
         Assert.Equal(VehicleType.Motorcycle, a2.VehicleType);
     }
 

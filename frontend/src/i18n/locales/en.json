@@ -1,5 +1,7 @@
 {
   "common": {
+    "more": "Show more",
+    "dismiss": "Dismiss",
     "loading": "Loading…",
     "retry": "Try again",
     "save": "Save",

@@ -1,4 +1,5 @@
 using GjejVend.Application.Listings;
+using GjejVend.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,8 +11,8 @@ namespace GjejVend.Api.Controllers.Listings;
 public sealed class RatesController(IRateService rates, IPricingQuery pricing) : ControllerBase
 {
     [HttpGet("rates")]
-    public async Task<ActionResult<IReadOnlyList<RateResponse>>> List(Guid locationId, CancellationToken ct) =>
-        Ok(await rates.ListAsync(locationId, ct));
+    public async Task<ActionResult<PagedResult<RateResponse>>> List(Guid locationId, [FromQuery] PageRequest paging, CancellationToken ct) =>
+        Ok(await rates.ListAsync(locationId, paging, ct));
 
     [HttpPost("rates")]
     public async Task<ActionResult<RateResponse>> Set(Guid locationId, RateRequest request, CancellationToken ct)

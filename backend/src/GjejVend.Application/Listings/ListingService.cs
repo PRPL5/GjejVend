@@ -1,7 +1,8 @@
+using ConflictException = GjejVend.Domain.Common.ConflictException;
 using GjejVend.Application.Common;
 using GjejVend.Domain.Listings;
 using GjejVend.Infrastructure.Listings;
-using ConflictException = GjejVend.Domain.Common.ConflictException;
+using GjejVend.Infrastructure.Persistence;
 
 namespace GjejVend.Application.Listings;
 
@@ -48,7 +49,7 @@ public interface IListingService
 
     Task<ListingResponse> GetMineAsync(Guid id, CancellationToken ct = default);
 
-    Task<IReadOnlyList<ListingResponse>> ListMineAsync(CancellationToken ct = default);
+    Task<PagedResult<ListingResponse>> ListMineAsync(PageRequest paging, CancellationToken ct = default);
 
     Task<ListingResponse> UpdateAsync(Guid id, ListingRequest request, CancellationToken ct = default);
 
@@ -83,11 +84,10 @@ public sealed class ListingService(
     public async Task<ListingResponse> GetMineAsync(Guid id, CancellationToken ct = default)
         => ToResponse(await ownership.RequireOwnedLotAsync(id, ct));
 
-    public async Task<IReadOnlyList<ListingResponse>> ListMineAsync(CancellationToken ct = default)
+    public async Task<PagedResult<ListingResponse>> ListMineAsync(PageRequest paging, CancellationToken ct = default)
     {
         var provider = await ownership.RequireProviderAsync(ct);
-        var lots = await listings.ListByProviderAsync(provider.Id, ct);
-        return lots.Select(ToResponse).ToList();
+        return (await listings.ListByProviderAsync(provider.Id, paging, ct)).Map(ToResponse);
     }
 
     public async Task<ListingResponse> UpdateAsync(Guid id, ListingRequest request, CancellationToken ct = default)

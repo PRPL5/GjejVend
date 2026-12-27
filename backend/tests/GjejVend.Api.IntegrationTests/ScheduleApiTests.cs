@@ -1,10 +1,11 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using GjejVend.Application.Listings;
 using GjejVend.Domain.Pricing;
+using GjejVend.Infrastructure.Persistence;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Net;
+using System.Text.Json.Serialization;
+using System.Text.Json;
 
 namespace GjejVend.Api.IntegrationTests;
 
@@ -156,16 +157,16 @@ public sealed class ScheduleApiTests(ApiFactory factory) : IClassFixture<ApiFact
 
         using var created = await owner.PostAsJsonAsync($"/api/listings/{lot}/overrides", Exception("ReducedCapacity", capacity: 10));
         var exception = await created.Content.ReadFromJsonAsync<OverrideResponse>(Json);
-        var listed = await owner.GetFromJsonAsync<List<OverrideResponse>>($"/api/listings/{lot}/overrides", Json);
+        var listed = await owner.GetFromJsonAsync<PagedResult<OverrideResponse>>($"/api/listings/{lot}/overrides", Json);
         using var removed = await owner.DeleteAsync(new Uri($"/api/listings/{lot}/overrides/{exception!.Id}", UriKind.Relative));
-        var after = await owner.GetFromJsonAsync<List<OverrideResponse>>($"/api/listings/{lot}/overrides", Json);
+        var after = await owner.GetFromJsonAsync<PagedResult<OverrideResponse>>($"/api/listings/{lot}/overrides", Json);
 
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         Assert.Equal(OverrideKind.ReducedCapacity, exception.Kind);
         Assert.Equal(10, exception.Capacity);
-        Assert.Single(listed!);
+        Assert.Single(listed!.Items);
         Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
-        Assert.Empty(after!);
+        Assert.Empty(after!.Items);
     }
 
     [Theory]

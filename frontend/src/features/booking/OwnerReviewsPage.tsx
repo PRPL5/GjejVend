@@ -1,9 +1,9 @@
 import { MessageSquare } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Loading, PageHeader } from '@/components/ui'
+import { Button, Loading, MoreButton, PageHeader } from '@/components/ui'
 import { Stars } from '@/features/booking/ReviewForm'
-import { EmptyState, ErrorMessage } from '@/components/Feedback'
+import { EmptyState, LoadError } from '@/components/Feedback'
 import { TextAreaField } from '@/components/Field'
 import {
   useOwnerReviews,
@@ -21,7 +21,8 @@ function ReviewItem({ review }: { review: OwnerReview }) {
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    respond.mutate({ id: review.id, response: reply.trim() }, { onSuccess: () => setReply('') })
+    respond.mutate({ id: review.id, response: reply.trim() }, { onError: () => setReply(reply) })
+    setReply('')
   }
 
   return (
@@ -47,13 +48,7 @@ function ReviewItem({ review }: { review: OwnerReview }) {
           onChange={(e) => setReply(e.target.value)}
           required
         />
-        {respond.isError && <ErrorMessage error={respond.error} />}
-        <Button
-          variant="secondary"
-          type="submit"
-          loading={respond.isPending}
-          className="self-start"
-        >
+        <Button variant="secondary" type="submit" className="self-start">
           {t('ownerReviews.submit')}
         </Button>
       </form>
@@ -69,21 +64,21 @@ export function OwnerReviewsPage() {
   const reviews = useOwnerReviews()
 
   if (reviews.isPending) return <Loading />
-  if (reviews.isError)
-    return <ErrorMessage error={reviews.error} onRetry={() => void reviews.refetch()} />
+  if (!reviews.data) return <LoadError query={reviews} />
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t('ownerReviews.title')} />
-      {reviews.data.length === 0 ? (
+      {reviews.data.items.length === 0 ? (
         <EmptyState icon={MessageSquare}>{t('ownerReviews.empty')}</EmptyState>
       ) : (
         <ul className="rounded-card bg-surface px-5 shadow-sh-1 sm:px-6 py-2">
-          {reviews.data.map((review) => (
+          {reviews.data.items.map((review) => (
             <ReviewItem key={review.id} review={review} />
           ))}
         </ul>
       )}
+      <MoreButton list={reviews} />
     </div>
   )
 }

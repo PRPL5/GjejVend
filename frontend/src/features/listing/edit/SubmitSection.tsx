@@ -1,9 +1,9 @@
 import { FilePlus, FileText, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Notice } from '@/components/ui'
+import { Button } from '@/components/ui'
 import { MAX_DOCUMENTS, useSubmitForReview, useUploadDocument } from '../lotsApi'
-import { SaveError, Section } from './Section'
+import { Section } from './Section'
 
 type Uploaded = { path: string; name: string }
 
@@ -20,15 +20,8 @@ export function SubmitSection({
   const [documents, setDocuments] = useState<Uploaded[]>([])
   const input = useRef<HTMLInputElement>(null)
   const full = documents.length >= MAX_DOCUMENTS
-  const error = upload.error ?? submit.error
 
-  if (submit.isSuccess) {
-    return (
-      <Section title={t('submit.title')}>
-        <Notice tone="success">{t('submit.sent')}</Notice>
-      </Section>
-    )
-  }
+  if (submit.isSuccess) return null
 
   return (
     <Section title={t('submit.title')}>
@@ -60,8 +53,6 @@ export function SubmitSection({
         </ul>
       ) : null}
 
-      {error ? <SaveError error={error} /> : null}
-
       <div className="flex flex-col items-start gap-2">
         <input
           ref={input}
@@ -73,7 +64,6 @@ export function SubmitSection({
             const file = e.target.files?.[0]
             e.target.value = ''
             if (!file) return
-            submit.reset()
             upload.mutate(file, {
               onSuccess: (path) =>
                 setDocuments((current) => [...current, { path, name: file.name }]),

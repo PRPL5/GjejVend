@@ -2,7 +2,7 @@ import { ChevronLeft, Star } from 'lucide-react'
 import { useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
-import { EmptyState, ErrorMessage } from '@/components/Feedback'
+import { EmptyState, LoadError } from '@/components/Feedback'
 import { Loading } from '@/components/ui'
 import { useFormat } from '@/features/booking/format'
 import { BookingCard } from '@/features/listing/BookingCard'
@@ -121,9 +121,7 @@ export function LotPage() {
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 pt-8 pb-16 sm:px-6">
       {hit ? <LotDetail hit={hit} /> : null}
       {!hit && search.isPending ? <Loading /> : null}
-      {!hit && search.isError ? (
-        <ErrorMessage error={search.error} onRetry={() => void search.refetch()} />
-      ) : null}
+      {hit ? null : <LoadError query={search} />}
       {!hit && search.isSuccess ? (
         <EmptyState>
           <span className="flex flex-col items-start gap-1">

@@ -1,4 +1,9 @@
-import type { InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
+import type {
+  InputHTMLAttributes,
+  ReactNode,
+  SelectHTMLAttributes,
+  TextareaHTMLAttributes,
+} from 'react'
 
 const controlClass =
   'min-h-13 w-full rounded-control border border-field-edge bg-surface px-4 text-base text-ink transition-colors duration-150 placeholder:text-ink-3 hover:border-ink focus-visible:border-ink focus-visible:-outline-offset-1 disabled:bg-paper-2 disabled:text-ink-3 aria-invalid:border-danger'
@@ -44,5 +49,13 @@ export function TextAreaField({
       {label}
       <textarea {...props} className={`${controlClass} py-3`} rows={3} />
     </label>
+  )
+}
+
+export function FieldError({ children }: { children: ReactNode }) {
+  return (
+    <p role="alert" className="text-sm font-medium text-danger">
+      {children}
+    </p>
   )
 }

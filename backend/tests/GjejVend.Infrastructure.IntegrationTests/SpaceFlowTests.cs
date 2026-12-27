@@ -57,7 +57,7 @@ public sealed class SpaceFlowTests(DatabaseFixture database)
         var a2 = await services.Spaces.AddAsync(lot, new SpaceRequest("A2", HasEvCharger: true));
         await services.Spaces.AddAsync(lot, new SpaceRequest("A3"));
         await services.Spaces.UpdateAsync(lot, a2.Id, new SpaceRequest("A2", HasEvCharger: true, Status: SpaceStatus.OutOfService));
-        var a3 = (await services.Spaces.ListAsync(lot)).Single(s => s.Label == "A3");
+        var a3 = (await services.Spaces.ListAsync(lot, new PageRequest())).Items.Single(s => s.Label == "A3");
         await services.Spaces.DeleteAsync(lot, a3.Id);
 
         await using var connection = await database.OpenAsync();
@@ -94,13 +94,13 @@ public sealed class SpaceFlowTests(DatabaseFixture database)
         await services.Features.SetAmenitiesAsync(lot, ["gated", "ev_charging"]);
 
         var search = new SearchService(new SearchRepository(db));
-        SearchQuery Query(VehicleType vehicle) => new(42.6570, 21.1570, 500, null, null, vehicle, null, 200);
+        SearchQuery Query(VehicleType vehicle) => new(42.6570, 21.1570, 500, null, null, vehicle, null, PageSize: 200);
         var cars = await search.SearchAsync(Query(VehicleType.Car));
         var motorcycles = await search.SearchAsync(Query(VehicleType.Motorcycle));
 
         Assert.Equal([VehicleType.Motorcycle], features.VehicleTypes);
-        Assert.DoesNotContain(cars, h => h.LocationId == lot);
-        Assert.Contains(motorcycles, h => h.LocationId == lot);
+        Assert.DoesNotContain(cars.Items, h => h.LocationId == lot);
+        Assert.Contains(motorcycles.Items, h => h.LocationId == lot);
         Assert.Equal(["ev_charging", "gated"], (await services.Features.GetAsync(lot)).Amenities);
     }
 }

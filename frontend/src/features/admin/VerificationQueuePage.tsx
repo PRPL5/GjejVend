@@ -1,25 +1,31 @@
 import { FileText } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, ErrorNotice, Loading, PageShell } from '@/components/ui'
-import { EmptyState, StatusDot } from '@/components/Feedback'
+import { Button, Card, Loading, MoreButton, PageShell } from '@/components/ui'
+import { EmptyState, LoadError, StatusDot } from '@/components/Feedback'
 import { SelectField, TextAreaField } from '@/components/Field'
 import { formatDate } from '@/lib/format'
 import { AdminNav } from './AdminNav'
-import { useOpenDocument, useReviewVerification, useVerifications, type VerificationStatus } from './api'
+import {
+  useOpenDocument,
+  useReviewVerification,
+  useVerifications,
+  type VerificationStatus,
+} from './api'
 import { verificationTones } from './tones'
 
 const statuses: VerificationStatus[] = ['Pending', 'Approved', 'Rejected']
 
-function ReviewActions({ id }: { id: string }) {
+function ReviewActions({ id, pending }: { id: string; pending: boolean }) {
   const { t } = useTranslation()
   const review = useReviewVerification()
   const [rejecting, setRejecting] = useState(false)
   const [notes, setNotes] = useState('')
 
+  if (!pending) return null
+
   return (
     <div className="flex flex-col gap-4 border-t border-line pt-4">
-      <ErrorNotice error={review.error} />
       {rejecting ? (
         <>
           <TextAreaField
@@ -30,7 +36,6 @@ function ReviewActions({ id }: { id: string }) {
           <div className="flex flex-wrap gap-2">
             <Button
               variant="danger"
-              loading={review.isPending}
               disabled={notes.trim() === ''}
               onClick={() => review.mutate({ id, approve: false, notes })}
             >
@@ -43,11 +48,7 @@ function ReviewActions({ id }: { id: string }) {
         </>
       ) : (
         <div className="flex flex-wrap gap-2">
-          <Button
-            variant="secondary"
-            loading={review.isPending}
-            onClick={() => review.mutate({ id, approve: true })}
-          >
+          <Button variant="secondary" onClick={() => review.mutate({ id, approve: true })}>
             {t('admin.verification.approve')}
           </Button>
           <Button variant="ghost" onClick={() => setRejecting(true)}>
@@ -76,7 +77,6 @@ function Documents({ paths }: { paths: string[] }) {
           </Button>
         ))}
       </div>
-      <ErrorNotice error={open.error} />
     </div>
   )
 }
@@ -104,11 +104,13 @@ export function VerificationQueuePage() {
       </div>
 
       {queue.isPending ? <Loading /> : null}
-      <ErrorNotice error={queue.error} />
-      {queue.data?.length === 0 ? <EmptyState>{t('admin.verification.empty')}</EmptyState> : null}
+      <LoadError query={queue} />
+      {queue.data?.items.length === 0 ? (
+        <EmptyState>{t('admin.verification.empty')}</EmptyState>
+      ) : null}
 
       <ul className="flex flex-col gap-3">
-        {queue.data?.map((item) => (
+        {queue.data?.items.map((item) => (
           <li key={item.id}>
             <Card>
               <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
@@ -125,11 +127,12 @@ export function VerificationQueuePage() {
               </div>
               <Documents paths={item.documentPaths ?? []} />
               {item.reviewNotes ? <p className="text-sm text-ink-2">“{item.reviewNotes}”</p> : null}
-              {item.status === 'Pending' && item.id ? <ReviewActions id={item.id} /> : null}
+              {item.id ? <ReviewActions id={item.id} pending={item.status === 'Pending'} /> : null}
             </Card>
           </li>
         ))}
       </ul>
+      <MoreButton list={queue} />
     </PageShell>
   )
 }

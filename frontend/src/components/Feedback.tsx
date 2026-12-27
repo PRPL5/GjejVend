@@ -1,7 +1,8 @@
 import { CircleAlert, Inbox, type LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '@/api/http'
+import { errorMessage } from '@/lib/errorMessage'
+import { toast } from '@/lib/toast'
 
 export type Tone = 'available' | 'warning' | 'danger' | 'muted' | 'ink'
 
@@ -59,35 +60,24 @@ export function ErrorBox({ children }: { children: ReactNode }) {
   )
 }
 
-export function useErrorMessage() {
-  const { t, i18n } = useTranslation()
-  return (error: unknown) => {
-    if (error instanceof ApiError) {
-      if (error.code && i18n.exists(`bookings:errors.${error.code}`))
-        return t(`bookings:errors.${error.code}`)
-      if (error.status === 0) return t('common.errors.network')
-      if (error.status === 401) return t('common.errors.unauthorized')
-      if (error.status < 500 && !error.message.startsWith('HTTP ')) return error.message
-    }
-    return t('common.errors.generic')
-  }
-}
+type LoadState = { data: unknown; error: unknown; refetch: () => unknown }
 
-export function ErrorMessage({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+export function LoadError({ query }: { query: LoadState }) {
   const { t } = useTranslation()
-  const message = useErrorMessage()
+  const failure = query.data === undefined ? query.error : null
+
+  useEffect(() => {
+    if (failure) toast.error(errorMessage(failure))
+  }, [failure])
+
+  if (!failure) return null
   return (
-    <ErrorBox>
-      <p>{message(error)}</p>
-      {onRetry && (
-        <button
-          type="button"
-          onClick={onRetry}
-          className="min-h-11 font-semibold underline underline-offset-3"
-        >
-          {t('common.retry')}
-        </button>
-      )}
-    </ErrorBox>
+    <button
+      type="button"
+      onClick={() => void query.refetch()}
+      className="min-h-11 self-start font-semibold underline underline-offset-3"
+    >
+      {t('common.retry')}
+    </button>
   )
 }

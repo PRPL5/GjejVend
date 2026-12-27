@@ -1,5 +1,6 @@
 using GjejVend.Application.Bookings;
 using GjejVend.Infrastructure.Bookings;
+using GjejVend.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,8 +11,9 @@ namespace GjejVend.Api.Controllers.Bookings;
 public sealed class ReviewsController(ReviewService reviews) : ControllerBase
 {
     [HttpGet]
-    public Task<IReadOnlyList<LocationReviewView>> ListForLocation([FromQuery] Guid locationId, CancellationToken cancellationToken) =>
-        reviews.ListForLocationAsync(locationId, cancellationToken);
+    public Task<PagedResult<LocationReviewView>> ListForLocation(
+        [FromQuery] Guid locationId, [FromQuery] PageRequest paging, CancellationToken cancellationToken) =>
+        reviews.ListForLocationAsync(locationId, paging, cancellationToken);
 
     [Authorize]
     [HttpPost("{id:guid}/response")]

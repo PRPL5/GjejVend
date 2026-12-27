@@ -292,7 +292,7 @@ public sealed class BookingApiTests(DatabaseApiFactory factory) : IClassFixture<
         using var checkIn = await owner.PostAsync(new Uri($"/bookings/{booking}/check-in", UriKind.Relative), null);
         using var customerCheckIn = await customer.PostAsync(new Uri($"/bookings/{booking}/check-in", UriKind.Relative), null);
 
-        var arrival = Assert.Single(arrivals.EnumerateArray());
+        var arrival = Assert.Single(arrivals.GetProperty("items").EnumerateArray());
         Assert.Equal("01ABC123", arrival.GetProperty("vehiclePlate").GetString());
         Assert.False(arrival.TryGetProperty("ticketToken", out _));
         Assert.Equal(HttpStatusCode.OK, checkIn.StatusCode);
@@ -326,8 +326,8 @@ public sealed class BookingApiTests(DatabaseApiFactory factory) : IClassFixture<
         Assert.Equal("review_already_exists", await CodeAsync(duplicate));
         Assert.Equal(HttpStatusCode.Forbidden, foreignReply.StatusCode);
         Assert.Equal(HttpStatusCode.OK, reply.StatusCode);
-        Assert.Equal("Thank you!", Assert.Single(published.EnumerateArray()).GetProperty("providerResponse").GetString());
-        Assert.Single(ownerReviews.EnumerateArray());
+        Assert.Equal("Thank you!", Assert.Single(published.GetProperty("items").EnumerateArray()).GetProperty("providerResponse").GetString());
+        Assert.Single(ownerReviews.GetProperty("items").EnumerateArray());
         Assert.Equal(4.00m, await connection.ScalarAsync<decimal>("SELECT rating_average FROM parking_locations WHERE id = $1", location));
         Assert.True((await customer.GetFromJsonAsync<JsonElement>($"/bookings/{booking}")).GetProperty("hasReview").GetBoolean());
     }
@@ -370,15 +370,19 @@ public sealed class BookingApiTests(DatabaseApiFactory factory) : IClassFixture<
         using var saveAgain = await client.PutAsync(new Uri($"/me/favorites/{location}", UriKind.Relative), null);
         using var missing = await client.PutAsync(new Uri($"/me/favorites/{Guid.NewGuid()}", UriKind.Relative), null);
         var saved = await client.GetFromJsonAsync<JsonElement>("/me/favorites");
+        var status = await client.GetFromJsonAsync<JsonElement>($"/me/favorites/{location}");
         using var remove = await client.DeleteAsync(new Uri($"/me/favorites/{location}", UriKind.Relative));
+        var statusAfterRemove = await client.GetFromJsonAsync<JsonElement>($"/me/favorites/{location}");
         var afterRemove = await client.GetFromJsonAsync<JsonElement>("/me/favorites");
 
         Assert.Equal(HttpStatusCode.NoContent, save.StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, saveAgain.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
-        Assert.Equal(location, Assert.Single(saved.EnumerateArray()).GetProperty("locationId").GetGuid());
+        Assert.Equal(location, Assert.Single(saved.GetProperty("items").EnumerateArray()).GetProperty("locationId").GetGuid());
         Assert.Equal(HttpStatusCode.NoContent, remove.StatusCode);
-        Assert.Empty(afterRemove.EnumerateArray());
+        Assert.True(status.GetProperty("saved").GetBoolean());
+        Assert.False(statusAfterRemove.GetProperty("saved").GetBoolean());
+        Assert.Empty(afterRemove.GetProperty("items").EnumerateArray());
     }
 
     [Fact]
@@ -391,18 +395,23 @@ public sealed class BookingApiTests(DatabaseApiFactory factory) : IClassFixture<
         await ConfirmAsync(booking);
         (await client.PostAsJsonAsync($"/bookings/{booking}/cancel", new { reason = (string?)null })).Dispose();
 
-        var before = await client.GetFromJsonAsync<JsonElement>("/me/notifications");
+        var before = await client.GetFromJsonAsync<JsonElement>("/me/notifications?page=1&pageSize=1");
+        var second = await client.GetFromJsonAsync<JsonElement>("/me/notifications?page=2&pageSize=1");
+        var unreadBefore = await client.GetFromJsonAsync<JsonElement>("/me/notifications/unread-count");
         var first = before.GetProperty("items")[0].GetProperty("id").GetGuid();
         using var read = await client.PostAsync(new Uri($"/me/notifications/{first}/read", UriKind.Relative), null);
         using var readTwice = await client.PostAsync(new Uri($"/me/notifications/{first}/read", UriKind.Relative), null);
         using var readAll = await client.PostAsync(new Uri("/me/notifications/read-all", UriKind.Relative), null);
-        var after = await client.GetFromJsonAsync<JsonElement>("/me/notifications");
+        var unreadAfter = await client.GetFromJsonAsync<JsonElement>("/me/notifications/unread-count");
 
-        Assert.Equal(2, before.GetProperty("unreadCount").GetInt32());
+        Assert.Equal(2, before.GetProperty("total").GetInt32());
+        Assert.Equal(1, before.GetProperty("items").GetArrayLength());
+        Assert.NotEqual(first, Assert.Single(second.GetProperty("items").EnumerateArray()).GetProperty("id").GetGuid());
+        Assert.Equal(2, unreadBefore.GetProperty("count").GetInt32());
         Assert.Equal(HttpStatusCode.NoContent, read.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, readTwice.StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, readAll.StatusCode);
-        Assert.Equal(0, after.GetProperty("unreadCount").GetInt32());
+        Assert.Equal(0, unreadAfter.GetProperty("count").GetInt32());
     }
 
     private static object Booking(Guid locationId, DateTimeOffset? startsAt = null, int hours = 3, string plate = "01abc123")
@@ -490,7 +499,39 @@ public sealed class BookingApiTests(DatabaseApiFactory factory) : IClassFixture<
         var arrivals = await owner.GetFromJsonAsync<JsonElement>($"/owner/arrivals?from={from}&to={to}");
 
         Assert.Equal("B7", ticket.GetProperty("spaceLabel").GetString());
-        Assert.Equal("B7", Assert.Single(arrivals.EnumerateArray()).GetProperty("spaceLabel").GetString());
+        Assert.Equal("B7", Assert.Single(arrivals.GetProperty("items").EnumerateArray()).GetProperty("spaceLabel").GetString());
+    }
+
+    [Fact]
+    public async Task My_bookings_are_split_into_open_and_past_pages_and_say_which_are_paid()
+    {
+        await using var connection = await factory.OpenAsync();
+        var customer = await connection.CreateUserAsync();
+        var location = await connection.CreateLocationAsync(capacity: 3);
+        var later = await connection.BookAsync(customer, location, 10, 12);
+        var sooner = await connection.BookAsync(customer, location, 5, 7);
+        var cancelled = await connection.BookAsync(customer, location, 20, 22);
+        await connection.ExecuteAsync("UPDATE bookings SET status = 'cancelled' WHERE id = $1", cancelled);
+        await connection.ExecuteAsync(
+            """
+            INSERT INTO payments (booking_id, customer_id, provider, amount, currency, status, paid_at)
+            SELECT id, customer_id, 'test', total_amount, currency, 'succeeded', now() FROM bookings WHERE id = $1
+            """,
+            sooner);
+        using var client = factory.ClientFor(customer);
+
+        var open = await client.GetFromJsonAsync<JsonElement>("/bookings?open=true&pageSize=1");
+        var rest = await client.GetFromJsonAsync<JsonElement>("/bookings?open=true&page=2&pageSize=1");
+        var past = await client.GetFromJsonAsync<JsonElement>("/bookings?open=false");
+
+        var first = Assert.Single(open.GetProperty("items").EnumerateArray());
+        Assert.Equal(2, open.GetProperty("total").GetInt32());
+        Assert.Equal(sooner, first.GetProperty("id").GetGuid());
+        Assert.True(first.GetProperty("isPaid").GetBoolean());
+        var second = Assert.Single(rest.GetProperty("items").EnumerateArray());
+        Assert.Equal(later, second.GetProperty("id").GetGuid());
+        Assert.False(second.GetProperty("isPaid").GetBoolean());
+        Assert.Equal(cancelled, Assert.Single(past.GetProperty("items").EnumerateArray()).GetProperty("id").GetGuid());
     }
 
     [Fact]

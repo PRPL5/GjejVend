@@ -29,7 +29,7 @@ public sealed class EndToEndFlowTests(DatabaseApiFactory factory) : IClassFixtur
         var lot = await ListLotAsync(owner, ownerId);
 
         var request = (await admin.GetFromJsonAsync<JsonElement>("/api/admin/verifications"))
-            .EnumerateArray().Single(v => v.GetProperty("targetId").GetGuid() == lot).GetProperty("id").GetGuid();
+            .GetProperty("items").EnumerateArray().Single(v => v.GetProperty("targetId").GetGuid() == lot).GetProperty("id").GetGuid();
         Assert.Equal(HttpStatusCode.OK, await StatusAsync(admin.PostAsJsonAsync($"/api/admin/verifications/{request}/review", new { approve = true, notes = "Documents ok" })));
 
         var start = DateTimeOffset.UtcNow.AddHours(1);
@@ -37,7 +37,7 @@ public sealed class EndToEndFlowTests(DatabaseApiFactory factory) : IClassFixtur
         var window = $"from={Iso(start)}&to={Iso(end)}";
 
         var hits = await anonymous.GetFromJsonAsync<JsonElement>($"/api/search?lat={Num(Lat)}&lng={Num(Lng)}&radius=1000&{window}");
-        var hit = hits.EnumerateArray().Single(h => h.GetProperty("locationId").GetGuid() == lot);
+        var hit = hits.GetProperty("items").EnumerateArray().Single(h => h.GetProperty("locationId").GetGuid() == lot);
         Assert.Equal(5, hit.GetProperty("freeCapacity").GetInt32());
 
         var page = await anonymous.GetFromJsonAsync<JsonElement>($"/api/listings/{lot}/public");

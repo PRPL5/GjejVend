@@ -1,5 +1,6 @@
 using GjejVend.Application.Bookings;
 using GjejVend.Infrastructure.Bookings;
+using GjejVend.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -22,8 +23,8 @@ public sealed class BookingsController(BookingService bookings, BookingDeskServi
     }
 
     [HttpGet]
-    public Task<IReadOnlyList<BookingSummary>> ListMine(CancellationToken cancellationToken) =>
-        bookings.ListMineAsync(cancellationToken);
+    public Task<PagedResult<BookingSummary>> ListMine([FromQuery] bool? open, [FromQuery] PageRequest paging, CancellationToken cancellationToken) =>
+        bookings.ListMineAsync(open, paging, cancellationToken);
 
     [HttpGet("{id:guid}")]
     public Task<TicketView> Get(Guid id, CancellationToken cancellationToken) =>

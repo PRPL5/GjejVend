@@ -54,7 +54,7 @@ public sealed partial class ListingReviewService(
 
         if ((await schedule.GetHoursAsync(locationId, ct)).Count == 0)
             throw new BusinessRuleException("Set the opening hours before submitting the lot.");
-        if ((await rates.ListLotRatesAsync(locationId, ct)).Count == 0)
+        if (!await rates.HasLotRateAsync(locationId, ct))
             throw new BusinessRuleException("Set a price before submitting the lot.");
 
         var documents = ValidateDocuments(request.DocumentPaths ?? [], userId);

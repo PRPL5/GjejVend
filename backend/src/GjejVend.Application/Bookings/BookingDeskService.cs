@@ -15,10 +15,10 @@ public sealed class BookingDeskService(
     IValidator<ArrivalsQuery> arrivalsValidator,
     IValidator<TicketScanRequest> scanValidator)
 {
-    public async Task<IReadOnlyList<ArrivalView>> ListArrivalsAsync(ArrivalsQuery query, CancellationToken cancellationToken)
+    public async Task<PagedResult<ArrivalView>> ListArrivalsAsync(ArrivalsQuery query, PageRequest paging, CancellationToken cancellationToken)
     {
         await arrivalsValidator.ValidateAndThrowAsync(query, cancellationToken);
-        return await bookings.ListArrivalsAsync(currentUser.RequireId(), query.From.UtcDateTime, query.To.UtcDateTime, cancellationToken);
+        return await bookings.ListArrivalsAsync(currentUser.RequireId(), query.From.UtcDateTime, query.To.UtcDateTime, paging, cancellationToken);
     }
 
     public async Task<ArrivalView> CheckInAsync(Guid bookingId, CancellationToken cancellationToken) =>

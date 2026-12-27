@@ -8,6 +8,8 @@ import { getAccessToken } from '@/lib/auth'
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/env'
 import { signOut, useSession } from '@/features/auth/session'
 import { userIdFromToken } from '@/features/listing/lotsApi'
+import { change, newId, useOptimisticMutation } from '@/lib/optimistic'
+import { editList, usePagedList, type Paged } from '@/lib/paging'
 
 type Schemas = components['schemas']
 
@@ -103,10 +105,14 @@ export function useProfileLanguage() {
 }
 
 export function useSaveProfile() {
-  const queryClient = useQueryClient()
-  return useMutation({
+  return useOptimisticMutation({
+    mutationKey: profileKeys.profile,
     mutationFn: (body: ProfileRequest) => unwrap(api.PUT('/me/profile', { body })),
-    onSuccess: (profile) => queryClient.setQueryData(profileKeys.profile, profile),
+    changes: (body) => [
+      change<Profile>(profileKeys.profile, (profile) => ({ ...profile, ...body })),
+    ],
+    refresh: [profileKeys.profile],
+    meta: { success: 'profile:saved' },
   })
 }
 
@@ -140,32 +146,73 @@ export function useUploadAvatar() {
 }
 
 export function useVehicles() {
-  return useQuery({
-    queryKey: profileKeys.vehicles,
-    queryFn: async () => (await unwrap(api.GET('/me/vehicles'))) as Vehicle[],
+  return usePagedList(
+    profileKeys.vehicles,
+    (paging) =>
+      unwrap(api.GET('/me/vehicles', { params: { query: paging } })) as Promise<Paged<Vehicle>>,
+  )
+}
+
+function useVehicleMutation<T>(
+  mutationFn: (input: T) => Promise<unknown>,
+  edit: (vehicles: Vehicle[], input: T) => Vehicle[],
+) {
+  return useOptimisticMutation({
+    mutationKey: profileKeys.vehicles,
+    mutationFn,
+    changes: (input) => [
+      change(
+        profileKeys.vehicles,
+        editList<Vehicle>((vehicles) => edit(vehicles, input)),
+      ),
+    ],
+    refresh: [profileKeys.vehicles],
   })
 }
 
-function useVehicleMutation<T>(mutationFn: (input: T) => Promise<unknown>) {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: profileKeys.vehicles }),
-  })
-}
+const withDefault = (vehicles: Vehicle[], id: string | undefined) =>
+  vehicles
+    .map((vehicle) => ({ ...vehicle, isDefault: vehicle.id === id }))
+    .sort((a, b) => Number(b.isDefault) - Number(a.isDefault))
 
 export function useAddVehicle() {
-  return useVehicleMutation((body: VehicleRequest) => unwrap(api.POST('/me/vehicles', { body })))
+  return useVehicleMutation(
+    (body: VehicleRequest) => unwrap(api.POST('/me/vehicles', { body })),
+    (vehicles, body) => {
+      const vehicle = {
+        ...body,
+        id: newId(),
+        plate: body.plate?.trim().toUpperCase(),
+        isDefault: false,
+      } as Vehicle
+      const all = [...vehicles, vehicle]
+      return body.isDefault || vehicles.length === 0 ? withDefault(all, vehicle.id) : all
+    },
+  )
 }
 
 export function useUpdateVehicle() {
-  return useVehicleMutation(({ id, body }: { id: string; body: VehicleRequest }) =>
-    unwrap(api.PUT('/me/vehicles/{vehicleId}', { params: { path: { vehicleId: id } }, body })),
+  return useVehicleMutation(
+    ({ id, body }: { id: string; body: VehicleRequest }) =>
+      unwrap(api.PUT('/me/vehicles/{vehicleId}', { params: { path: { vehicleId: id } }, body })),
+    (vehicles, { id, body }) => {
+      const all = vehicles.map((vehicle) =>
+        vehicle.id === id
+          ? ({ ...vehicle, ...body, isDefault: vehicle.isDefault } as Vehicle)
+          : vehicle,
+      )
+      return body.isDefault ? withDefault(all, id) : all
+    },
   )
 }
 
 export function useDeleteVehicle() {
-  return useVehicleMutation((id: string) =>
-    unwrap(api.DELETE('/me/vehicles/{vehicleId}', { params: { path: { vehicleId: id } } })),
+  return useVehicleMutation(
+    (id: string) =>
+      unwrap(api.DELETE('/me/vehicles/{vehicleId}', { params: { path: { vehicleId: id } } })),
+    (vehicles, id) => {
+      const left = vehicles.filter((vehicle) => vehicle.id !== id)
+      return left.some((vehicle) => vehicle.isDefault) ? left : withDefault(left, left[0]?.id)
+    },
   )
 }

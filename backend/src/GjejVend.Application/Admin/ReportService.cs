@@ -29,7 +29,7 @@ public interface IReportService
 {
     Task<ReportItem> CreateAsync(CreateReportRequest request, CancellationToken ct = default);
 
-    Task<IReadOnlyList<ReportItem>> ListAsync(ReportStatus? status, CancellationToken ct = default);
+    Task<PagedResult<ReportItem>> ListAsync(ReportStatus? status, PageRequest paging, CancellationToken ct = default);
 
     Task<ReportItem> ResolveAsync(Guid reportId, ReportAction action, string resolution, CancellationToken ct = default);
 }
@@ -75,14 +75,14 @@ public sealed class ReportService(GjejVendDbContext db, AccessGuard access, ILis
         return ToItem(report);
     }
 
-    public async Task<IReadOnlyList<ReportItem>> ListAsync(ReportStatus? status, CancellationToken ct = default)
+    public async Task<PagedResult<ReportItem>> ListAsync(ReportStatus? status, PageRequest paging, CancellationToken ct = default)
     {
         await access.RequireAdminAsync(ct);
         var reports = await db.Set<Report>().AsNoTracking()
             .Where(r => status == null || r.Status == status)
-            .OrderBy(r => r.CreatedAt)
-            .ToListAsync(ct);
-        return reports.Select(ToItem).ToList();
+            .OrderBy(r => r.CreatedAt).ThenBy(r => r.Id)
+            .ToPageAsync(paging, ct);
+        return reports.Map(ToItem);
     }
 
     public async Task<ReportItem> ResolveAsync(Guid reportId, ReportAction action, string resolution, CancellationToken ct = default)

@@ -1,4 +1,5 @@
 using GjejVend.Application.Bookings;
+using GjejVend.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,8 +11,12 @@ namespace GjejVend.Api.Controllers.Bookings;
 public sealed class NotificationsController(NotificationService notifications) : ControllerBase
 {
     [HttpGet]
-    public Task<NotificationList> List(CancellationToken cancellationToken) =>
-        notifications.ListAsync(cancellationToken);
+    public Task<PagedResult<NotificationView>> List([FromQuery] PageRequest paging, CancellationToken cancellationToken) =>
+        notifications.ListAsync(paging, cancellationToken);
+
+    [HttpGet("unread-count")]
+    public Task<UnreadNotifications> CountUnread(CancellationToken cancellationToken) =>
+        notifications.CountUnreadAsync(cancellationToken);
 
     [HttpPost("{id:guid}/read")]
     public async Task<IActionResult> MarkRead(Guid id, CancellationToken cancellationToken)

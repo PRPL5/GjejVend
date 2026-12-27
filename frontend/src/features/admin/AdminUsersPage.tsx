@@ -1,11 +1,10 @@
 import { Search } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '@/api/http'
 import { TextField } from '@/components/Field'
-import { EmptyState, ErrorMessage, StatusDot } from '@/components/Feedback'
+import { EmptyState, LoadError, StatusDot } from '@/components/Feedback'
 import { Sheet } from '@/components/Sheet'
-import { Button, Card, Loading, PageShell } from '@/components/ui'
+import { Button, Card, Loading, MoreButton, PageShell } from '@/components/ui'
 import { AdminNav } from './AdminNav'
 import {
   MANAGED_ROLES,
@@ -28,10 +27,6 @@ function UserRow({ user, me }: { user: AdminUser; me: string | undefined }) {
   const name = displayName(user)
   const suspended = user.status === 'Suspended'
   const suspendLabel = t(suspended ? 'admin.users.reactivate' : 'admin.users.suspend')
-  const error =
-    change.error instanceof ApiError && change.error.code
-      ? t(`admin.users.errors.${change.error.code}`)
-      : null
 
   function confirm() {
     change.mutate(
@@ -62,7 +57,7 @@ function UserRow({ user, me }: { user: AdminUser; me: string | undefined }) {
               key={role}
               type="button"
               variant={has ? 'secondary' : 'dark'}
-              disabled={self || change.isPending}
+              disabled={self}
               onClick={() =>
                 role === 'Provider' && has
                   ? setAsking('removeOwner')
@@ -77,7 +72,7 @@ function UserRow({ user, me }: { user: AdminUser; me: string | undefined }) {
         <Button
           type="button"
           variant="secondary"
-          disabled={user.id === me || change.isPending}
+          disabled={user.id === me}
           onClick={() =>
             suspended ? change.mutate({ userId: user.id!, suspend: false }) : setAsking('suspend')
           }
@@ -101,13 +96,6 @@ function UserRow({ user, me }: { user: AdminUser; me: string | undefined }) {
           </Button>
         </div>
       </Sheet>
-      {change.isError ? (
-        error ? (
-          <p className="text-sm text-danger">{error}</p>
-        ) : (
-          <ErrorMessage error={change.error} />
-        )
-      ) : null}
     </li>
   )
 }
@@ -141,19 +129,16 @@ export function AdminUsersPage() {
         </Button>
       </form>
       {users.isPending ? <Loading /> : null}
-      {users.isError ? (
-        <ErrorMessage error={users.error} onRetry={() => void users.refetch()} />
-      ) : null}
-      {users.isSuccess && users.data.length === 0 ? (
-        <EmptyState>{t('admin.users.empty')}</EmptyState>
-      ) : null}
-      {users.isSuccess && users.data.length > 0 ? (
-        <Card title={t('admin.users.count', { count: users.data.length })}>
+      <LoadError query={users} />
+      {users.data?.items.length === 0 ? <EmptyState>{t('admin.users.empty')}</EmptyState> : null}
+      {users.data?.items.length ? (
+        <Card title={t('admin.users.count', { count: users.data.total })}>
           <ul className="flex flex-col">
-            {users.data.map((user) => (
+            {users.data.items.map((user) => (
               <UserRow key={user.id} user={user} me={me} />
             ))}
           </ul>
+          <MoreButton list={users} />
         </Card>
       ) : null}
     </PageShell>

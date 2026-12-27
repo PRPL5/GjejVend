@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router-dom'
 import { ApiError } from '@/api/http'
-import { Button, ErrorNotice, Loading, Notice, PageShell, Stat } from '@/components/ui'
-import { EmptyState, StatusDot } from '@/components/Feedback'
+import { Button, Loading, MoreButton, PageShell, Stat } from '@/components/ui'
+import { EmptyState, LoadError, StatusDot } from '@/components/Feedback'
+import { useOutcomeToast } from '@/components/useOutcomeToast'
 import { payoutTones } from '@/features/admin/tones'
 import { FreeSpotControl } from '@/features/listing/FreeSpotControl'
 import { formatDate, formatMoney } from '@/lib/format'
@@ -33,7 +33,7 @@ function EarningsSection({
     <section className="flex flex-col gap-4 rounded-card bg-surface p-5 shadow-sh-2 sm:p-6">
       <h2 className="font-display text-xl font-extrabold tracking-[-0.02em]">{title}</h2>
       {earnings.isPending ? <Loading /> : null}
-      <ErrorNotice error={earnings.error} />
+      <LoadError query={earnings} />
       {earnings.data ? (
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-1">
@@ -74,7 +74,6 @@ function EarningsSection({
 
 export function OwnerDashboardPage() {
   const { t } = useTranslation()
-  const [search] = useSearchParams()
   const [now] = useState(() => new Date())
   const today: Range = { from: startOfToday(now).toISOString(), to: now.toISOString() }
   const week: Range = {
@@ -89,7 +88,11 @@ export function OwnerDashboardPage() {
 
   const payouts = useMyPayouts()
   const setup = useStartPayoutSetup()
-  const payoutsState = search.get('payouts')
+
+  useOutcomeToast('payouts', {
+    ready: { tone: 'success', message: t('owner.payoutsReady') },
+    refresh: { tone: 'warning', message: t('owner.payoutsRefresh') },
+  })
 
   const notAProvider = payouts.error instanceof ApiError && payouts.error.status === 403
 
@@ -104,18 +107,13 @@ export function OwnerDashboardPage() {
   if (notAProvider) {
     return (
       <PageShell title={t('owner.title')}>
-        <Notice tone="warning">{t('owner.notProvider')}</Notice>
+        <p className="text-ink-2">{t('owner.notProvider')}</p>
       </PageShell>
     )
   }
 
   return (
     <PageShell title={t('owner.title')}>
-      {payoutsState === 'ready' ? <Notice tone="success">{t('owner.payoutsReady')}</Notice> : null}
-      {payoutsState === 'refresh' ? (
-        <Notice tone="warning">{t('owner.payoutsRefresh')}</Notice>
-      ) : null}
-
       <FreeSpotControl />
       <EarningsSection title={t('owner.today')} range={today} previous={yesterday} lead />
       <EarningsSection title={t('owner.week')} range={week} previous={lastWeek} />
@@ -132,12 +130,12 @@ export function OwnerDashboardPage() {
             {t('owner.setupPayouts')}
           </Button>
         </div>
-        <ErrorNotice error={setup.error} />
         {payouts.isPending ? <Loading /> : null}
-        {payouts.data?.length === 0 ? <EmptyState>{t('owner.noPayouts')}</EmptyState> : null}
-        {payouts.data?.length ? (
+        <LoadError query={payouts} />
+        {payouts.data?.items.length === 0 ? <EmptyState>{t('owner.noPayouts')}</EmptyState> : null}
+        {payouts.data?.items.length ? (
           <ul>
-            {payouts.data.map((payout) => (
+            {payouts.data.items.map((payout) => (
               <li
                 key={payout.id}
                 className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line py-4 last:border-0"
@@ -155,6 +153,7 @@ export function OwnerDashboardPage() {
             ))}
           </ul>
         ) : null}
+        <MoreButton list={payouts} />
       </section>
     </PageShell>
   )

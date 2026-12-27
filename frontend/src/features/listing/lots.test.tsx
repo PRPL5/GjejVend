@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
-import { json, mockApi, renderWithProviders, route } from '@/test-utils'
+import { json, mockApi, paged, renderWithProviders, route } from '@/test-utils'
 import { fromWeek, toWeek } from './edit/HoursSection'
 import { LotEditPage } from './LotEditPage'
 import { currentRate, photoPath } from './lotsApi'
@@ -31,7 +31,7 @@ const week = [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({
   closesAt: '22:00',
 }))
 
-function editApi(save?: (request: Request) => Response | undefined) {
+function editApi(save?: (request: Request) => Response | Promise<Response> | undefined) {
   return mockApi((request) => {
     const saved = save?.(request)
     if (saved) return saved
@@ -39,9 +39,11 @@ function editApi(save?: (request: Request) => Response | undefined) {
     if (route(request, 'GET', '/api/listings/l1/review'))
       return json({ locationId: 'l1', listingStatus: 'Published' })
     if (route(request, 'GET', '/api/listings/l1/rates'))
-      return json([{ id: 'r1', hourlyRate: 1, currency: 'EUR', validFrom: '2026-01-01T00:00:00Z' }])
+      return json(
+        paged([{ id: 'r1', hourlyRate: 1, currency: 'EUR', validFrom: '2026-01-01T00:00:00Z' }]),
+      )
     if (route(request, 'GET', '/api/listings/l1/hours')) return json(week)
-    if (route(request, 'GET', '/api/listings/l1/overrides')) return json([])
+    if (route(request, 'GET', '/api/listings/l1/overrides')) return json(paged([]))
     if (route(request, 'GET', '/api/amenities')) return json([{ code: 'cctv', name: 'CCTV' }])
     if (route(request, 'GET', '/api/listings/l1/features'))
       return json({ amenities: [], vehicleTypes: [] })
@@ -62,7 +64,9 @@ function renderEdit() {
 test('my lots lists each car park with its status in words', async () => {
   mockApi((request) =>
     route(request, 'GET', '/api/listings/mine')
-      ? json([lot, { ...lot, id: 'l2', name: 'Garazha Dardania', listingStatus: 'Suspended' }])
+      ? json(
+          paged([lot, { ...lot, id: 'l2', name: 'Garazha Dardania', listingStatus: 'Suspended' }]),
+        )
       : undefined,
   )
   renderWithProviders(<MyLotsPage />)
@@ -89,7 +93,7 @@ test('a removed owner is told why the car parks are gone', async () => {
 test('a car park in review explains the verification', async () => {
   mockApi((request) =>
     route(request, 'GET', '/api/listings/mine')
-      ? json([{ ...lot, listingStatus: 'PendingReview' }])
+      ? json(paged([{ ...lot, listingStatus: 'PendingReview' }]))
       : undefined,
   )
   renderWithProviders(<MyLotsPage />)
@@ -98,7 +102,7 @@ test('a car park in review explains the verification', async () => {
 })
 
 test('my lots without any car park points to the wizard', async () => {
-  mockApi((request) => (route(request, 'GET', '/api/listings/mine') ? json([]) : undefined))
+  mockApi((request) => (route(request, 'GET', '/api/listings/mine') ? json(paged([])) : undefined))
   renderWithProviders(<MyLotsPage />)
 
   expect(await screen.findByText(/Ende nuk ke asnjë parking/)).toBeInTheDocument()
@@ -118,7 +122,7 @@ test('an owner changes the hourly price of a published car park', async () => {
   await userEvent.type(within(price).getByLabelText('Çmimi i ri për orë (€)'), '1.5')
   await userEvent.click(within(price).getByRole('button', { name: 'Vendos çmimin' }))
 
-  expect(await within(price).findByText('U ruajt.')).toBeInTheDocument()
+  expect(await screen.findByText('U ruajt.')).toBeInTheDocument()
   const post = calls.find((call) => call.method === 'POST')!
   expect(await post.json()).toEqual({ hourlyRate: 1.5, dailyRate: null })
 })
@@ -212,4 +216,30 @@ test('a car park with bookings explains why it cannot be deleted', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Po, fshije' }))
 
   expect(await screen.findByText(/ka ende rezervime aktuale/)).toBeInTheDocument()
+})
+
+test('a deleted car park leaves the list at once and returns if the server refuses', async () => {
+  let refuse: (response: Response) => void = () => {}
+  editApi((request) => {
+    if (route(request, 'GET', '/api/listings/mine')) return json(paged([lot]))
+    if (route(request, 'DELETE', '/api/listings/l1'))
+      return new Promise<Response>((resolve) => (refuse = resolve))
+    return undefined
+  })
+  renderWithProviders(
+    <Routes>
+      <Route path="/owner/listings/:locationId" element={<LotEditPage />} />
+      <Route path="/owner/listings" element={<MyLotsPage />} />
+    </Routes>,
+    '/owner/listings/l1',
+  )
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Fshi parkingun' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Po, fshije' }))
+  expect(await screen.findByText(/Ende nuk ke asnjë parking/)).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /Parking Qendra/ })).not.toBeInTheDocument()
+
+  refuse(json({ title: 'Busy', code: 'lot_has_open_bookings' }, 409))
+  expect(await screen.findByRole('alert')).toHaveTextContent(/ka ende rezervime aktuale/)
+  expect(await screen.findByRole('link', { name: /Parking Qendra/ })).toBeInTheDocument()
 })

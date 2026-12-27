@@ -1,6 +1,6 @@
 import { Lock } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, ErrorNotice } from '@/components/ui'
+import { Button } from '@/components/ui'
 import { formatMoney } from '@/lib/format'
 import { usePayBooking } from './api'
 
@@ -35,7 +35,6 @@ export function PaymentStep({
 
   return (
     <div className="flex flex-col gap-3">
-      <ErrorNotice error={pay.error} />
       <Button onClick={start} loading={pay.isPending || pay.isSuccess}>
         {pay.isPending || pay.isSuccess ? t('payment.redirecting') : label}
       </Button>

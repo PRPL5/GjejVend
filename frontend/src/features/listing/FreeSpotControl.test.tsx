@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
 import { useCitySearch } from '@/features/search/api'
-import { json, mockApi, renderWithProviders, route } from '@/test-utils'
+import { json, mockApi, paged, renderWithProviders, route } from '@/test-utils'
 import { FreeSpotControl } from './FreeSpotControl'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -22,7 +22,7 @@ function MapProbe() {
 
 function ownerApi(lots: object[], occupied = { value: 0 }) {
   return mockApi(async (request) => {
-    if (route(request, 'GET', '/api/listings/mine')) return json(lots)
+    if (route(request, 'GET', '/api/listings/mine')) return json(paged(lots))
     if (route(request, 'GET', '/api/listings/l1/occupancy'))
       return json({
         locationId: 'l1',
@@ -40,7 +40,9 @@ function ownerApi(lots: object[], occupied = { value: 0 }) {
       })
     }
     if (route(request, 'GET', '/api/search'))
-      return json([{ locationId: 'l1', name: 'Parking Qendra', freeCapacity: 12 - occupied.value }])
+      return json(
+        paged([{ locationId: 'l1', name: 'Parking Qendra', freeCapacity: 12 - occupied.value }]),
+      )
     return json({ title: 'Not mocked' }, 404)
   })
 }
@@ -101,4 +103,18 @@ test('suspended car parks and owners without car parks show no control', async (
 
   await waitFor(() => expect(container.querySelector('[role="status"]')).toBeNull())
   expect(screen.queryByText('Vendet e lira tani')).not.toBeInTheDocument()
+})
+
+test('quick taps count every car without waiting for the server', async () => {
+  const occupied = { value: 0 }
+  const calls = ownerApi([lot], occupied)
+  renderWithProviders(<FreeSpotControl />)
+
+  const carIn = await screen.findByRole('button', { name: /Hyri një makinë te Parking Qendra/ })
+  await userEvent.tripleClick(carIn)
+
+  expect(screen.getByText('9 nga 12 të lira')).toBeInTheDocument()
+  await waitFor(() => expect(occupied.value).toBe(3))
+  const sent = calls.filter((call) => call.method === 'PATCH').map((call) => call.json())
+  expect(await Promise.all(sent)).toEqual([1, 2, 3].map((offlineOccupied) => ({ offlineOccupied })))
 })

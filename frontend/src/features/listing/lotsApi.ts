@@ -1,9 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError, unwrap } from '@/api/http'
 import type { components } from '@/api/generated/schema'
 import { getAccessToken } from '@/lib/auth'
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/env'
 import { compressImage } from '@/lib/image'
+import { change, newId, useOptimisticMutation } from '@/lib/optimistic'
+import { editList, PAGE_SIZE, usePagedList, type Paged } from '@/lib/paging'
 
 type Schemas = components['schemas']
 
@@ -34,11 +36,13 @@ export const lotKeys = {
 
 const path = (locationId: string) => ({ params: { path: { locationId } } })
 
-export function useMyLots() {
-  return useQuery({
-    queryKey: lotKeys.mine,
-    queryFn: async () => (await unwrap(api.GET('/api/listings/mine'))) as Lot[],
-  })
+export function useMyLots(pageSize = PAGE_SIZE) {
+  return usePagedList(
+    [...lotKeys.mine, pageSize],
+    (paging) =>
+      unwrap(api.GET('/api/listings/mine', { params: { query: paging } })) as Promise<Paged<Lot>>,
+    { pageSize },
+  )
 }
 
 export function useLot(id: string) {
@@ -49,25 +53,37 @@ export function useLot(id: string) {
   })
 }
 
-export function useDeleteLot(locationId: string) {
+const deleteLotKey = ['lots', 'delete'] as const
+
+export function useDeleteLot() {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: () =>
-      unwrap(api.DELETE('/api/listings/{id}', { params: { path: { id: locationId } } })),
-    onSuccess: async () => {
-      await Promise.all([
+    mutationKey: deleteLotKey,
+    mutationFn: (id: string) =>
+      unwrap(api.DELETE('/api/listings/{id}', { params: { path: { id } } })),
+    onSettled: () =>
+      Promise.all([
         client.invalidateQueries({ queryKey: lotKeys.mine }),
         client.invalidateQueries({ queryKey: ['search'] }),
-      ])
-    },
+      ]),
   })
 }
 
-export function useRates(locationId: string) {
-  return useQuery({
-    queryKey: lotKeys.part(locationId, 'rates'),
-    queryFn: () => unwrap(api.GET('/api/listings/{locationId}/rates', path(locationId))),
+export function useLotsBeingDeleted() {
+  return useMutationState({
+    filters: { mutationKey: deleteLotKey, status: 'pending' },
+    select: (mutation) => mutation.state.variables as string,
   })
+}
+
+const pageOf = (locationId: string, query: { Page: number; PageSize: number }) => ({
+  params: { path: { locationId }, query },
+})
+
+export function useRates(locationId: string) {
+  return usePagedList(lotKeys.part(locationId, 'rates'), (paging) =>
+    unwrap(api.GET('/api/listings/{locationId}/rates', pageOf(locationId, paging))),
+  )
 }
 
 export function useHours(locationId: string) {
@@ -78,18 +94,17 @@ export function useHours(locationId: string) {
 }
 
 export function useOverrides(locationId: string) {
-  return useQuery({
-    queryKey: lotKeys.part(locationId, 'overrides'),
-    queryFn: () => unwrap(api.GET('/api/listings/{locationId}/overrides', path(locationId))),
-  })
+  return usePagedList(lotKeys.part(locationId, 'overrides'), (paging) =>
+    unwrap(api.GET('/api/listings/{locationId}/overrides', pageOf(locationId, paging))),
+  )
 }
 
 export function useSpaces(locationId: string, enabled: boolean) {
-  return useQuery({
-    queryKey: lotKeys.part(locationId, 'spaces'),
-    queryFn: () => unwrap(api.GET('/api/listings/{locationId}/spaces', path(locationId))),
-    enabled,
-  })
+  return usePagedList(
+    lotKeys.part(locationId, 'spaces'),
+    (paging) => unwrap(api.GET('/api/listings/{locationId}/spaces', pageOf(locationId, paging))),
+    { enabled },
+  )
 }
 
 export function useAmenities() {
@@ -151,10 +166,9 @@ export function useStayAvailability(locationId: string, from: string, to: string
 }
 
 export function useLotReviews(locationId: string) {
-  return useQuery({
-    queryKey: ['lot-reviews', locationId],
-    queryFn: () => unwrap(api.GET('/reviews', { params: { query: { locationId } } })),
-  })
+  return usePagedList(['lot-reviews', locationId], (paging) =>
+    unwrap(api.GET('/reviews', { params: { query: { locationId, ...paging } } })),
+  )
 }
 
 export type Occupancy = Schemas['OccupancyResponse']
@@ -168,8 +182,9 @@ export function useOccupancy(locationId: string, enabled = true) {
 }
 
 export function useSetOccupancy(locationId: string) {
-  const client = useQueryClient()
-  return useMutation({
+  const queryKey = lotKeys.part(locationId, 'occupancy')
+  return useOptimisticMutation({
+    mutationKey: queryKey,
     mutationFn: (offlineOccupied: number) =>
       unwrap(
         api.PATCH('/api/listings/{locationId}/occupancy', {
@@ -177,10 +192,15 @@ export function useSetOccupancy(locationId: string) {
           body: { offlineOccupied },
         }),
       ),
-    onSuccess: async (occupancy) => {
-      client.setQueryData(lotKeys.part(locationId, 'occupancy'), occupancy)
-      await client.invalidateQueries({ queryKey: ['search'] })
-    },
+    changes: (offlineOccupied) => [
+      change<Occupancy>(queryKey, (occupancy) => ({
+        ...occupancy,
+        offlineOccupied,
+        availableOnline:
+          (occupancy.availableOnline ?? 0) + (occupancy.offlineOccupied ?? 0) - offlineOccupied,
+      })),
+    ],
+    refresh: [queryKey, ['search']],
   })
 }
 
@@ -191,98 +211,164 @@ export function useReviewStatus(locationId: string) {
   })
 }
 
-function useLotMutation<T>(locationId: string, part: string, save: (input: T) => Promise<unknown>) {
-  const client = useQueryClient()
-  return useMutation({
+function useLotMutation<TInput, TData = unknown>(
+  locationId: string,
+  part: string,
+  save: (input: TInput) => Promise<unknown>,
+  update?: (input: TInput) => (data: TData) => TData,
+  success?: string,
+) {
+  const queryKey = lotKeys.part(locationId, part)
+  return useOptimisticMutation({
+    mutationKey: queryKey,
     mutationFn: save,
-    onSuccess: async () => {
-      await Promise.all([
-        client.invalidateQueries({ queryKey: lotKeys.part(locationId, part) }),
-        client.invalidateQueries({ queryKey: ['search'] }),
-      ])
-    },
+    changes: (input) => (update ? [change(queryKey, update(input))] : []),
+    refresh: [queryKey, ['search']],
+    meta: { success },
   })
 }
 
+const SAVED = 'listings:edit.saved'
+
+const without = <T extends { id?: string }>(items: T[], id: string) =>
+  items.filter((item) => item.id !== id)
+
 export function useUpdateLot(locationId: string) {
-  const client = useQueryClient()
-  return useMutation({
+  const queryKey = lotKeys.lot(locationId)
+  return useOptimisticMutation({
+    mutationKey: queryKey,
     mutationFn: (body: LotRequest) =>
       unwrap(api.PUT('/api/listings/{id}', { params: { path: { id: locationId } }, body })),
-    onSuccess: async (lot) => {
-      client.setQueryData(lotKeys.lot(locationId), lot)
-      await Promise.all([
-        client.invalidateQueries({ queryKey: lotKeys.mine }),
-        client.invalidateQueries({ queryKey: ['search'] }),
-      ])
-    },
+    changes: (body) => [
+      { ...change<Lot>(queryKey, (lot) => ({ ...lot, ...body }) as Lot), exact: true },
+    ],
+    refresh: [queryKey, lotKeys.mine, ['search']],
+    meta: { success: SAVED },
   })
 }
 
 export function useAddRate(locationId: string) {
-  return useLotMutation(locationId, 'rates', (body: RateRequest) =>
-    unwrap(api.POST('/api/listings/{locationId}/rates', { ...path(locationId), body })),
+  return useLotMutation(
+    locationId,
+    'rates',
+    (body: RateRequest) =>
+      unwrap(api.POST('/api/listings/{locationId}/rates', { ...path(locationId), body })),
+    (body) =>
+      editList<Rate>((rates) => [
+        { ...body, id: newId(), currency: 'EUR', validFrom: new Date().toISOString() } as Rate,
+        ...rates,
+      ]),
+    SAVED,
   )
 }
 
 export function useSaveHours(locationId: string) {
-  return useLotMutation(locationId, 'hours', (body: DayHours[]) =>
-    unwrap(api.PUT('/api/listings/{locationId}/hours', { ...path(locationId), body })),
+  return useLotMutation<DayHours[], DayHours[]>(
+    locationId,
+    'hours',
+    (body) => unwrap(api.PUT('/api/listings/{locationId}/hours', { ...path(locationId), body })),
+    (body) => () => body,
+    SAVED,
   )
 }
 
 export function useAddOverride(locationId: string) {
-  return useLotMutation(locationId, 'overrides', (body: OverrideRequest) =>
-    unwrap(api.POST('/api/listings/{locationId}/overrides', { ...path(locationId), body })),
+  return useLotMutation(
+    locationId,
+    'overrides',
+    (body: OverrideRequest) =>
+      unwrap(api.POST('/api/listings/{locationId}/overrides', { ...path(locationId), body })),
+    (body) =>
+      editList<Override>((overrides) =>
+        [...overrides, { ...body, id: newId() } as Override].sort((a, b) =>
+          (a.startsAt ?? '').localeCompare(b.startsAt ?? ''),
+        ),
+      ),
   )
 }
 
 export function useDeleteOverride(locationId: string) {
-  return useLotMutation(locationId, 'overrides', (overrideId: string) =>
-    unwrap(
-      api.DELETE('/api/listings/{locationId}/overrides/{overrideId}', {
-        params: { path: { locationId, overrideId } },
-      }),
-    ),
+  return useLotMutation(
+    locationId,
+    'overrides',
+    (overrideId: string) =>
+      unwrap(
+        api.DELETE('/api/listings/{locationId}/overrides/{overrideId}', {
+          params: { path: { locationId, overrideId } },
+        }),
+      ),
+    (overrideId) => editList<Override>((overrides) => without(overrides, overrideId)),
   )
 }
 
 export function useAddSpace(locationId: string) {
-  return useLotMutation(locationId, 'spaces', (body: SpaceRequest) =>
-    unwrap(api.POST('/api/listings/{locationId}/spaces', { ...path(locationId), body })),
+  return useLotMutation(
+    locationId,
+    'spaces',
+    (body: SpaceRequest) =>
+      unwrap(api.POST('/api/listings/{locationId}/spaces', { ...path(locationId), body })),
+    (body) =>
+      editList<Space>((spaces) =>
+        [...spaces, { status: 'Active', ...body, id: newId() } as Space].sort((a, b) =>
+          (a.label ?? '').localeCompare(b.label ?? ''),
+        ),
+      ),
   )
 }
 
 export function useUpdateSpace(locationId: string) {
-  return useLotMutation(locationId, 'spaces', ({ id, ...body }: SpaceRequest & { id: string }) =>
-    unwrap(
-      api.PUT('/api/listings/{locationId}/spaces/{spaceId}', {
-        params: { path: { locationId, spaceId: id } },
-        body,
-      }),
-    ),
+  return useLotMutation(
+    locationId,
+    'spaces',
+    ({ id, ...body }: SpaceRequest & { id: string }) =>
+      unwrap(
+        api.PUT('/api/listings/{locationId}/spaces/{spaceId}', {
+          params: { path: { locationId, spaceId: id } },
+          body,
+        }),
+      ),
+    (changed) =>
+      editList<Space>((spaces) =>
+        spaces.map((space) =>
+          space.id === changed.id ? ({ ...space, ...changed } as Space) : space,
+        ),
+      ),
   )
 }
 
 export function useDeleteSpace(locationId: string) {
-  return useLotMutation(locationId, 'spaces', (spaceId: string) =>
-    unwrap(
-      api.DELETE('/api/listings/{locationId}/spaces/{spaceId}', {
-        params: { path: { locationId, spaceId } },
-      }),
-    ),
+  return useLotMutation(
+    locationId,
+    'spaces',
+    (spaceId: string) =>
+      unwrap(
+        api.DELETE('/api/listings/{locationId}/spaces/{spaceId}', {
+          params: { path: { locationId, spaceId } },
+        }),
+      ),
+    (spaceId) => editList<Space>((spaces) => without(spaces, spaceId)),
   )
 }
 
 export function useSaveAmenities(locationId: string) {
-  return useLotMutation(locationId, 'features', (body: string[]) =>
-    unwrap(api.PUT('/api/listings/{locationId}/amenities', { ...path(locationId), body })),
+  return useLotMutation<string[], LotFeatures>(
+    locationId,
+    'features',
+    (body) =>
+      unwrap(api.PUT('/api/listings/{locationId}/amenities', { ...path(locationId), body })),
+    (amenities) => (features) => ({ ...features, amenities }),
+    SAVED,
   )
 }
 
 export function useSaveVehicleTypes(locationId: string) {
-  return useLotMutation(locationId, 'features', (body: VehicleType[]) =>
-    unwrap(api.PUT('/api/listings/{locationId}/vehicle-types', { ...path(locationId), body })),
+  return useLotMutation<VehicleType[], LotFeatures>(
+    locationId,
+    'features',
+    (body) =>
+      unwrap(api.PUT('/api/listings/{locationId}/vehicle-types', { ...path(locationId), body })),
+    (vehicleTypes) => (features) => ({ ...features, vehicleTypes }),
+    SAVED,
   )
 }
 
@@ -335,23 +421,37 @@ export function useUploadPhoto(locationId: string) {
   })
 }
 
+const withPrimary = (photos: Photo[], photoId: string | undefined) =>
+  photos.map((photo) => ({ ...photo, isPrimary: photo.id === photoId }))
+
 export function useSetPrimaryPhoto(locationId: string) {
-  return useLotMutation(locationId, 'photos', (photoId: string) =>
-    unwrap(
-      api.PUT('/api/listings/{locationId}/photos/{photoId}/primary', {
-        params: { path: { locationId, photoId } },
-      }),
-    ),
+  return useLotMutation<string, Photo[]>(
+    locationId,
+    'photos',
+    (photoId) =>
+      unwrap(
+        api.PUT('/api/listings/{locationId}/photos/{photoId}/primary', {
+          params: { path: { locationId, photoId } },
+        }),
+      ),
+    (photoId) => (photos) => withPrimary(photos, photoId),
   )
 }
 
 export function useDeletePhoto(locationId: string) {
-  return useLotMutation(locationId, 'photos', (photoId: string) =>
-    unwrap(
-      api.DELETE('/api/listings/{locationId}/photos/{photoId}', {
-        params: { path: { locationId, photoId } },
-      }),
-    ),
+  return useLotMutation<string, Photo[]>(
+    locationId,
+    'photos',
+    (photoId) =>
+      unwrap(
+        api.DELETE('/api/listings/{locationId}/photos/{photoId}', {
+          params: { path: { locationId, photoId } },
+        }),
+      ),
+    (photoId) => (photos) => {
+      const left = without(photos, photoId)
+      return left.some((photo) => photo.isPrimary) ? left : withPrimary(left, left[0]?.id)
+    },
   )
 }
 
@@ -427,6 +527,7 @@ export function useSubmitForReview(locationId: string) {
         client.invalidateQueries({ queryKey: lotKeys.mine }),
       ])
     },
+    meta: { success: 'listings:submit.sent' },
   })
 }
 

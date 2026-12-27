@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { InvalidSummary, useInvalidFields } from '@/components/InvalidSummary'
 import { ApiError } from '@/api/http'
 import { Button, Loading, PageHeader } from '@/components/ui'
-import { ErrorMessage, StatusDot } from '@/components/Feedback'
-import { SelectField, TextField } from '@/components/Field'
+import { LoadError, StatusDot } from '@/components/Feedback'
+import { FieldError, SelectField, TextField } from '@/components/Field'
 import {
   useCheckoutPreview,
   useCreateBooking,
@@ -13,6 +13,8 @@ import {
 } from '@/features/booking/bookingsApi'
 import { FavoriteButton } from '@/features/booking/FavoriteButton'
 import { fromLocalInput, readDateParam, toLocalInput, useFormat } from '@/features/booking/format'
+import { errorMessage } from '@/lib/errorMessage'
+import { toast } from '@/lib/toast'
 
 const vehicleTypes: VehicleType[] = ['Car', 'Motorcycle', 'Van', 'Suv']
 
@@ -61,8 +63,6 @@ export function CheckoutPage() {
   const plateValue = plate ?? defaultVehicle?.plate ?? ''
   const vehicleTypeValue = vehicleType ?? defaultVehicle?.vehicleType ?? 'Car'
 
-  const wayOut = create.error instanceof ApiError && waysOut[create.error.code ?? '']
-
   const free = preview.data?.freeCapacity ?? 0
   const bookable = preview.isSuccess && preview.data.isOpen && free > 0
 
@@ -78,8 +78,20 @@ export function CheckoutPage() {
         vehiclePlate: plateValue.trim(),
         vehicleType: vehicleTypeValue,
       },
-      { onSuccess: (ticket) => navigate(`/bookings/${ticket.id}/pay`) },
+      { onSuccess: (ticket) => navigate(`/bookings/${ticket.id}/pay`), onError: explain },
     )
+  }
+
+  function explain(error: Error) {
+    const wayOut = error instanceof ApiError && waysOut[error.code ?? '']
+    toast.error(errorMessage(error), {
+      action: wayOut
+        ? {
+            label: t(`checkout.${wayOut}`),
+            run: () => void navigate(wayOut === 'nearby' ? '/map' : '/bookings'),
+          }
+        : undefined,
+    })
   }
 
   return (
@@ -108,16 +120,14 @@ export function CheckoutPage() {
           required
         />
         {!validPeriod && (
-          <p role="alert" className="text-sm font-medium text-danger sm:col-span-2">
-            {t('checkout.invalidPeriod')}
-          </p>
+          <div className="sm:col-span-2">
+            <FieldError>{t('checkout.invalidPeriod')}</FieldError>
+          </div>
         )}
       </section>
 
       {preview.isLoading && <Loading />}
-      {preview.isError && (
-        <ErrorMessage error={preview.error} onRetry={() => void preview.refetch()} />
-      )}
+      <LoadError query={preview} />
       {preview.isSuccess && (
         <p>
           {!preview.data.isOpen ? (
@@ -166,16 +176,6 @@ export function CheckoutPage() {
         </h2>
         <p className="text-ink-2">{t('checkout.paymentNote')}</p>
       </section>
-
-      {create.isError && <ErrorMessage error={create.error} />}
-      {wayOut ? (
-        <Link
-          to={wayOut === 'nearby' ? '/map' : '/bookings'}
-          className="self-start font-semibold text-ink underline underline-offset-3"
-        >
-          {t(`checkout.${wayOut}`)}
-        </Link>
-      ) : null}
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">

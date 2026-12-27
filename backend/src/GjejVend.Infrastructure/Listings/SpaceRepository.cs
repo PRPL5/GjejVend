@@ -7,7 +7,7 @@ namespace GjejVend.Infrastructure.Listings;
 
 public interface ISpaceRepository
 {
-    Task<IReadOnlyList<ParkingSpace>> ListAsync(Guid locationId, CancellationToken ct = default);
+    Task<PagedResult<ParkingSpace>> ListAsync(Guid locationId, PageRequest paging, CancellationToken ct = default);
 
     Task<ParkingSpace?> FindAsync(Guid locationId, Guid spaceId, CancellationToken ct = default);
 
@@ -22,11 +22,11 @@ public interface ISpaceRepository
 
 public sealed class SpaceRepository(GjejVendDbContext db) : ISpaceRepository
 {
-    public async Task<IReadOnlyList<ParkingSpace>> ListAsync(Guid locationId, CancellationToken ct = default) =>
-        await db.Set<ParkingSpace>().AsNoTracking()
+    public Task<PagedResult<ParkingSpace>> ListAsync(Guid locationId, PageRequest paging, CancellationToken ct = default) =>
+        db.Set<ParkingSpace>().AsNoTracking()
             .Where(s => s.LocationId == locationId && s.DeletedAt == null)
-            .OrderBy(s => s.Label)
-            .ToListAsync(ct);
+            .OrderBy(s => s.Label).ThenBy(s => s.Id)
+            .ToPageAsync(paging, ct);
 
     public Task<ParkingSpace?> FindAsync(Guid locationId, Guid spaceId, CancellationToken ct = default) =>
         db.Set<ParkingSpace>().FirstOrDefaultAsync(s => s.Id == spaceId && s.LocationId == locationId && s.DeletedAt == null, ct);

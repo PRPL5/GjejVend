@@ -17,16 +17,13 @@ export function DetailsSection({ lot }: { lot: Lot }) {
     arrivalInstructions: lot.arrivalInstructions ?? '',
     accessInstructions: lot.accessInstructions ?? '',
   })
-  const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => {
-    update.reset()
+  const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
     setForm((current) => ({ ...current, [key]: value }))
-  }
   const orNull = (value: string) => (value.trim() === '' ? null : value.trim())
 
   return (
     <Section
       title={t('edit.sections.details')}
-      save={update}
       onSubmit={() =>
         update.mutate(
           toLotRequest(lot, {

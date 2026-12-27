@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { ErrorMessage, StatusDot } from '@/components/Feedback'
+import { LoadError, StatusDot } from '@/components/Feedback'
 import { SelectField, TextField } from '@/components/Field'
 import { buttonClass } from '@/components/ui'
 import { fromLocalInput, readDateParam, toLocalInput, useFormat } from '@/features/booking/format'
@@ -105,8 +105,8 @@ export function BookingCard({
           </StatusDot>
         ) : null}
       </div>
-      {quote.isError ? <ErrorMessage error={quote.error} /> : null}
-      {availability.isError ? <ErrorMessage error={availability.error} /> : null}
+      <LoadError query={quote} />
+      <LoadError query={availability} />
 
       {bookable ? (
         <Link

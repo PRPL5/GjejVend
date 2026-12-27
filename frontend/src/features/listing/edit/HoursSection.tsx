@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ErrorMessage } from '@/components/Feedback'
+import { LoadError } from '@/components/Feedback'
 import { Loading } from '@/components/ui'
 import { useHours, useSaveHours, type DayHours } from '../lotsApi'
 import { Section } from './Section'
@@ -33,9 +33,7 @@ export function HoursSection({ locationId }: { locationId: string }) {
   return (
     <>
       {hours.isPending ? <Loading /> : null}
-      {hours.isError ? (
-        <ErrorMessage error={hours.error} onRetry={() => void hours.refetch()} />
-      ) : null}
+      <LoadError query={hours} />
       {hours.isSuccess ? (
         <WeekForm locationId={locationId} saved={hours.data} title={t('edit.sections.hours')} />
       ) : null}
@@ -56,15 +54,13 @@ function WeekForm({
   const save = useSaveHours(locationId)
   const [week, setWeek] = useState(() => toWeek(saved))
   const days = t('hours.days', { returnObjects: true }) as string[]
-  const change = (weekday: number, patch: Partial<Day>) => {
-    save.reset()
+  const change = (weekday: number, patch: Partial<Day>) =>
     setWeek((current) =>
       current.map((day) => (day.weekday === weekday ? { ...day, ...patch } : day)),
     )
-  }
 
   return (
-    <Section title={title} save={save} onSubmit={() => save.mutate(fromWeek(week))}>
+    <Section title={title} onSubmit={() => save.mutate(fromWeek(week))}>
       <ul className="flex flex-col">
         {week.map((day) => {
           const name = days[day.weekday - 1] ?? String(day.weekday)

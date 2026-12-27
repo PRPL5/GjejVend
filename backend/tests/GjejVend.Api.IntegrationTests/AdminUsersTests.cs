@@ -63,7 +63,7 @@ public sealed class AdminUsersTests(DatabaseApiFactory factory) : IClassFixture<
 
         var found = await client.GetFromJsonAsync<JsonElement>($"/api/admin/users?q={user.ToString()[..13]}");
 
-        var match = Assert.Single(found.EnumerateArray());
+        var match = Assert.Single(found.GetProperty("items").EnumerateArray());
         Assert.Equal(user, match.GetProperty("id").GetGuid());
         Assert.Equal(["Customer", "Provider"], Roles(match));
     }

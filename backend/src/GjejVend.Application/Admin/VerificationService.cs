@@ -16,21 +16,22 @@ public sealed record VerificationItem(
 
 public interface IVerificationService
 {
-    Task<IReadOnlyList<VerificationItem>> ListAsync(VerificationRequestStatus? status, CancellationToken ct = default);
+    Task<PagedResult<VerificationItem>> ListAsync(VerificationRequestStatus? status, PageRequest paging, CancellationToken ct = default);
 
     Task<VerificationItem> ReviewAsync(Guid requestId, bool approve, string? notes, CancellationToken ct = default);
 }
 
 public sealed class VerificationService(GjejVendDbContext db, AccessGuard access, IListingModeration moderation, TimeProvider clock) : IVerificationService
 {
-    public async Task<IReadOnlyList<VerificationItem>> ListAsync(VerificationRequestStatus? status, CancellationToken ct = default)
+    public async Task<PagedResult<VerificationItem>> ListAsync(VerificationRequestStatus? status, PageRequest paging, CancellationToken ct = default)
     {
         await access.RequireAdminAsync(ct);
         var requests = await db.Set<VerificationRequest>().AsNoTracking()
             .Where(v => status == null || v.Status == status)
-            .OrderBy(v => v.CreatedAt)
-            .ToListAsync(ct);
-        return await ToItemsAsync(requests, ct);
+            .OrderBy(v => v.CreatedAt).ThenBy(v => v.Id)
+            .ToPageAsync(paging, ct);
+        return new PagedResult<VerificationItem>(
+            await ToItemsAsync(requests.Items, ct), requests.Page, requests.PageSize, requests.Total);
     }
 
     public async Task<VerificationItem> ReviewAsync(Guid requestId, bool approve, string? notes, CancellationToken ct = default)
@@ -101,14 +102,16 @@ public sealed class VerificationService(GjejVendDbContext db, AccessGuard access
                ?? throw new NotFoundException("Parking lot not found.");
     }
 
-    private async Task<IReadOnlyList<VerificationItem>> ToItemsAsync(List<VerificationRequest> requests, CancellationToken ct)
+    private async Task<IReadOnlyList<VerificationItem>> ToItemsAsync(IReadOnlyList<VerificationRequest> requests, CancellationToken ct)
     {
         var providerIds = requests.Where(r => r.ProviderId != null).Select(r => r.ProviderId!.Value).ToList();
         var locationIds = requests.Where(r => r.LocationId != null).Select(r => r.LocationId!.Value).ToList();
 
         var providers = await db.Set<ParkingProvider>().AsNoTracking().Where(p => providerIds.Contains(p.Id))
+            .Select(p => new { p.Id, p.DisplayName })
             .ToDictionaryAsync(p => p.Id, p => p.DisplayName, ct);
         var locations = await db.Set<ParkingLocation>().AsNoTracking().Where(l => locationIds.Contains(l.Id))
+            .Select(l => new { l.Id, l.Name })
             .ToDictionaryAsync(l => l.Id, l => l.Name, ct);
 
         return requests.Select(r => r.ProviderId is { } providerId

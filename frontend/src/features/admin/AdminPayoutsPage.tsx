@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, ErrorNotice, Loading, PageShell } from '@/components/ui'
-import { EmptyState, StatusDot } from '@/components/Feedback'
+import { Button, Card, Loading, MoreButton, PageShell } from '@/components/ui'
+import { EmptyState, LoadError, StatusDot } from '@/components/Feedback'
 import { SelectField, TextField } from '@/components/Field'
 import { formatDate, formatMoney, lastFinishedWeek } from '@/lib/format'
 import { AdminNav } from './AdminNav'
@@ -38,7 +38,6 @@ function RunPayoutsCard() {
           onChange={(event) => setPeriod({ ...period, end: event.target.value })}
         />
       </div>
-      <ErrorNotice error={run.error} />
       <Button
         className="self-start"
         loading={run.isPending}
@@ -103,9 +102,9 @@ function BalancesCard() {
           onChange={(event) => setReference(event.target.value)}
         />
       </div>
-      <ErrorNotice error={balances.error ?? record.error} />
+      <LoadError query={balances} />
       <ul>
-        {balances.data?.map((row) => (
+        {balances.data?.items.map((row) => (
           <li
             key={row.providerId}
             className="flex flex-wrap items-center gap-4 border-b border-line py-3 last:border-0"
@@ -130,6 +129,7 @@ function BalancesCard() {
           </li>
         ))}
       </ul>
+      <MoreButton list={balances} />
     </Card>
   )
 }
@@ -164,11 +164,11 @@ export function AdminPayoutsPage() {
         </div>
 
         {payouts.isPending ? <Loading /> : null}
-        <ErrorNotice error={payouts.error} />
-        {payouts.data?.length === 0 ? <EmptyState>{t('owner.noPayouts')}</EmptyState> : null}
-        {payouts.data?.length ? (
+        <LoadError query={payouts} />
+        {payouts.data?.items.length === 0 ? <EmptyState>{t('owner.noPayouts')}</EmptyState> : null}
+        {payouts.data?.items.length ? (
           <ul className="rounded-card bg-surface px-5 shadow-sh-1 sm:px-6">
-            {payouts.data.map((payout) => (
+            {payouts.data.items.map((payout) => (
               <li
                 key={payout.id}
                 className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line py-4 last:border-0"
@@ -189,6 +189,7 @@ export function AdminPayoutsPage() {
             ))}
           </ul>
         ) : null}
+        <MoreButton list={payouts} />
       </section>
     </PageShell>
   )

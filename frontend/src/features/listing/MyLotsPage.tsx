@@ -2,9 +2,9 @@ import { ChevronRight, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { ApiError } from '@/api/http'
-import { EmptyState, ErrorMessage, StatusDot, type Tone } from '@/components/Feedback'
-import { buttonClass, Loading, Notice, PageHeader } from '@/components/ui'
-import { useMyLots, type ListingStatus } from './lotsApi'
+import { EmptyState, LoadError, StatusDot, type Tone } from '@/components/Feedback'
+import { buttonClass, Loading, MoreButton, PageHeader } from '@/components/ui'
+import { useLotsBeingDeleted, useMyLots, type ListingStatus } from './lotsApi'
 
 export const listingTones: Record<ListingStatus, Tone> = {
   Draft: 'muted',
@@ -16,6 +16,8 @@ export const listingTones: Record<ListingStatus, Tone> = {
 export function MyLotsPage() {
   const { t } = useTranslation('listings')
   const lots = useMyLots()
+  const deleting = useLotsBeingDeleted()
+  const shown = lots.data?.items.filter((lot) => !deleting.includes(lot.id))
   const notAnOwnerYet =
     lots.error instanceof ApiError &&
     lots.error.status === 403 &&
@@ -33,17 +35,15 @@ export function MyLotsPage() {
       <PageHeader title={t('mine.title')} description={t('mine.sub')} actions={add} />
 
       {lots.isPending ? <Loading /> : null}
-      {lots.isError && !notAnOwnerYet ? (
-        <ErrorMessage error={lots.error} onRetry={() => void lots.refetch()} />
-      ) : null}
-      {notAnOwnerYet || lots.data?.length === 0 ? <EmptyState>{t('mine.empty')}</EmptyState> : null}
-      {lots.data?.some((lot) => lot.listingStatus === 'PendingReview') ? (
-        <Notice tone="warning">{t('mine.reviewing')}</Notice>
+      {notAnOwnerYet ? null : <LoadError query={lots} />}
+      {notAnOwnerYet || shown?.length === 0 ? <EmptyState>{t('mine.empty')}</EmptyState> : null}
+      {shown?.some((lot) => lot.listingStatus === 'PendingReview') ? (
+        <p className="text-ink-2">{t('mine.reviewing')}</p>
       ) : null}
 
-      {lots.isSuccess && lots.data.length > 0 ? (
+      {shown?.length ? (
         <ul className="flex flex-col gap-3">
-          {lots.data.map((lot) => {
+          {shown.map((lot) => {
             const status = lot.listingStatus ?? 'Draft'
             return (
               <li key={lot.id}>
@@ -73,6 +73,7 @@ export function MyLotsPage() {
           })}
         </ul>
       ) : null}
+      <MoreButton list={lots} />
     </div>
   )
 }

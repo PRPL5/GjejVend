@@ -1,7 +1,7 @@
 using GjejVend.Application.Common;
 using GjejVend.Application.Listings;
-using GjejVend.Domain.Listings;
 using GjejVend.Infrastructure.Listings;
+using GjejVend.Infrastructure.Persistence;
 using NSubstitute;
 
 namespace GjejVend.Application.UnitTests;
@@ -12,17 +12,14 @@ public sealed class SearchServiceTests
 
     private SearchService Service => new(_search);
 
-    private static SearchHit Hit(double latitude, double longitude) =>
-        new(Guid.NewGuid(), "Lot", "lot", "Street 1", null, (decimal)latitude, (decimal)longitude, 100,
-            ParkingType.Garage, InventoryMode.Capacity, 1m, null, "EUR", null, null, null, 0);
-
     [Fact]
-    public async Task Search_uses_the_default_radius_and_limit()
+    public async Task Search_uses_the_default_radius_and_page()
     {
-        await Service.SearchAsync(new SearchQuery(42.6629, 21.1655, null, null, null, null, null, null));
+        await Service.SearchAsync(new SearchQuery(42.6629, 21.1655, null, null, null, null, null));
 
         await _search.Received(1).SearchAsync(
-            Arg.Is<SearchCriteria>(c => c.RadiusMeters == SearchService.DefaultRadiusMeters && c.Limit == SearchService.DefaultLimit),
+            Arg.Is<SearchCriteria>(c => c.RadiusMeters == SearchService.DefaultRadiusMeters && c.Paging.Page == 1
+                                        && c.Paging.PageSize == SearchService.DefaultPageSize),
             Arg.Any<CancellationToken>());
     }
 
@@ -57,18 +54,24 @@ public sealed class SearchServiceTests
     [Fact]
     public async Task Area_search_asks_for_the_circle_around_the_box_and_keeps_only_the_box()
     {
-        var inside = Hit(42.655, 21.155);
-        var outside = Hit(42.655, 21.145);
-        _search.SearchAsync(Arg.Any<SearchCriteria>(), Arg.Any<CancellationToken>()).Returns([inside, outside]);
+        await Service.SearchAreaAsync(new AreaQuery(42.650, 21.150, 42.660, 21.160, null, null, null, null));
 
-        var hits = await Service.SearchAreaAsync(new AreaQuery(42.650, 21.150, 42.660, 21.160, null, null, null, null, null));
-
-        Assert.Equal([inside], hits);
         var halfDiagonal = SearchService.DistanceMeters(42.655, 21.155, 42.660, 21.160);
         await _search.Received(1).SearchAsync(
             Arg.Is<SearchCriteria>(c => Math.Abs(c.Latitude - 42.655) < 1e-9 && Math.Abs(c.Longitude - 21.155) < 1e-9
-                                        && Math.Abs(c.RadiusMeters - halfDiagonal) < 1e-6 && c.Limit == SearchService.MaxLimit),
+                                        && Math.Abs(c.RadiusMeters - halfDiagonal) < 1e-6
+                                        && c.Bounds == new SearchBounds(42.650, 21.150, 42.660, 21.160)
+                                        && c.Paging.PageSize == PageRequest.MaxPageSize),
             Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(201)]
+    public async Task A_page_size_outside_1_to_200_is_rejected(int pageSize)
+    {
+        await Assert.ThrowsAsync<BusinessRuleException>(() =>
+            Service.SearchAsync(new SearchQuery(42.6629, 21.1655, null, null, null, null, null, 1, pageSize)));
     }
 
     [Fact]

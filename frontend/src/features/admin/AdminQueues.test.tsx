@@ -1,14 +1,14 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
-import { jsonResponse, renderWithProviders } from '@/test-utils'
+import { jsonResponse, paged, renderWithProviders } from '@/test-utils'
 import { prettyMetadata } from './AuditLogPage'
 import { ReportsQueuePage, actionsFor } from './ReportsQueuePage'
 import { VerificationQueuePage } from './VerificationQueuePage'
 
 afterEach(() => vi.restoreAllMocks())
 
-function mockApi(list: unknown) {
+function mockApi(list: unknown[]) {
   const posts: Array<{ url: string; body: unknown }> = []
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     const request = input as Request
@@ -16,7 +16,7 @@ function mockApi(list: unknown) {
       posts.push({ url: request.url, body: await request.json() })
       return jsonResponse({})
     }
-    return jsonResponse(list)
+    return jsonResponse(paged(list))
   })
   return posts
 }
@@ -61,12 +61,21 @@ test('a rejection cannot be sent without telling the owner why', async () => {
 
 test('reports queue offers only the actions that fit what was reported', async () => {
   const posts = mockApi([
-    { id: 'r1', category: 'Fraud', description: 'Fake lot', status: 'Open', locationId: 'l1', createdAt: '2026-11-20T10:00:00Z' },
+    {
+      id: 'r1',
+      category: 'Fraud',
+      description: 'Fake lot',
+      status: 'Open',
+      locationId: 'l1',
+      createdAt: '2026-11-20T10:00:00Z',
+    },
   ])
 
   renderWithProviders(<ReportsQueuePage />)
   const card = (await screen.findByText('Fake lot')).closest('section') as HTMLElement
-  const options = within(card).getAllByRole('option').map((option) => option.textContent)
+  const options = within(card)
+    .getAllByRole('option')
+    .map((option) => option.textContent)
   expect(options).toContain('Pezullo parkingun')
   expect(options).not.toContain('Fshih vlerësimin')
 

@@ -13,7 +13,10 @@ public sealed record SearchCriteria(
     DateTime? EndsAt,
     VehicleType? VehicleType,
     decimal? MaxHourlyRate,
-    int Limit);
+    PageRequest Paging,
+    SearchBounds? Bounds = null);
+
+public sealed record SearchBounds(double MinLatitude, double MinLongitude, double MaxLatitude, double MaxLongitude);
 
 public sealed record SearchHit(
     Guid LocationId,
@@ -36,12 +39,12 @@ public sealed record SearchHit(
 
 public interface ISearchRepository
 {
-    Task<IReadOnlyList<SearchHit>> SearchAsync(SearchCriteria criteria, CancellationToken ct = default);
+    Task<PagedResult<SearchHit>> SearchAsync(SearchCriteria criteria, CancellationToken ct = default);
 }
 
 public sealed class SearchRepository(GjejVendDbContext db) : ISearchRepository
 {
-    public async Task<IReadOnlyList<SearchHit>> SearchAsync(SearchCriteria criteria, CancellationToken ct = default)
+    public async Task<PagedResult<SearchHit>> SearchAsync(SearchCriteria criteria, CancellationToken ct = default)
     {
         var vehicleType = criteria.VehicleType is { } v ? SnakeCase.From(v.ToString()) : null;
 
@@ -52,17 +55,21 @@ public sealed class SearchRepository(GjejVendDbContext db) : ISearchRepository
                        distance_m AS "DistanceMeters", parking_type AS "ParkingType", inventory_mode AS "InventoryMode",
                        hourly_rate AS "HourlyRate", daily_rate AS "DailyRate", currency::text AS "Currency",
                        is_open AS "IsOpen", free_capacity AS "FreeCapacity",
-                       rating_average AS "RatingAverage", rating_count AS "RatingCount"
+                       rating_average AS "RatingAverage", rating_count AS "RatingCount",
+                       total_count AS "TotalCount"
                 FROM public.search_parking({criteria.Latitude}, {criteria.Longitude}, {criteria.RadiusMeters},
                     {criteria.StartsAt}::timestamptz, {criteria.EndsAt}::timestamptz, {vehicleType}::text,
-                    {criteria.MaxHourlyRate}::numeric, {criteria.Limit})
+                    {criteria.MaxHourlyRate}::numeric, {criteria.Paging.PageSize}, {criteria.Paging.GetOffset()},
+                    {criteria.Bounds?.MinLatitude}::double precision, {criteria.Bounds?.MinLongitude}::double precision,
+                    {criteria.Bounds?.MaxLatitude}::double precision, {criteria.Bounds?.MaxLongitude}::double precision)
                 """)
             .ToListAsync(ct));
 
-        return rows.Select(r => new SearchHit(
+        var hits = rows.Select(r => new SearchHit(
             r.LocationId, r.Name, r.Slug, r.AddressLine, r.Neighbourhood, r.Latitude, r.Longitude, r.DistanceMeters,
             FromDatabase<ParkingType>(r.ParkingType), FromDatabase<InventoryMode>(r.InventoryMode),
             r.HourlyRate, r.DailyRate, r.Currency, r.IsOpen, r.FreeCapacity, r.RatingAverage, r.RatingCount)).ToList();
+        return new PagedResult<SearchHit>(hits, criteria.Paging.Page, criteria.Paging.PageSize, rows.FirstOrDefault()?.TotalCount ?? 0);
     }
 
     private static T FromDatabase<T>(string value) where T : struct, Enum =>
@@ -72,5 +79,5 @@ public sealed class SearchRepository(GjejVendDbContext db) : ISearchRepository
         Guid LocationId, string Name, string Slug, string AddressLine, string? Neighbourhood,
         decimal Latitude, decimal Longitude, double DistanceMeters, string ParkingType, string InventoryMode,
         decimal? HourlyRate, decimal? DailyRate, string? Currency, bool? IsOpen, int? FreeCapacity,
-        decimal? RatingAverage, int RatingCount);
+        decimal? RatingAverage, int RatingCount, int TotalCount);
 }

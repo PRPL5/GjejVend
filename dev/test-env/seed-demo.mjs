@@ -114,7 +114,7 @@ await ensureProvider(owners[2], 'Arbër Parking')
 const known = new Set((await (await fetch(`${API}/api/amenities`)).json()).map((a) => a.code))
 const lots = []
 for (const [key, owner] of Object.entries(owners)) {
-  const mine = await owner.call('GET', '/api/listings/mine')
+  const { items: mine } = await owner.call('GET', '/api/listings/mine?pageSize=200')
   for (const lot of LOTS.filter((l) => String(l.owner) === key)) {
     const existing = mine.find((m) => m.name === lot.name)
     lots.push({ ...lot, id: existing?.id ?? (await createLot(owner, lot, known)) })
@@ -122,7 +122,7 @@ for (const [key, owner] of Object.entries(owners)) {
 }
 
 const ids = new Set(lots.map((l) => l.id))
-for (const request of await admin.call('GET', '/api/admin/verifications')) {
+for (const request of (await admin.call('GET', '/api/admin/verifications?pageSize=200')).items) {
   if (request.targetType === 'lot' && ids.has(request.targetId)) {
     await admin.call('POST', `/api/admin/verifications/${request.id}/review`, { approve: true, notes: 'Dokumentet në rregull.' })
   }

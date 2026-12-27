@@ -1,11 +1,12 @@
-using System.Globalization;
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using GjejVend.Application.Listings;
 using GjejVend.Infrastructure.Listings;
+using GjejVend.Infrastructure.Persistence;
+using System.Globalization;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Net;
+using System.Text.Json.Serialization;
+using System.Text.Json;
 
 namespace GjejVend.Api.IntegrationTests;
 
@@ -46,12 +47,12 @@ public sealed class SearchApiTests(ApiFactory factory) : IClassFixture<ApiFactor
         var draft = await LotAsync(42.6641m, 21.1661m, 1.00m, publish: false);
         using var anonymous = factory.CreateClient();
 
-        var hits = await anonymous.GetFromJsonAsync<List<SearchHit>>($"/api/search?lat={Num(Lat)}&lng={Num(Lng)}&radius=1000", Json);
+        var hits = await anonymous.GetFromJsonAsync<PagedResult<SearchHit>>($"/api/search?lat={Num(Lat)}&lng={Num(Lng)}&radius=1000", Json);
 
-        var hit = Assert.Single(hits!, h => h.LocationId == near);
+        var hit = Assert.Single(hits!.Items, h => h.LocationId == near);
         Assert.Equal(1.50m, hit.HourlyRate);
         Assert.True(hit.DistanceMeters < 1000);
-        Assert.DoesNotContain(hits!, h => h.LocationId == draft);
+        Assert.DoesNotContain(hits!.Items, h => h.LocationId == draft);
     }
 
     [Fact]
@@ -62,12 +63,12 @@ public sealed class SearchApiTests(ApiFactory factory) : IClassFixture<ApiFactor
         var far = await LotAsync(42.7000m, 21.2000m, 1.00m);
         using var anonymous = factory.CreateClient();
 
-        var hits = await anonymous.GetFromJsonAsync<List<SearchHit>>(
+        var hits = await anonymous.GetFromJsonAsync<PagedResult<SearchHit>>(
             $"/api/search?lat={Num(Lat)}&lng={Num(Lng)}&radius=1000&maxPrice=2", Json);
 
-        Assert.Contains(hits!, h => h.LocationId == cheap);
-        Assert.DoesNotContain(hits!, h => h.LocationId == dear);
-        Assert.DoesNotContain(hits!, h => h.LocationId == far);
+        Assert.Contains(hits!.Items, h => h.LocationId == cheap);
+        Assert.DoesNotContain(hits!.Items, h => h.LocationId == dear);
+        Assert.DoesNotContain(hits!.Items, h => h.LocationId == far);
     }
 
     [Fact]
@@ -77,11 +78,11 @@ public sealed class SearchApiTests(ApiFactory factory) : IClassFixture<ApiFactor
         var outside = await LotAsync(42.6560m, 21.1450m, 1.00m);
         using var anonymous = factory.CreateClient();
 
-        var hits = await anonymous.GetFromJsonAsync<List<SearchHit>>(
+        var hits = await anonymous.GetFromJsonAsync<PagedResult<SearchHit>>(
             "/api/search/area?minLat=42.6500&minLng=21.1500&maxLat=42.6600&maxLng=21.1600", Json);
 
-        Assert.Contains(hits!, h => h.LocationId == inside);
-        Assert.DoesNotContain(hits!, h => h.LocationId == outside);
+        Assert.Contains(hits!.Items, h => h.LocationId == inside);
+        Assert.DoesNotContain(hits!.Items, h => h.LocationId == outside);
     }
 
     [Theory]

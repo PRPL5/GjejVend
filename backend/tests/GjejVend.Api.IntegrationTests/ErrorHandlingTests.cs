@@ -1,14 +1,15 @@
-using System.Collections.Concurrent;
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
 using GjejVend.Domain.Identity;
 using GjejVend.Infrastructure.Identity;
+using GjejVend.Infrastructure.Persistence;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog.Core;
 using Serilog.Events;
+using System.Collections.Concurrent;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Net;
+using System.Text.Json;
 
 namespace GjejVend.Api.IntegrationTests;
 
@@ -28,6 +29,8 @@ public sealed class ErrorHandlingTests(ApiFactory factory) : IClassFixture<ApiFa
         public Task<Profile?> FindProfileAsync(Guid userId, CancellationToken ct = default) => throw Down();
 
         public Task<IReadOnlyList<Vehicle>> ListVehiclesAsync(Guid userId, CancellationToken ct = default) => throw Down();
+
+        public Task<PagedResult<Vehicle>> PageVehiclesAsync(Guid userId, PageRequest paging, CancellationToken ct = default) => throw Down();
 
         public Task<Vehicle?> FindVehicleAsync(Guid userId, Guid vehicleId, CancellationToken ct = default) => throw Down();
 

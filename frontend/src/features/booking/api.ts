@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { api, unwrap } from '@/api/http'
+import { usePagedList } from '@/lib/paging'
 
 export function usePayBooking() {
   return useMutation({
@@ -11,10 +12,9 @@ export function usePayBooking() {
 }
 
 export function usePaidBookings() {
-  return useQuery({
-    queryKey: ['payments', 'invoices'],
-    queryFn: () => unwrap(api.GET('/api/payments/invoices')),
-  })
+  return usePagedList(['payments', 'invoices'], (paging) =>
+    unwrap(api.GET('/api/payments/invoices', { params: { query: paging } })),
+  )
 }
 
 export function useOpenInvoice() {

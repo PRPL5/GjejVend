@@ -1,8 +1,8 @@
 import { Heart } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { Button, Loading, PageHeader } from '@/components/ui'
-import { EmptyState, ErrorMessage } from '@/components/Feedback'
+import { Button, Loading, MoreButton, PageHeader } from '@/components/ui'
+import { EmptyState, LoadError } from '@/components/Feedback'
 import { useFavorites, useToggleFavorite } from '@/features/booking/bookingsApi'
 
 export function FavoritesPage() {
@@ -11,18 +11,16 @@ export function FavoritesPage() {
   const toggle = useToggleFavorite()
 
   if (favorites.isPending) return <Loading />
-  if (favorites.isError)
-    return <ErrorMessage error={favorites.error} onRetry={() => void favorites.refetch()} />
+  if (!favorites.data) return <LoadError query={favorites} />
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t('favorites.title')} />
-      {toggle.isError && <ErrorMessage error={toggle.error} />}
-      {favorites.data.length === 0 ? (
+      {favorites.data.items.length === 0 ? (
         <EmptyState icon={Heart}>{t('favorites.empty')}</EmptyState>
       ) : (
         <ul className="rounded-card bg-surface px-5 shadow-sh-1 sm:px-6">
-          {favorites.data.map((f) => (
+          {favorites.data.items.map((f) => (
             <li
               key={f.locationId}
               className="flex flex-wrap items-center justify-between gap-4 border-b border-line py-4 last:border-0"
@@ -38,7 +36,6 @@ export function FavoritesPage() {
               <Button
                 variant="ghost"
                 type="button"
-                loading={toggle.isPending && toggle.variables?.locationId === f.locationId}
                 onClick={() => toggle.mutate({ locationId: f.locationId, saved: true })}
               >
                 {t('favorites.remove')}
@@ -47,6 +44,7 @@ export function FavoritesPage() {
           ))}
         </ul>
       )}
+      <MoreButton list={favorites} />
     </div>
   )
 }

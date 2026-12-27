@@ -15,6 +15,8 @@ export interface paths {
             parameters: {
                 query?: {
                     status?: components["schemas"]["VerificationRequestStatus"];
+                    Page?: number;
+                    PageSize?: number;
                 };
                 header?: never;
                 path?: never;
@@ -28,9 +30,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["VerificationItem"][];
-                        "application/json": components["schemas"]["VerificationItem"][];
-                        "text/json": components["schemas"]["VerificationItem"][];
+                        "text/plain": components["schemas"]["VerificationItemPagedResult"];
+                        "application/json": components["schemas"]["VerificationItemPagedResult"];
+                        "text/json": components["schemas"]["VerificationItemPagedResult"];
                     };
                 };
             };
@@ -99,6 +101,8 @@ export interface paths {
             parameters: {
                 query?: {
                     status?: components["schemas"]["ReportStatus"];
+                    Page?: number;
+                    PageSize?: number;
                 };
                 header?: never;
                 path?: never;
@@ -112,9 +116,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["ReportItem"][];
-                        "application/json": components["schemas"]["ReportItem"][];
-                        "text/json": components["schemas"]["ReportItem"][];
+                        "text/plain": components["schemas"]["ReportItemPagedResult"];
+                        "application/json": components["schemas"]["ReportItemPagedResult"];
+                        "text/json": components["schemas"]["ReportItemPagedResult"];
                     };
                 };
             };
@@ -391,6 +395,8 @@ export interface paths {
             parameters: {
                 query?: {
                     status?: components["schemas"]["PayoutStatus"];
+                    Page?: number;
+                    PageSize?: number;
                 };
                 header?: never;
                 path?: never;
@@ -404,9 +410,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["PayoutDto"][];
-                        "application/json": components["schemas"]["PayoutDto"][];
-                        "text/json": components["schemas"]["PayoutDto"][];
+                        "text/plain": components["schemas"]["PayoutDtoPagedResult"];
+                        "application/json": components["schemas"]["PayoutDtoPagedResult"];
+                        "text/json": components["schemas"]["PayoutDtoPagedResult"];
                     };
                 };
             };
@@ -428,7 +434,10 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    Page?: number;
+                    PageSize?: number;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -441,9 +450,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["ProviderBalance"][];
-                        "application/json": components["schemas"]["ProviderBalance"][];
-                        "text/json": components["schemas"]["ProviderBalance"][];
+                        "text/plain": components["schemas"]["ProviderBalancePagedResult"];
+                        "application/json": components["schemas"]["ProviderBalancePagedResult"];
+                        "text/json": components["schemas"]["ProviderBalancePagedResult"];
                     };
                 };
             };
@@ -553,6 +562,8 @@ export interface paths {
             parameters: {
                 query?: {
                     q?: string;
+                    Page?: number;
+                    PageSize?: number;
                 };
                 header?: never;
                 path?: never;
@@ -566,9 +577,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["AdminUserResponse"][];
-                        "application/json": components["schemas"]["AdminUserResponse"][];
-                        "text/json": components["schemas"]["AdminUserResponse"][];
+                        "text/plain": components["schemas"]["AdminUserResponsePagedResult"];
+                        "application/json": components["schemas"]["AdminUserResponsePagedResult"];
+                        "text/json": components["schemas"]["AdminUserResponsePagedResult"];
                     };
                 };
             };
@@ -799,7 +810,11 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    open?: boolean;
+                    Page?: number;
+                    PageSize?: number;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -812,9 +827,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["BookingSummary"][];
-                        "application/json": components["schemas"]["BookingSummary"][];
-                        "text/json": components["schemas"]["BookingSummary"][];
+                        "text/plain": components["schemas"]["BookingSummaryPagedResult"];
+                        "application/json": components["schemas"]["BookingSummaryPagedResult"];
+                        "text/json": components["schemas"]["BookingSummaryPagedResult"];
                     };
                 };
             };
@@ -1197,7 +1212,10 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    Page?: number;
+                    PageSize?: number;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -1210,9 +1228,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["FavoriteView"][];
-                        "application/json": components["schemas"]["FavoriteView"][];
-                        "text/json": components["schemas"]["FavoriteView"][];
+                        "text/plain": components["schemas"]["FavoriteViewPagedResult"];
+                        "application/json": components["schemas"]["FavoriteViewPagedResult"];
+                        "text/json": components["schemas"]["FavoriteViewPagedResult"];
                     };
                 };
             };
@@ -1232,7 +1250,30 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    locationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FavoriteStatus"];
+                        "application/json": components["schemas"]["FavoriteStatus"];
+                        "text/json": components["schemas"]["FavoriteStatus"];
+                    };
+                };
+            };
+        };
         put: {
             parameters: {
                 query?: never;
@@ -1534,7 +1575,10 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    Page?: number;
+                    PageSize?: number;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -1547,9 +1591,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["ListingResponse"][];
-                        "application/json": components["schemas"]["ListingResponse"][];
-                        "text/json": components["schemas"]["ListingResponse"][];
+                        "text/plain": components["schemas"]["ListingResponsePagedResult"];
+                        "application/json": components["schemas"]["ListingResponsePagedResult"];
+                        "text/json": components["schemas"]["ListingResponsePagedResult"];
                     };
                 };
             };
@@ -1751,6 +1795,46 @@ export interface paths {
         };
         get: {
             parameters: {
+                query?: {
+                    Page?: number;
+                    PageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["NotificationViewPagedResult"];
+                        "application/json": components["schemas"]["NotificationViewPagedResult"];
+                        "text/json": components["schemas"]["NotificationViewPagedResult"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/notifications/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
                 query?: never;
                 header?: never;
                 path?: never;
@@ -1764,9 +1848,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["NotificationList"];
-                        "application/json": components["schemas"]["NotificationList"];
-                        "text/json": components["schemas"]["NotificationList"];
+                        "text/plain": components["schemas"]["UnreadNotifications"];
+                        "application/json": components["schemas"]["UnreadNotifications"];
+                        "text/json": components["schemas"]["UnreadNotifications"];
                     };
                 };
             };
@@ -1927,6 +2011,8 @@ export interface paths {
                 query?: {
                     From?: string;
                     To?: string;
+                    Page?: number;
+                    PageSize?: number;
                 };
                 header?: never;
                 path?: never;
@@ -1940,9 +2026,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["ArrivalView"][];
-                        "application/json": components["schemas"]["ArrivalView"][];
-                        "text/json": components["schemas"]["ArrivalView"][];
+                        "text/plain": components["schemas"]["ArrivalViewPagedResult"];
+                        "application/json": components["schemas"]["ArrivalViewPagedResult"];
+                        "text/json": components["schemas"]["ArrivalViewPagedResult"];
                     };
                 };
             };
@@ -1964,7 +2050,10 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    Page?: number;
+                    PageSize?: number;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -1977,9 +2066,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["OwnerReviewView"][];
-                        "application/json": components["schemas"]["OwnerReviewView"][];
-                        "text/json": components["schemas"]["OwnerReviewView"][];
+                        "text/plain": components["schemas"]["OwnerReviewViewPagedResult"];
+                        "application/json": components["schemas"]["OwnerReviewViewPagedResult"];
+                        "text/json": components["schemas"]["OwnerReviewViewPagedResult"];
                     };
                 };
             };
@@ -2084,7 +2173,10 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    Page?: number;
+                    PageSize?: number;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -2097,9 +2189,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["PayoutDto"][];
-                        "application/json": components["schemas"]["PayoutDto"][];
-                        "text/json": components["schemas"]["PayoutDto"][];
+                        "text/plain": components["schemas"]["PayoutDtoPagedResult"];
+                        "application/json": components["schemas"]["PayoutDtoPagedResult"];
+                        "text/json": components["schemas"]["PayoutDtoPagedResult"];
                     };
                 };
             };
@@ -2199,7 +2291,10 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    Page?: number;
+                    PageSize?: number;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -2212,9 +2307,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["PaidBookingSummary"][];
-                        "application/json": components["schemas"]["PaidBookingSummary"][];
-                        "text/json": components["schemas"]["PaidBookingSummary"][];
+                        "text/plain": components["schemas"]["PaidBookingSummaryPagedResult"];
+                        "application/json": components["schemas"]["PaidBookingSummaryPagedResult"];
+                        "text/json": components["schemas"]["PaidBookingSummaryPagedResult"];
                     };
                 };
             };
@@ -2602,7 +2697,10 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    Page?: number;
+                    PageSize?: number;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -2615,9 +2713,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["VehicleResponse"][];
-                        "application/json": components["schemas"]["VehicleResponse"][];
-                        "text/json": components["schemas"]["VehicleResponse"][];
+                        "text/plain": components["schemas"]["VehicleResponsePagedResult"];
+                        "application/json": components["schemas"]["VehicleResponsePagedResult"];
+                        "text/json": components["schemas"]["VehicleResponsePagedResult"];
                     };
                 };
             };
@@ -2837,7 +2935,10 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    Page?: number;
+                    PageSize?: number;
+                };
                 header?: never;
                 path: {
                     locationId: string;
@@ -2852,9 +2953,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["RateResponse"][];
-                        "application/json": components["schemas"]["RateResponse"][];
-                        "text/json": components["schemas"]["RateResponse"][];
+                        "text/plain": components["schemas"]["RateResponsePagedResult"];
+                        "application/json": components["schemas"]["RateResponsePagedResult"];
+                        "text/json": components["schemas"]["RateResponsePagedResult"];
                     };
                 };
             };
@@ -3076,6 +3177,8 @@ export interface paths {
             parameters: {
                 query?: {
                     locationId?: string;
+                    Page?: number;
+                    PageSize?: number;
                 };
                 header?: never;
                 path?: never;
@@ -3089,9 +3192,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["LocationReviewView"][];
-                        "application/json": components["schemas"]["LocationReviewView"][];
-                        "text/json": components["schemas"]["LocationReviewView"][];
+                        "text/plain": components["schemas"]["LocationReviewViewPagedResult"];
+                        "application/json": components["schemas"]["LocationReviewViewPagedResult"];
+                        "text/json": components["schemas"]["LocationReviewViewPagedResult"];
                     };
                 };
             };
@@ -3226,7 +3329,10 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    Page?: number;
+                    PageSize?: number;
+                };
                 header?: never;
                 path: {
                     locationId: string;
@@ -3241,9 +3347,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["OverrideResponse"][];
-                        "application/json": components["schemas"]["OverrideResponse"][];
-                        "text/json": components["schemas"]["OverrideResponse"][];
+                        "text/plain": components["schemas"]["OverrideResponsePagedResult"];
+                        "application/json": components["schemas"]["OverrideResponsePagedResult"];
+                        "text/json": components["schemas"]["OverrideResponsePagedResult"];
                     };
                 };
             };
@@ -3338,7 +3444,8 @@ export interface paths {
                     To?: string;
                     VehicleType?: components["schemas"]["VehicleType"];
                     MaxPrice?: number;
-                    Limit?: number;
+                    Page?: number;
+                    PageSize?: number;
                 };
                 header?: never;
                 path?: never;
@@ -3352,9 +3459,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["SearchHit"][];
-                        "application/json": components["schemas"]["SearchHit"][];
-                        "text/json": components["schemas"]["SearchHit"][];
+                        "text/plain": components["schemas"]["SearchHitPagedResult"];
+                        "application/json": components["schemas"]["SearchHitPagedResult"];
+                        "text/json": components["schemas"]["SearchHitPagedResult"];
                     };
                 };
             };
@@ -3385,7 +3492,8 @@ export interface paths {
                     To?: string;
                     VehicleType?: components["schemas"]["VehicleType"];
                     MaxPrice?: number;
-                    Limit?: number;
+                    Page?: number;
+                    PageSize?: number;
                 };
                 header?: never;
                 path?: never;
@@ -3399,9 +3507,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["SearchHit"][];
-                        "application/json": components["schemas"]["SearchHit"][];
-                        "text/json": components["schemas"]["SearchHit"][];
+                        "text/plain": components["schemas"]["SearchHitPagedResult"];
+                        "application/json": components["schemas"]["SearchHitPagedResult"];
+                        "text/json": components["schemas"]["SearchHitPagedResult"];
                     };
                 };
             };
@@ -3423,7 +3531,10 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    Page?: number;
+                    PageSize?: number;
+                };
                 header?: never;
                 path: {
                     locationId: string;
@@ -3438,9 +3549,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["SpaceResponse"][];
-                        "application/json": components["schemas"]["SpaceResponse"][];
-                        "text/json": components["schemas"]["SpaceResponse"][];
+                        "text/plain": components["schemas"]["SpaceResponsePagedResult"];
+                        "application/json": components["schemas"]["SpaceResponsePagedResult"];
+                        "text/json": components["schemas"]["SpaceResponsePagedResult"];
                     };
                 };
             };
@@ -3641,6 +3752,15 @@ export interface components {
             status?: components["schemas"]["AccountStatus"];
             roles?: components["schemas"]["Role"][] | null;
         };
+        AdminUserResponsePagedResult: {
+            items?: components["schemas"]["AdminUserResponse"][] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            total?: number;
+        };
         AmenityResponse: {
             code?: string | null;
             name?: string | null;
@@ -3665,6 +3785,15 @@ export interface components {
             checkedInAt?: string | null;
             /** Format: date-time */
             checkedOutAt?: string | null;
+        };
+        ArrivalViewPagedResult: {
+            items?: components["schemas"]["ArrivalView"][] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            total?: number;
         };
         AuditLogItem: {
             /** Format: uuid */
@@ -3747,6 +3876,16 @@ export interface components {
             /** Format: double */
             totalAmount?: number;
             currency?: string | null;
+            isPaid?: boolean;
+        };
+        BookingSummaryPagedResult: {
+            items?: components["schemas"]["BookingSummary"][] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            total?: number;
         };
         CancelBookingRequest: {
             reason?: string | null;
@@ -3835,6 +3974,9 @@ export interface components {
             currency?: string | null;
             checkoutUrl?: string | null;
         };
+        FavoriteStatus: {
+            saved?: boolean;
+        };
         FavoriteView: {
             /** Format: uuid */
             locationId?: string;
@@ -3846,6 +3988,15 @@ export interface components {
             ratingAverage?: number | null;
             /** Format: date-time */
             savedAt?: string;
+        };
+        FavoriteViewPagedResult: {
+            items?: components["schemas"]["FavoriteView"][] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            total?: number;
         };
         FeesResponse: {
             /** Format: double */
@@ -3902,6 +4053,15 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string;
         };
+        ListingResponsePagedResult: {
+            items?: components["schemas"]["ListingResponse"][] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            total?: number;
+        };
         /** @enum {string} */
         ListingStatus: "Draft" | "PendingReview" | "Published" | "Suspended";
         LocationReviewView: {
@@ -3914,6 +4074,15 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
         };
+        LocationReviewViewPagedResult: {
+            items?: components["schemas"]["LocationReviewView"][] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            total?: number;
+        };
         LotFeaturesResponse: {
             amenities?: string[] | null;
             vehicleTypes?: components["schemas"]["VehicleType"][] | null;
@@ -3922,11 +4091,6 @@ export interface components {
             /** Format: uuid */
             id?: string;
             roles?: components["schemas"]["Role"][] | null;
-        };
-        NotificationList: {
-            items?: components["schemas"]["NotificationView"][] | null;
-            /** Format: int32 */
-            unreadCount?: number;
         };
         NotificationView: {
             /** Format: uuid */
@@ -3941,6 +4105,15 @@ export interface components {
             readAt?: string | null;
             /** Format: date-time */
             createdAt?: string;
+        };
+        NotificationViewPagedResult: {
+            items?: components["schemas"]["NotificationView"][] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            total?: number;
         };
         OccupancyRequest: {
             /** Format: int32 */
@@ -3991,6 +4164,15 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
         };
+        OverrideResponsePagedResult: {
+            items?: components["schemas"]["OverrideResponse"][] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            total?: number;
+        };
         OwnerReviewView: {
             /** Format: uuid */
             id?: string;
@@ -4006,6 +4188,15 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
         };
+        OwnerReviewViewPagedResult: {
+            items?: components["schemas"]["OwnerReviewView"][] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            total?: number;
+        };
         PaidBookingSummary: {
             /** Format: uuid */
             bookingId?: string;
@@ -4017,6 +4208,15 @@ export interface components {
             /** Format: date-time */
             paidAt?: string | null;
             status?: string | null;
+        };
+        PaidBookingSummaryPagedResult: {
+            items?: components["schemas"]["PaidBookingSummary"][] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            total?: number;
         };
         /** @enum {string} */
         ParkingType: "PrivateSpace" | "OutdoorLot" | "Indoor" | "Garage" | "Commercial";
@@ -4047,6 +4247,15 @@ export interface components {
             status?: string | null;
             /** Format: date-time */
             paidAt?: string | null;
+        };
+        PayoutDtoPagedResult: {
+            items?: components["schemas"]["PayoutDto"][] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            total?: number;
         };
         PayoutRunItem: {
             /** Format: uuid */
@@ -4108,6 +4317,15 @@ export interface components {
             /** Format: double */
             balance?: number;
             currency?: string | null;
+        };
+        ProviderBalancePagedResult: {
+            items?: components["schemas"]["ProviderBalance"][] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            total?: number;
         };
         ProviderRequest: {
             providerType?: components["schemas"]["ProviderType"];
@@ -4189,6 +4407,15 @@ export interface components {
             /** Format: date-time */
             validTo?: string | null;
         };
+        RateResponsePagedResult: {
+            items?: components["schemas"]["RateResponse"][] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            total?: number;
+        };
         RecordPayoutRequest: {
             /** Format: uuid */
             providerId?: string;
@@ -4232,6 +4459,15 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             resolvedAt?: string | null;
+        };
+        ReportItemPagedResult: {
+            items?: components["schemas"]["ReportItem"][] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            total?: number;
         };
         /** @enum {string} */
         ReportStatus: "Open" | "Reviewing" | "Resolved" | "Dismissed";
@@ -4300,6 +4536,15 @@ export interface components {
             /** Format: int32 */
             ratingCount?: number;
         };
+        SearchHitPagedResult: {
+            items?: components["schemas"]["SearchHit"][] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            total?: number;
+        };
         SetCommissionRequest: {
             /** Format: double */
             rate?: number;
@@ -4336,6 +4581,15 @@ export interface components {
             /** Format: int32 */
             heightLimitCm?: number | null;
             status?: components["schemas"]["SpaceStatus"];
+        };
+        SpaceResponsePagedResult: {
+            items?: components["schemas"]["SpaceResponse"][] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            total?: number;
         };
         /** @enum {string} */
         SpaceStatus: "Active" | "OutOfService";
@@ -4393,6 +4647,10 @@ export interface components {
             cancellationReason?: string | null;
             hasReview?: boolean;
         };
+        UnreadNotifications: {
+            /** Format: int32 */
+            count?: number;
+        };
         VehicleRequest: {
             plate?: string | null;
             vehicleType?: components["schemas"]["VehicleType"];
@@ -4406,6 +4664,15 @@ export interface components {
             vehicleType?: components["schemas"]["VehicleType"];
             label?: string | null;
             isDefault?: boolean;
+        };
+        VehicleResponsePagedResult: {
+            items?: components["schemas"]["VehicleResponse"][] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            total?: number;
         };
         /** @enum {string} */
         VehicleType: "Car" | "Motorcycle" | "Van" | "Suv";
@@ -4425,6 +4692,15 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             reviewedAt?: string | null;
+        };
+        VerificationItemPagedResult: {
+            items?: components["schemas"]["VerificationItem"][] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            total?: number;
         };
         /** @enum {string} */
         VerificationRequestStatus: "Pending" | "Approved" | "Rejected";

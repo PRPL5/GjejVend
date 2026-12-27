@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SelectField, TextField } from '@/components/Field'
-import { EmptyState, ErrorMessage, StatusDot } from '@/components/Feedback'
-import { Button, Loading } from '@/components/ui'
+import { EmptyState, LoadError, StatusDot } from '@/components/Feedback'
+import { Button, Loading, MoreButton } from '@/components/ui'
+import { isNew } from '@/lib/optimistic'
 import {
   useAddSpace,
   useDeleteSpace,
@@ -13,7 +14,7 @@ import {
   type Space,
   type VehicleType,
 } from '../lotsApi'
-import { SaveError, Section } from './Section'
+import { Section } from './Section'
 
 const emptySpace = {
   label: '',
@@ -47,25 +48,19 @@ export function SpacesSection({ lot }: { lot: Lot }) {
       status: space.status === 'Active' ? 'OutOfService' : 'Active',
     })
 
+  function submit() {
+    add.mutate({ ...form, label: form.label.trim() }, { onError: () => setForm(form) })
+    setForm(emptySpace)
+  }
+
   return (
-    <Section
-      title={t('edit.sections.spaces')}
-      save={add}
-      saveLabel={t('spaces.add')}
-      onSubmit={() =>
-        add.mutate({ ...form, label: form.label.trim() }, { onSuccess: () => setForm(emptySpace) })
-      }
-    >
+    <Section title={t('edit.sections.spaces')} saveLabel={t('spaces.add')} onSubmit={submit}>
       {spaces.isPending ? <Loading /> : null}
-      {spaces.isError ? (
-        <ErrorMessage error={spaces.error} onRetry={() => void spaces.refetch()} />
-      ) : null}
-      {spaces.isSuccess && spaces.data.length === 0 ? (
-        <EmptyState>{t('spaces.empty')}</EmptyState>
-      ) : null}
-      {spaces.isSuccess && spaces.data.length > 0 ? (
+      <LoadError query={spaces} />
+      {spaces.data?.items.length === 0 ? <EmptyState>{t('spaces.empty')}</EmptyState> : null}
+      {spaces.data?.items.length ? (
         <ul className="flex flex-col">
-          {spaces.data.map((space) => (
+          {spaces.data.items.map((space) => (
             <li
               key={space.id}
               className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-3 last:border-0"
@@ -79,12 +74,18 @@ export function SpacesSection({ lot }: { lot: Lot }) {
                 </StatusDot>
               </span>
               <span className="flex gap-2">
-                <Button variant="secondary" className="min-h-11" onClick={() => toggle(space)}>
+                <Button
+                  variant="secondary"
+                  className="min-h-11"
+                  disabled={isNew(space.id)}
+                  onClick={() => toggle(space)}
+                >
                   {t('spaces.toggle')}
                 </Button>
                 <Button
                   variant="ghost"
                   className="min-h-11"
+                  disabled={isNew(space.id)}
                   onClick={() => remove.mutate(space.id ?? '')}
                 >
                   {t('spaces.delete')}
@@ -94,8 +95,7 @@ export function SpacesSection({ lot }: { lot: Lot }) {
           ))}
         </ul>
       ) : null}
-      {update.error ? <SaveError error={update.error} /> : null}
-      {remove.error ? <SaveError error={remove.error} /> : null}
+      <MoreButton list={spaces} />
 
       <div className="grid gap-4 border-t border-line pt-4 sm:grid-cols-2">
         <TextField

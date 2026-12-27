@@ -1,42 +1,40 @@
 import { Bell, CheckCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { Button, Loading, PageHeader } from '@/components/ui'
-import { EmptyState, ErrorMessage } from '@/components/Feedback'
-import { useMarkNotificationsRead, useNotifications } from '@/features/booking/bookingsApi'
+import { Button, Loading, MoreButton, PageHeader } from '@/components/ui'
+import { EmptyState, LoadError } from '@/components/Feedback'
+import {
+  useMarkNotificationsRead,
+  useNotifications,
+  useUnreadCount,
+} from '@/features/booking/bookingsApi'
 import { useFormat } from '@/features/booking/format'
 
 export function NotificationsPage() {
   const { t, i18n } = useTranslation('bookings')
   const format = useFormat()
   const notifications = useNotifications()
+  const unread = useUnreadCount()
   const markRead = useMarkNotificationsRead()
 
   if (notifications.isPending) return <Loading />
-  if (notifications.isError)
-    return <ErrorMessage error={notifications.error} onRetry={() => void notifications.refetch()} />
+  if (!notifications.data) return <LoadError query={notifications} />
 
-  const { items, unreadCount } = notifications.data
+  const { items } = notifications.data
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title={t('notifications.title')}
         actions={
-          unreadCount > 0 && (
-            <Button
-              variant="secondary"
-              type="button"
-              loading={markRead.isPending && markRead.variables === null}
-              onClick={() => markRead.mutate(null)}
-            >
+          unread > 0 && (
+            <Button variant="secondary" type="button" onClick={() => markRead.mutate(null)}>
               <CheckCheck aria-hidden className="size-4" />
               {t('notifications.markAllRead')}
             </Button>
           )
         }
       />
-      {markRead.isError && <ErrorMessage error={markRead.error} />}
       {items.length === 0 ? (
         <EmptyState icon={Bell}>{t('notifications.empty')}</EmptyState>
       ) : (
@@ -67,7 +65,6 @@ export function NotificationsPage() {
                   variant="ghost"
                   className="text-sm"
                   type="button"
-                  loading={markRead.isPending && markRead.variables === n.id}
                   onClick={() => markRead.mutate(n.id)}
                 >
                   {t('notifications.markRead')}
@@ -77,14 +74,14 @@ export function NotificationsPage() {
           ))}
         </ul>
       )}
+      <MoreButton list={notifications} />
     </div>
   )
 }
 
 export function NotificationBadge() {
   const { t } = useTranslation('bookings')
-  const notifications = useNotifications()
-  const unread = notifications.data?.unreadCount ?? 0
+  const unread = useUnreadCount()
   if (unread === 0) return null
   return (
     <span className="tabular ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1.5 text-xs font-semibold text-paper">

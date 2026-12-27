@@ -13,9 +13,9 @@ public interface IReviewRepository
 
     Task SaveAsync(CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<OwnerReviewView>> ListForOwnerAsync(Guid ownerId, CancellationToken cancellationToken);
+    Task<PagedResult<OwnerReviewView>> ListForOwnerAsync(Guid ownerId, PageRequest paging, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<LocationReviewView>> ListForLocationAsync(Guid locationId, CancellationToken cancellationToken);
+    Task<PagedResult<LocationReviewView>> ListForLocationAsync(Guid locationId, PageRequest paging, CancellationToken cancellationToken);
 }
 
 public sealed record OwnerReviewView(
@@ -60,28 +60,30 @@ internal sealed class ReviewRepository(GjejVendDbContext context) : IReviewRepos
     public Task SaveAsync(CancellationToken cancellationToken) =>
         DatabaseErrors.GuardAsync(() => context.SaveChangesAsync(cancellationToken));
 
-    public async Task<IReadOnlyList<OwnerReviewView>> ListForOwnerAsync(Guid ownerId, CancellationToken cancellationToken) =>
-        await Reviews
+    public Task<PagedResult<OwnerReviewView>> ListForOwnerAsync(Guid ownerId, PageRequest paging, CancellationToken cancellationToken) =>
+        Reviews
             .Join(context.Set<ParkingLocation>(), r => r.LocationId, l => l.Id, (r, l) => new { Review = r, Location = l })
             .Join(context.Set<ParkingProvider>().Where(p => p.OwnerId == ownerId), x => x.Location.ProviderId, p => p.Id, (x, _) => x)
-            .OrderByDescending(x => x.Review.CreatedAt)
-            .Take(200)
-            .Select(x => new OwnerReviewView(
-                x.Review.Id,
-                x.Location.Id,
-                x.Location.Name,
-                x.Review.Rating,
-                x.Review.Comment,
-                x.Review.ProviderResponse,
-                x.Review.RespondedAt,
-                x.Review.CreatedAt))
-            .ToListAsync(cancellationToken);
+            .OrderByDescending(x => x.Review.CreatedAt).ThenBy(x => x.Review.Id)
+            .ToPageAsync(
+                page => page.Select(x => new OwnerReviewView(
+                    x.Review.Id,
+                    x.Location.Id,
+                    x.Location.Name,
+                    x.Review.Rating,
+                    x.Review.Comment,
+                    x.Review.ProviderResponse,
+                    x.Review.RespondedAt,
+                    x.Review.CreatedAt)),
+                paging,
+                cancellationToken);
 
-    public async Task<IReadOnlyList<LocationReviewView>> ListForLocationAsync(Guid locationId, CancellationToken cancellationToken) =>
-        await Reviews
+    public Task<PagedResult<LocationReviewView>> ListForLocationAsync(Guid locationId, PageRequest paging, CancellationToken cancellationToken) =>
+        Reviews
             .Where(r => r.LocationId == locationId && r.Status == ReviewStatus.Published)
-            .OrderByDescending(r => r.CreatedAt)
-            .Take(50)
-            .Select(r => new LocationReviewView(r.Id, r.Rating, r.Comment, r.ProviderResponse, r.CreatedAt))
-            .ToListAsync(cancellationToken);
+            .OrderByDescending(r => r.CreatedAt).ThenBy(r => r.Id)
+            .ToPageAsync(
+                page => page.Select(r => new LocationReviewView(r.Id, r.Rating, r.Comment, r.ProviderResponse, r.CreatedAt)),
+                paging,
+                cancellationToken);
 }

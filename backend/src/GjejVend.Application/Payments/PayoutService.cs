@@ -20,17 +20,17 @@ public sealed record ProviderBalance(Guid ProviderId, string ProviderName, decim
 
 public interface IPayoutService
 {
-    Task<IReadOnlyList<ProviderBalance>> BalancesAsync(CancellationToken ct = default);
+    Task<PagedResult<ProviderBalance>> BalancesAsync(PageRequest paging, CancellationToken ct = default);
 
     Task<PayoutDto> RecordAsync(Guid providerId, DateOnly periodStart, DateOnly periodEnd, string reference, CancellationToken ct = default);
 
     Task<OnboardingLink> StartOnboardingAsync(Guid? providerId, CancellationToken ct = default);
 
-    Task<IReadOnlyList<PayoutDto>> ListMineAsync(CancellationToken ct = default);
+    Task<PagedResult<PayoutDto>> ListMineAsync(PageRequest paging, CancellationToken ct = default);
 
     Task<IReadOnlyList<PayoutRunItem>> RunAsync(DateOnly periodStart, DateOnly periodEnd, CancellationToken ct = default);
 
-    Task<IReadOnlyList<PayoutDto>> ListAsync(PayoutStatus? status, CancellationToken ct = default);
+    Task<PagedResult<PayoutDto>> ListAsync(PayoutStatus? status, PageRequest paging, CancellationToken ct = default);
 }
 
 public sealed class PayoutService(
@@ -64,17 +64,17 @@ public sealed class PayoutService(
         return new OnboardingLink(provider.Id, url);
     }
 
-    public Task<IReadOnlyList<PayoutDto>> ListMineAsync(CancellationToken ct = default)
+    public Task<PagedResult<PayoutDto>> ListMineAsync(PageRequest paging, CancellationToken ct = default)
     {
         var userId = access.RequireUser();
-        return LoadAsync(db.Set<ProviderPayout>(), db.Set<ParkingProvider>().Where(p => p.OwnerId == userId), ct);
+        return LoadAsync(db.Set<ProviderPayout>(), db.Set<ParkingProvider>().Where(p => p.OwnerId == userId), paging, ct);
     }
 
-    public async Task<IReadOnlyList<PayoutDto>> ListAsync(PayoutStatus? status, CancellationToken ct = default)
+    public async Task<PagedResult<PayoutDto>> ListAsync(PayoutStatus? status, PageRequest paging, CancellationToken ct = default)
     {
         await access.RequireAdminAsync(ct);
         var payouts = db.Set<ProviderPayout>().Where(p => status == null || p.Status == status);
-        return await LoadAsync(payouts, db.Set<ParkingProvider>(), ct);
+        return await LoadAsync(payouts, db.Set<ParkingProvider>(), paging, ct);
     }
 
     public async Task<IReadOnlyList<PayoutRunItem>> RunAsync(DateOnly periodStart, DateOnly periodEnd, CancellationToken ct = default)
@@ -98,21 +98,15 @@ public sealed class PayoutService(
         return results;
     }
 
-    public async Task<IReadOnlyList<ProviderBalance>> BalancesAsync(CancellationToken ct = default)
+    public async Task<PagedResult<ProviderBalance>> BalancesAsync(PageRequest paging, CancellationToken ct = default)
     {
         await access.RequireAdminAsync(ct);
-        var ids = await db.Set<LedgerEntry>().AsNoTracking()
-            .Where(l => l.ProviderId != null).Select(l => l.ProviderId!.Value).Distinct().ToListAsync(ct);
         var providers = await db.Set<ParkingProvider>().AsNoTracking()
-            .Where(p => ids.Contains(p.Id)).OrderBy(p => p.DisplayName).ToListAsync(ct);
-
-        var balances = new List<ProviderBalance>();
-        foreach (var provider in providers)
-        {
-            var summary = await GetAllTimeEarningsAsync(provider.Id, ct);
-            balances.Add(new ProviderBalance(provider.Id, provider.DisplayName, summary.Balance, summary.Currency));
-        }
-        return balances;
+            .Where(p => db.Set<LedgerEntry>().Any(l => l.ProviderId == p.Id))
+            .OrderBy(p => p.DisplayName).ThenBy(p => p.Id)
+            .ToPageAsync(page => page.Select(p => new { p.Id, p.DisplayName }), paging, ct);
+        var balances = await earnings.GetBalancesAsync(providers.Items.Select(p => p.Id).ToList(), ct);
+        return providers.Map(p => new ProviderBalance(p.Id, p.DisplayName, balances.GetValueOrDefault(p.Id), "EUR"));
     }
 
     public async Task<PayoutDto> RecordAsync(
@@ -207,15 +201,15 @@ public sealed class PayoutService(
         => earnings.GetProviderEarningsAsync(
             providerId, new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc), clock.GetUtcNow().UtcDateTime.AddDays(1), ct);
 
-    private static async Task<IReadOnlyList<PayoutDto>> LoadAsync(
-        IQueryable<ProviderPayout> payouts, IQueryable<ParkingProvider> providers, CancellationToken ct)
+    private static async Task<PagedResult<PayoutDto>> LoadAsync(
+        IQueryable<ProviderPayout> payouts, IQueryable<ParkingProvider> providers, PageRequest paging, CancellationToken ct)
     {
-        var rows = await (
-            from payout in payouts.AsNoTracking()
-            join provider in providers.AsNoTracking() on payout.ProviderId equals provider.Id
-            orderby payout.PeriodStart descending, payout.CreatedAt descending
-            select new { payout, provider.DisplayName }).ToListAsync(ct);
-        return rows.Select(x => ToDto(x.payout, x.DisplayName)).ToList();
+        var rows = await payouts.AsNoTracking()
+            .Join(providers.AsNoTracking(), payout => payout.ProviderId, provider => provider.Id,
+                (payout, provider) => new { Payout = payout, provider.DisplayName })
+            .OrderByDescending(x => x.Payout.PeriodStart).ThenByDescending(x => x.Payout.CreatedAt).ThenBy(x => x.Payout.Id)
+            .ToPageAsync(paging, ct);
+        return rows.Map(x => ToDto(x.Payout, x.DisplayName));
     }
 
     private static PayoutDto ToDto(ProviderPayout p, string providerName)

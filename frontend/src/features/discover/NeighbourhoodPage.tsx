@@ -2,7 +2,7 @@ import { ChevronLeft } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
-import { EmptyState, ErrorMessage } from '@/components/Feedback'
+import { EmptyState, LoadError } from '@/components/Feedback'
 import { buttonClass, Loading } from '@/components/ui'
 import { freeSpots, nearbyNeighbourhoods, useCitySearch } from '@/features/search/api'
 import { lotPath, useLotLabels } from '@/features/search/labels'
@@ -65,9 +65,7 @@ export function NeighbourhoodPage() {
       </section>
 
       {search.isPending ? <Loading /> : null}
-      {search.isError ? (
-        <ErrorMessage error={search.error} onRetry={() => void search.refetch()} />
-      ) : null}
+      <LoadError query={search} />
       {search.isSuccess && lots.length === 0 ? (
         <EmptyState>{t('discover.empty')}</EmptyState>
       ) : null}

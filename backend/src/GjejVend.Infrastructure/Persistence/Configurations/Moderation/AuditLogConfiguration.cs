@@ -12,6 +12,7 @@ internal sealed class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
         builder.Property(a => a.Metadata).IsJson();
         builder.HasCreatedAt();
         builder.HasIndex(a => new { a.EntityType, a.EntityId, a.CreatedAt });
+        builder.HasIndex(a => a.CreatedAt);
         builder.HasIndex(a => new { a.ActorId, a.CreatedAt });
     }
 }

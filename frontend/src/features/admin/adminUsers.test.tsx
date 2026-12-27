@@ -1,10 +1,9 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 import { useSession } from '@/features/auth/session'
-import { json, mockApi, route } from '@/test-utils'
+import { json, mockApi, paged, renderWithClient, route } from '@/test-utils'
 import { AdminLayout } from './AdminLayout'
 import { AdminUsersPage } from './AdminUsersPage'
 
@@ -48,12 +47,7 @@ function renderAdmin() {
     ],
     { initialEntries: ['/admin/users'] },
   )
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(
-    <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  )
+  return renderWithClient(<RouterProvider router={router} />)
 }
 
 test('a user who is not an admin sees no access', async () => {
@@ -70,7 +64,7 @@ test('an admin makes another user an admin', async () => {
   let users = [self, arta]
   const calls = mockApi((request) => {
     if (route(request, 'GET', '/me')) return json(me)
-    if (route(request, 'GET', '/api/admin/users')) return json(users)
+    if (route(request, 'GET', '/api/admin/users')) return json(paged(users))
     if (route(request, 'PUT', '/api/admin/users/u2/roles/Admin')) {
       const promoted = { ...arta, roles: ['Customer', 'Admin'] }
       users = [self, promoted]
@@ -95,7 +89,7 @@ test('an admin makes another user an admin', async () => {
 test('searching sends the text to the api', async () => {
   const calls = mockApi((request) => {
     if (route(request, 'GET', '/me')) return json(me)
-    if (route(request, 'GET', '/api/admin/users')) return json([])
+    if (route(request, 'GET', '/api/admin/users')) return json(paged([]))
     return undefined
   })
   renderAdmin()
@@ -111,7 +105,7 @@ test('removing an owner asks first and says what happens to the car parks', asyn
   const owner = { ...arta, status: 'Active', roles: ['Customer', 'Provider'] }
   const calls = mockApi((request) => {
     if (route(request, 'GET', '/me')) return json(me)
-    if (route(request, 'GET', '/api/admin/users')) return json([owner])
+    if (route(request, 'GET', '/api/admin/users')) return json(paged([owner]))
     if (route(request, 'DELETE', '/api/admin/users/u2/roles/Provider')) return json(arta)
     return undefined
   })
@@ -134,7 +128,7 @@ test('an admin suspends an account and reactivates it, but not their own', async
   mockApi((request) => {
     if (route(request, 'GET', '/me')) return json(me)
     if (route(request, 'GET', '/api/admin/users'))
-      return json([{ ...self, status: 'Active' }, current])
+      return json(paged([{ ...self, status: 'Active' }, current]))
     if (route(request, 'PUT', '/api/admin/users/u2/suspension'))
       return json((current = { ...arta, status: 'Suspended' }))
     if (route(request, 'DELETE', '/api/admin/users/u2/suspension'))

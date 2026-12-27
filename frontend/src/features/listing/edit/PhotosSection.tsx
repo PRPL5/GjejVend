@@ -1,12 +1,13 @@
 import { ImagePlus, Star } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { EmptyState, ErrorMessage } from '@/components/Feedback'
+import { EmptyState, LoadError } from '@/components/Feedback'
+import { FileImage } from '@/components/FileImage'
 import { Button, Loading } from '@/components/ui'
 import { PhotoButton, PhotoViewer } from '@/features/discover/Gallery'
 import { photoUrl } from '@/features/search/api'
 import { useDeletePhoto, useLotPhotos, useSetPrimaryPhoto, useUploadPhoto } from '../lotsApi'
-import { SaveError, Section } from './Section'
+import { Section } from './Section'
 
 const MAX_PHOTOS = 10
 
@@ -20,18 +21,16 @@ export function PhotosSection({ locationId }: { locationId: string }) {
   const [viewing, setViewing] = useState<string | null>(null)
   const urls = (photos.data ?? []).map(photoUrl).filter((url): url is string => url !== null)
   const full = (photos.data?.length ?? 0) >= MAX_PHOTOS
-  const error = upload.error ?? primary.error ?? remove.error
+  const uploading = upload.isPending ? upload.variables : undefined
 
   return (
     <Section title={t('edit.sections.photos')}>
       {photos.isPending ? <Loading /> : null}
-      {photos.isError ? (
-        <ErrorMessage error={photos.error} onRetry={() => void photos.refetch()} />
-      ) : null}
-      {photos.isSuccess && photos.data.length === 0 ? (
+      <LoadError query={photos} />
+      {photos.data?.length === 0 && !uploading ? (
         <EmptyState>{t('photos.empty')}</EmptyState>
       ) : null}
-      {photos.isSuccess && photos.data.length > 0 ? (
+      {photos.data && (photos.data.length > 0 || uploading) ? (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {photos.data.map((photo, index) => {
             const url = photoUrl(photo)
@@ -73,6 +72,11 @@ export function PhotosSection({ locationId }: { locationId: string }) {
               </li>
             )
           })}
+          {uploading ? (
+            <li className="aspect-[4/3] overflow-hidden rounded-2xl bg-paper-2">
+              <FileImage file={uploading} alt="" className="size-full object-cover opacity-60" />
+            </li>
+          ) : null}
         </ul>
       ) : null}
 
@@ -85,8 +89,6 @@ export function PhotosSection({ locationId }: { locationId: string }) {
         />
       ) : null}
 
-      {error ? <SaveError error={error} /> : null}
-
       <div className="flex flex-col items-start gap-2 border-t border-line pt-4">
         <input
           ref={input}
@@ -98,11 +100,7 @@ export function PhotosSection({ locationId }: { locationId: string }) {
           onChange={(e) => {
             const file = e.target.files?.[0]
             e.target.value = ''
-            if (file) {
-              primary.reset()
-              remove.reset()
-              upload.mutate(file)
-            }
+            if (file) upload.mutate(file)
           }}
         />
         <Button

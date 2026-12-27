@@ -2,6 +2,7 @@ using GjejVend.Application.Common;
 using GjejVend.Domain.Listings;
 using GjejVend.Domain.Pricing;
 using GjejVend.Infrastructure.Listings;
+using GjejVend.Infrastructure.Persistence;
 
 namespace GjejVend.Application.Listings;
 
@@ -15,7 +16,7 @@ public sealed record QuoteResponse(Guid RateId, string Currency, int Minutes, de
 
 public interface IRateService
 {
-    Task<IReadOnlyList<RateResponse>> ListAsync(Guid locationId, CancellationToken ct = default);
+    Task<PagedResult<RateResponse>> ListAsync(Guid locationId, PageRequest paging, CancellationToken ct = default);
 
     Task<RateResponse> SetAsync(Guid locationId, RateRequest request, CancellationToken ct = default);
 }
@@ -27,10 +28,10 @@ public interface IPricingQuery
 
 public sealed class RateService(IRateRepository rates, IListingOwnership ownership, TimeProvider clock) : IRateService
 {
-    public async Task<IReadOnlyList<RateResponse>> ListAsync(Guid locationId, CancellationToken ct = default)
+    public async Task<PagedResult<RateResponse>> ListAsync(Guid locationId, PageRequest paging, CancellationToken ct = default)
     {
         await ownership.RequireOwnedLotAsync(locationId, ct);
-        return (await rates.ListLotRatesAsync(locationId, ct)).Select(ToResponse).ToList();
+        return (await rates.ListLotRatesAsync(locationId, paging, ct)).Map(ToResponse);
     }
 
     public async Task<RateResponse> SetAsync(Guid locationId, RateRequest request, CancellationToken ct = default)

@@ -1,16 +1,13 @@
 import { ChevronRight, Ticket } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { Loading, PageHeader } from '@/components/ui'
-import { EmptyState, ErrorMessage, StatusDot } from '@/components/Feedback'
+import { Loading, MoreButton, PageHeader } from '@/components/ui'
+import { EmptyState, LoadError, StatusDot } from '@/components/Feedback'
 import { useMyBookings, type BookingSummary } from '@/features/booking/bookingsApi'
-import { usePaidBookings } from '@/features/booking/api'
 import { InvoiceButton } from '@/features/booking/InvoicesPage'
-import { openStatuses, statusTones, useFormat } from '@/features/booking/format'
+import { statusTones, useFormat } from '@/features/booking/format'
 
-type Summary = BookingSummary
-
-function BookingRow({ booking, paid }: { booking: Summary; paid: boolean }) {
+function BookingRow({ booking }: { booking: BookingSummary }) {
   const { t } = useTranslation('bookings')
   const format = useFormat()
   return (
@@ -37,7 +34,7 @@ function BookingRow({ booking, paid }: { booking: Summary; paid: boolean }) {
         </span>
         <StatusDot tone={statusTones[booking.status]}>{t(`status.${booking.status}`)}</StatusDot>
       </Link>
-      {paid && booking.id ? (
+      {booking.isPaid ? (
         <div className="flex flex-wrap items-center justify-end gap-3 px-5 py-2 sm:px-6">
           <Link
             to={`/bookings/${booking.id}/receipt`}
@@ -52,22 +49,43 @@ function BookingRow({ booking, paid }: { booking: Summary; paid: boolean }) {
   )
 }
 
+function BookingSection({
+  title,
+  empty,
+  bookings,
+}: {
+  title: string
+  empty: string
+  bookings: ReturnType<typeof useMyBookings>
+}) {
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="font-display text-xl font-extrabold tracking-[-0.02em]">{title}</h2>
+      {bookings.isPending ? <Loading /> : null}
+      <LoadError query={bookings} />
+      {bookings.data?.items.length === 0 ? <EmptyState>{empty}</EmptyState> : null}
+      {bookings.data?.items.length ? (
+        <ul className="flex flex-col gap-3">
+          {bookings.data.items.map((booking) => (
+            <BookingRow key={booking.id} booking={booking} />
+          ))}
+        </ul>
+      ) : null}
+      <MoreButton list={bookings} />
+    </section>
+  )
+}
+
 export function BookingsPage() {
   const { t } = useTranslation('bookings')
-  const bookings = useMyBookings()
-  const paid = new Set((usePaidBookings().data ?? []).map((p) => p.bookingId))
-
-  if (bookings.isPending) return <Loading />
-  if (bookings.isError)
-    return <ErrorMessage error={bookings.error} onRetry={() => void bookings.refetch()} />
-
-  const upcoming = bookings.data.filter((b) => openStatuses.includes(b.status)).reverse()
-  const past = bookings.data.filter((b) => !openStatuses.includes(b.status))
+  const open = useMyBookings(true)
+  const past = useMyBookings(false)
+  const none = open.data?.total === 0 && past.data?.total === 0
 
   return (
     <div className="flex flex-col gap-8">
       <PageHeader title={t('list.title')} />
-      {bookings.data.length === 0 ? (
+      {none ? (
         <EmptyState icon={Ticket}>
           <span className="flex flex-col items-start gap-1">
             {t('list.empty')}
@@ -79,34 +97,8 @@ export function BookingsPage() {
         </EmptyState>
       ) : (
         <>
-          <section className="flex flex-col gap-3">
-            <h2 className="font-display text-xl font-extrabold tracking-[-0.02em]">
-              {t('list.upcoming')}
-            </h2>
-            {upcoming.length === 0 ? (
-              <EmptyState>{t('list.empty')}</EmptyState>
-            ) : (
-              <ul className="flex flex-col gap-3">
-                {upcoming.map((b) => (
-                  <BookingRow key={b.id} booking={b} paid={paid.has(b.id)} />
-                ))}
-              </ul>
-            )}
-          </section>
-          <section className="flex flex-col gap-3">
-            <h2 className="font-display text-xl font-extrabold tracking-[-0.02em]">
-              {t('list.past')}
-            </h2>
-            {past.length === 0 ? (
-              <EmptyState>{t('list.emptyPast')}</EmptyState>
-            ) : (
-              <ul className="flex flex-col gap-3">
-                {past.map((b) => (
-                  <BookingRow key={b.id} booking={b} paid={paid.has(b.id)} />
-                ))}
-              </ul>
-            )}
-          </section>
+          <BookingSection title={t('list.upcoming')} empty={t('list.empty')} bookings={open} />
+          <BookingSection title={t('list.past')} empty={t('list.emptyPast')} bookings={past} />
         </>
       )}
     </div>

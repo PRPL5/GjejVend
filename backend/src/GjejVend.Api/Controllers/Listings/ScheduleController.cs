@@ -1,4 +1,5 @@
 using GjejVend.Application.Listings;
+using GjejVend.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -20,8 +21,9 @@ public sealed class ScheduleController(IScheduleService schedule) : ControllerBa
         Ok(await schedule.SetHoursAsync(locationId, days, ct));
 
     [HttpGet("overrides")]
-    public async Task<ActionResult<IReadOnlyList<OverrideResponse>>> ListOverrides(Guid locationId, CancellationToken ct) =>
-        Ok(await schedule.ListOverridesAsync(locationId, ct));
+    public async Task<ActionResult<PagedResult<OverrideResponse>>> ListOverrides(
+        Guid locationId, [FromQuery] PageRequest paging, CancellationToken ct) =>
+        Ok(await schedule.ListOverridesAsync(locationId, paging, ct));
 
     [HttpPost("overrides")]
     public async Task<ActionResult<OverrideResponse>> AddOverride(Guid locationId, OverrideRequest request, CancellationToken ct)

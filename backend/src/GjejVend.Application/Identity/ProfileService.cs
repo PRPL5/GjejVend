@@ -1,10 +1,11 @@
-using System.Text.RegularExpressions;
 using FluentValidation;
 using GjejVend.Application.Common;
 using GjejVend.Domain.Common;
 using GjejVend.Domain.Identity;
 using GjejVend.Infrastructure.Identity;
+using GjejVend.Infrastructure.Persistence;
 using NotFoundException = GjejVend.Application.Common.NotFoundException;
+using System.Text.RegularExpressions;
 
 namespace GjejVend.Application.Identity;
 
@@ -69,7 +70,7 @@ public interface IProfileService
 
     Task<ProfileResponse> UpdateProfileAsync(ProfileRequest request, CancellationToken ct = default);
 
-    Task<IReadOnlyList<VehicleResponse>> ListVehiclesAsync(CancellationToken ct = default);
+    Task<PagedResult<VehicleResponse>> ListVehiclesAsync(PageRequest paging, CancellationToken ct = default);
 
     Task<VehicleResponse> AddVehicleAsync(VehicleRequest request, CancellationToken ct = default);
 
@@ -115,8 +116,8 @@ public sealed partial class ProfileService(
         return ToResponse(profile);
     }
 
-    public async Task<IReadOnlyList<VehicleResponse>> ListVehiclesAsync(CancellationToken ct = default) =>
-        (await profiles.ListVehiclesAsync(access.RequireUser(), ct)).Select(ToResponse).ToList();
+    public async Task<PagedResult<VehicleResponse>> ListVehiclesAsync(PageRequest paging, CancellationToken ct = default) =>
+        (await profiles.PageVehiclesAsync(access.RequireUser(), paging, ct)).Map(ToResponse);
 
     public async Task<VehicleResponse> AddVehicleAsync(VehicleRequest request, CancellationToken ct = default)
     {

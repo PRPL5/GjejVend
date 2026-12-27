@@ -1,8 +1,8 @@
-import { CircleCheck, LoaderCircle, TriangleAlert } from 'lucide-react'
+import { LoaderCircle } from 'lucide-react'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '@/api/http'
-import { ErrorBox } from './Feedback'
+import { errorMessage } from '@/lib/errorMessage'
+import { toast } from '@/lib/toast'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dark'
 
@@ -102,40 +102,30 @@ export function Loading() {
   )
 }
 
-export function errorText(error: unknown, t: (key: string) => string): string {
-  if (error instanceof ApiError) {
-    if (error.status === 0) return t('common.errors.network')
-    if (error.status === 401) return t('common.errors.unauthorized')
-    if (error.status < 500 && error.message && !error.message.startsWith('HTTP '))
-      return error.message
-  }
-  return t('common.errors.generic')
+type PagedList = {
+  hasNextPage: boolean
+  isFetchingNextPage: boolean
+  fetchNextPage: () => Promise<{ isFetchNextPageError: boolean; error: unknown }>
 }
 
-export function ErrorNotice({ error }: { error: unknown }) {
+export function MoreButton({ list }: { list: PagedList }) {
   const { t } = useTranslation()
-  if (!error) return null
-  return <ErrorBox>{errorText(error, t)}</ErrorBox>
-}
+  if (!list.hasNextPage) return null
 
-const noticeTones = {
-  success: { className: 'bg-success-tint text-available', Icon: CircleCheck },
-  warning: { className: 'bg-warning-tint text-warning', Icon: TriangleAlert },
-}
+  async function loadMore() {
+    const result = await list.fetchNextPage()
+    if (result.isFetchNextPageError) toast.error(errorMessage(result.error))
+  }
 
-export function Notice({
-  tone,
-  children,
-}: {
-  tone: keyof typeof noticeTones
-  children: ReactNode
-}) {
-  const { className, Icon } = noticeTones[tone]
   return (
-    <p role="status" className={`flex items-start gap-3 rounded-2xl p-4 ${className}`}>
-      <Icon aria-hidden className="mt-0.5 size-5 shrink-0" />
-      <span>{children}</span>
-    </p>
+    <Button
+      variant="secondary"
+      className="self-center"
+      loading={list.isFetchingNextPage}
+      onClick={() => void loadMore()}
+    >
+      {t('common.more')}
+    </Button>
   )
 }
 

@@ -3,12 +3,12 @@ import { act } from 'react'
 import { RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { useSession } from '@/features/auth/session'
-import { json, mockApi, renderWithClient } from '@/test-utils'
+import { json, mockApi, paged, renderWithClient } from '@/test-utils'
 import { router } from './router'
 
 beforeEach(() => {
   useSession.setState({ session: null })
-  mockApi((request) => (request.url.includes('/api/search') ? json([]) : undefined))
+  mockApi((request) => (request.url.includes('/api/search') ? json(paged([])) : undefined))
 })
 afterEach(() => vi.unstubAllGlobals())
 

@@ -1,10 +1,11 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using GjejVend.Application.Identity;
 using GjejVend.Domain.Identity;
+using GjejVend.Infrastructure.Persistence;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Net;
+using System.Text.Json.Serialization;
+using System.Text.Json;
 
 namespace GjejVend.Api.IntegrationTests;
 
@@ -19,8 +20,8 @@ public sealed class ProfileApiTests(ApiFactory factory) : IClassFixture<ApiFacto
         return client;
     }
 
-    private static async Task<List<VehicleResponse>> VehiclesAsync(HttpClient client) =>
-        (await client.GetFromJsonAsync<List<VehicleResponse>>("/me/vehicles", Json))!;
+    private static async Task<IReadOnlyList<VehicleResponse>> VehiclesAsync(HttpClient client) =>
+        (await client.GetFromJsonAsync<PagedResult<VehicleResponse>>("/me/vehicles", Json))!.Items;
 
     [Fact]
     public async Task Profile_needs_sign_in()

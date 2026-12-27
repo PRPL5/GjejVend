@@ -89,7 +89,7 @@ public sealed class ListingFlowTests(DatabaseFixture database)
 
         await using var connection = await database.OpenAsync();
         Assert.True(await connection.ScalarAsync<bool>("SELECT deleted_at IS NOT NULL FROM parking_locations WHERE id = $1", lot.Id));
-        Assert.Empty(await service.ListMineAsync());
+        Assert.Empty((await service.ListMineAsync(new PageRequest())).Items);
         await Assert.ThrowsAsync<NotFoundException>(() => service.GetMineAsync(lot.Id));
     }
 }

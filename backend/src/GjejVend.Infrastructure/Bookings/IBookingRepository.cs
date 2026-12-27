@@ -1,4 +1,5 @@
 using GjejVend.Domain.Bookings;
+using GjejVend.Infrastructure.Persistence;
 
 namespace GjejVend.Infrastructure.Bookings;
 
@@ -26,9 +27,9 @@ public interface IBookingRepository
 
     Task<TicketView?> GetTicketAsync(Guid bookingId, Guid customerId, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<BookingSummary>> ListForCustomerAsync(Guid customerId, CancellationToken cancellationToken);
+    Task<PagedResult<BookingSummary>> ListForCustomerAsync(Guid customerId, bool? open, PageRequest paging, CancellationToken cancellationToken);
 
     Task<ArrivalView?> GetArrivalAsync(Guid bookingId, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<ArrivalView>> ListArrivalsAsync(Guid ownerId, DateTime from, DateTime to, CancellationToken cancellationToken);
+    Task<PagedResult<ArrivalView>> ListArrivalsAsync(Guid ownerId, DateTime from, DateTime to, PageRequest paging, CancellationToken cancellationToken);
 }

@@ -1,11 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ErrorBox } from '@/components/Feedback'
+import { Link, useNavigate } from 'react-router-dom'
 import { TextField } from '@/components/Field'
-import { Button, Notice } from '@/components/ui'
+import { Button } from '@/components/ui'
 import { blockedAccount, profileKeys, saveSignInLanguage } from '@/features/profile/profileApi'
+import { toast } from '@/lib/toast'
 import { AuthFrame, AuthSwitch } from './AuthFrame'
 import { isSignInConfigured, signIn, signOut } from './session'
 import { useReturnTo } from './useReturnTo'
@@ -15,17 +15,13 @@ export function SignInPage() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const returnTo = useReturnTo()
-  const passwordChanged = (useLocation().state as { passwordChanged?: boolean } | null)
-    ?.passwordChanged
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState<'invalid' | 'deleted' | 'suspended' | 'other' | null>(null)
 
   async function submit(event: React.FormEvent) {
     event.preventDefault()
     setBusy(true)
-    setFailed(null)
     try {
       await signIn(email.trim(), password)
       const profile = await saveSignInLanguage(i18n.language)
@@ -36,10 +32,11 @@ export function SignInPage() {
       const blocked = blockedAccount(error)
       if (blocked) {
         signOut()
-        setFailed(blocked)
+        toast.error(t(`auth.${blocked}`))
         return
       }
-      setFailed(error instanceof Error && error.message === 'invalid' ? 'invalid' : 'other')
+      const invalid = error instanceof Error && error.message === 'invalid'
+      toast.error(t(invalid ? 'auth.invalid' : 'common.errors.generic'))
     } finally {
       setBusy(false)
     }
@@ -49,7 +46,6 @@ export function SignInPage() {
     <AuthFrame title={t('auth.title')}>
       {isSignInConfigured() ? (
         <form onSubmit={submit} className="flex flex-col gap-4">
-          {passwordChanged ? <Notice tone="success">{t('auth.reset.done')}</Notice> : null}
           <TextField
             label={t('auth.email')}
             type="email"
@@ -72,17 +68,12 @@ export function SignInPage() {
           >
             {t('auth.forgot.link')}
           </Link>
-          {failed ? (
-            <ErrorBox>
-              {failed === 'other' ? t('common.errors.generic') : t(`auth.${failed}`)}
-            </ErrorBox>
-          ) : null}
           <Button type="submit" loading={busy} className="mt-2">
             {busy ? t('auth.signingIn') : t('auth.submit')}
           </Button>
         </form>
       ) : (
-        <Notice tone="warning">{t('auth.notConfigured')}</Notice>
+        <p className="text-ink-2">{t('auth.notConfigured')}</p>
       )}
       {isSignInConfigured() ? (
         <AuthSwitch question={t('auth.noAccount')} action={t('auth.createAccount')} to="/sign-up" />

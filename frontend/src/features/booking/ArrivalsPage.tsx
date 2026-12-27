@@ -1,9 +1,9 @@
 import { Car, ScanLine } from 'lucide-react'
-import { useMemo, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Loading, Notice, PageHeader } from '@/components/ui'
+import { Button, Loading, MoreButton, PageHeader } from '@/components/ui'
 import { Sheet } from '@/components/Sheet'
-import { EmptyState, ErrorMessage, StatusDot } from '@/components/Feedback'
+import { EmptyState, LoadError, StatusDot } from '@/components/Feedback'
 import { SelectField, TextAreaField, TextField } from '@/components/Field'
 import {
   useArrivals,
@@ -13,6 +13,9 @@ import {
 } from '@/features/booking/bookingsApi'
 import { statusTones, useFormat } from '@/features/booking/format'
 import { useNow } from '@/features/booking/useNow'
+import { useMyLots } from '@/features/listing/lotsApi'
+import { MAX_PAGE_SIZE } from '@/lib/paging'
+import { toast } from '@/lib/toast'
 import { toDateInput } from '@/lib/format'
 
 function dayRange(day: string): [string, string] {
@@ -47,7 +50,6 @@ function CancelArrival({ arrival, onDone }: { arrival: Arrival; onDone: () => vo
         onChange={(e) => setReason(e.target.value)}
         required
       />
-      {cancel.isError && <ErrorMessage error={cancel.error} />}
       <Button type="submit" variant="danger" loading={cancel.isPending}>
         {t('cancel.submit')}
       </Button>
@@ -67,21 +69,30 @@ export function ArrivalsPage() {
   const [cancelling, setCancelling] = useState<Arrival | null>(null)
   const arrivals = useArrivals(from, to)
   const desk = useDeskAction()
+  const lots = useMyLots(MAX_PAGE_SIZE).data?.items ?? []
   const [locationId, setLocationId] = useState('')
   const [token, setToken] = useState('')
   const [scanMode, setScanMode] = useState<'scan-in' | 'scan-out'>('scan-in')
 
-  const locations = useMemo(
-    () => [...new Map((arrivals.data ?? []).map((a) => [a.locationId, a.locationName])).entries()],
-    [arrivals.data],
-  )
-  const selectedLocation = locationId || locations[0]?.[0] || ''
+  const items = arrivals.data?.items ?? []
+  const selectedLocation = locationId || items[0]?.locationId || ''
 
   function scan(event: FormEvent) {
     event.preventDefault()
     desk.mutate(
       { kind: scanMode, locationId: selectedLocation, token: token.trim() },
-      { onSuccess: () => setToken('') },
+      {
+        onSuccess: (arrival) => {
+          setToken('')
+          announce(arrival)
+        },
+      },
+    )
+  }
+
+  function announce(arrival: Arrival) {
+    toast.success(
+      t('arrivals.done', { plate: arrival.vehiclePlate, status: t(`status.${arrival.status}`) }),
     )
   }
 
@@ -96,25 +107,15 @@ export function ArrivalsPage() {
         onChange={(e) => e.target.value && setDay(e.target.value)}
       />
       {arrivals.isPending && <Loading />}
-      {arrivals.isError && (
-        <ErrorMessage error={arrivals.error} onRetry={() => void arrivals.refetch()} />
-      )}
+      <LoadError query={arrivals} />
 
-      {desk.isError && <ErrorMessage error={desk.error} />}
-      {desk.isSuccess && (
-        <Notice tone="success">
-          {t('arrivals.done', {
-            plate: desk.data.vehiclePlate,
-            status: t(`status.${desk.data.status}`),
-          })}
-        </Notice>
+      {arrivals.data?.items.length === 0 && (
+        <EmptyState icon={Car}>{t('arrivals.empty')}</EmptyState>
       )}
-
-      {arrivals.data?.length === 0 && <EmptyState icon={Car}>{t('arrivals.empty')}</EmptyState>}
-      {arrivals.data && arrivals.data.length > 0 && (
+      {items.length > 0 && (
         <>
           <ul className="rounded-card bg-surface px-5 shadow-sh-1 sm:px-6">
-            {arrivals.data.map((arrival) => (
+            {items.map((arrival) => (
               <li
                 key={arrival.id}
                 className="flex flex-wrap items-center justify-between gap-4 border-b border-line py-4 last:border-0"
@@ -141,12 +142,12 @@ export function ArrivalsPage() {
                       <Button
                         variant="secondary"
                         type="button"
-                        loading={
-                          desk.isPending &&
-                          desk.variables?.kind === 'check-in' &&
-                          desk.variables.bookingId === arrival.id
+                        onClick={() =>
+                          desk.mutate(
+                            { kind: 'check-in', bookingId: arrival.id },
+                            { onSuccess: announce },
+                          )
                         }
-                        onClick={() => desk.mutate({ kind: 'check-in', bookingId: arrival.id })}
                       >
                         {t('arrivals.checkIn')}
                       </Button>
@@ -157,12 +158,12 @@ export function ArrivalsPage() {
                   <Button
                     variant="secondary"
                     type="button"
-                    loading={
-                      desk.isPending &&
-                      desk.variables?.kind === 'check-out' &&
-                      desk.variables.bookingId === arrival.id
+                    onClick={() =>
+                      desk.mutate(
+                        { kind: 'check-out', bookingId: arrival.id },
+                        { onSuccess: announce },
+                      )
                     }
-                    onClick={() => desk.mutate({ kind: 'check-out', bookingId: arrival.id })}
                   >
                     {t('arrivals.checkOut')}
                   </Button>
@@ -170,6 +171,7 @@ export function ArrivalsPage() {
               </li>
             ))}
           </ul>
+          <MoreButton list={arrivals} />
 
           <form
             onSubmit={scan}
@@ -184,9 +186,9 @@ export function ArrivalsPage() {
               value={selectedLocation}
               onChange={(e) => setLocationId(e.target.value)}
             >
-              {locations.map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
+              {lots.map((lot) => (
+                <option key={lot.id} value={lot.id}>
+                  {lot.name}
                 </option>
               ))}
             </SelectField>
@@ -203,7 +205,7 @@ export function ArrivalsPage() {
                 type="submit"
                 variant="primary"
                 onClick={() => setScanMode('scan-in')}
-                loading={desk.isPending && scanMode === 'scan-in'}
+                loading={desk.isPending && desk.variables.kind === 'scan-in'}
               >
                 {t('arrivals.scanCheckIn')}
               </Button>
@@ -211,7 +213,7 @@ export function ArrivalsPage() {
                 variant="secondary"
                 type="submit"
                 onClick={() => setScanMode('scan-out')}
-                loading={desk.isPending && scanMode === 'scan-out'}
+                loading={desk.isPending && desk.variables.kind === 'scan-out'}
               >
                 {t('arrivals.scanCheckOut')}
               </Button>

@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Schemas } from '@/features/booking/bookingsApi'
 import { toDateInput } from '@/lib/format'
-import { json, mockApi, renderRoute, route } from '@/test-utils'
+import { json, mockApi, paged, renderRoute, route } from '@/test-utils'
 
 const locationId = '11111111-1111-1111-1111-111111111111'
 const bookingId = '22222222-2222-2222-2222-222222222222'
@@ -63,7 +63,7 @@ describe('checkout', () => {
   test('prefills the default vehicle, books and lands on the ticket', async () => {
     const calls = mockApi((request) => {
       if (route(request, 'GET', '/bookings/preview')) return json(preview())
-      if (route(request, 'GET', '/me/favorites')) return json([])
+      if (route(request, 'GET', `/me/favorites/${locationId}`)) return json({ saved: false })
       if (route(request, 'POST', '/bookings'))
         return json(ticket({ status: 'Pending', ticketToken: null }), 201)
       if (route(request, 'GET', `/bookings/${bookingId}`))
@@ -85,7 +85,7 @@ describe('checkout', () => {
   test('shows a full lot and blocks booking', async () => {
     mockApi((request) => {
       if (route(request, 'GET', '/bookings/preview')) return json(preview({ freeCapacity: 0 }))
-      if (route(request, 'GET', '/me/favorites')) return json([])
+      if (route(request, 'GET', `/me/favorites/${locationId}`)) return json({ saved: false })
     })
     renderRoute(`/checkout/${locationId}`)
 
@@ -96,7 +96,7 @@ describe('checkout', () => {
   test('explains a conflict from the API', async () => {
     mockApi((request) => {
       if (route(request, 'GET', '/bookings/preview')) return json(preview())
-      if (route(request, 'GET', '/me/favorites')) return json([])
+      if (route(request, 'GET', `/me/favorites/${locationId}`)) return json({ saved: false })
       if (route(request, 'POST', '/bookings'))
         return json({ code: 'booking_no_capacity', title: 'Full' }, 409)
     })
@@ -113,18 +113,16 @@ describe('checkout', () => {
   ])('%s leads the driver to their bookings', async (code, message) => {
     mockApi((request) => {
       if (route(request, 'GET', '/bookings/preview')) return json(preview())
-      if (route(request, 'GET', '/me/favorites')) return json([])
+      if (route(request, 'GET', `/me/favorites/${locationId}`)) return json({ saved: false })
       if (route(request, 'POST', '/bookings')) return json({ code, title: 'Conflict' }, 409)
     })
-    renderRoute(`/checkout/${locationId}`)
+    const { router } = renderRoute(`/checkout/${locationId}`)
 
     await userEvent.click(await screen.findByRole('button', { name: 'Rezervo' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(message)
-    expect(screen.getByRole('link', { name: 'Shiko rezervimet' })).toHaveAttribute(
-      'href',
-      '/bookings',
-    )
+    await userEvent.click(screen.getByRole('button', { name: 'Shiko rezervimet' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/bookings'))
   })
 })
 
@@ -281,19 +279,21 @@ describe('ticket', () => {
 
 describe('lists', () => {
   test('my bookings splits upcoming and past with status words', async () => {
-    mockApi((request) =>
-      route(request, 'GET', '/bookings')
-        ? json([
-            { ...ticket(), id: 'a', status: 'Confirmed', locationName: 'Lot A' },
-            { ...ticket(), id: 'b', status: 'Completed', locationName: 'Lot B' },
-          ])
-        : undefined,
-    )
+    const booked = {
+      true: { ...ticket(), id: 'a', status: 'Confirmed', locationName: 'Lot A', isPaid: true },
+      false: { ...ticket(), id: 'b', status: 'Completed', locationName: 'Lot B', isPaid: false },
+    }
+    mockApi((request) => {
+      const open = new URL(request.url).searchParams.get('open') as 'true' | 'false'
+      return route(request, 'GET', '/bookings') ? json(paged([booked[open]])) : undefined
+    })
     renderRoute('/bookings')
 
+    await screen.findByText('Lot B')
     const upcoming = (await screen.findByRole('heading', { name: 'Të ardhshme' })).closest(
       'section',
     )!
+    expect(screen.getAllByRole('link', { name: 'Dëftesa' })).toHaveLength(1)
     const past = screen.getByRole('heading', { name: 'Të kaluara' }).closest('section')!
     expect(within(upcoming).getByRole('link', { name: /Lot A/ })).toHaveAttribute(
       'href',
@@ -303,7 +303,7 @@ describe('lists', () => {
   })
 
   test('my bookings shows the empty history state', async () => {
-    mockApi((request) => (route(request, 'GET', '/bookings') ? json([]) : undefined))
+    mockApi((request) => (route(request, 'GET', '/bookings') ? json(paged([])) : undefined))
     renderRoute('/bookings')
 
     expect(await screen.findByText('Ende nuk keni rezervime.')).toBeInTheDocument()
@@ -313,9 +313,8 @@ describe('lists', () => {
     let unread = true
     const calls = mockApi((request) => {
       if (route(request, 'GET', '/me/notifications')) {
-        return json({
-          unreadCount: unread ? 1 : 0,
-          items: [
+        return json(
+          paged([
             {
               id: 'n1',
               type: 'booking_cancelled',
@@ -326,9 +325,11 @@ describe('lists', () => {
               readAt: unread ? null : new Date().toISOString(),
               createdAt: new Date().toISOString(),
             },
-          ],
-        })
+          ]),
+        )
       }
+      if (route(request, 'GET', '/me/notifications/unread-count'))
+        return json({ count: unread ? 1 : 0 })
       if (route(request, 'POST', '/me/notifications/n1/read')) {
         unread = false
         return json(null, 204)
@@ -361,7 +362,7 @@ describe('lists', () => {
       checkedOutAt: null,
     })
     mockApi((request) => {
-      if (route(request, 'GET', '/owner/arrivals')) return json([arrival()])
+      if (route(request, 'GET', '/owner/arrivals')) return json(paged([arrival()]))
       if (route(request, 'POST', `/bookings/${bookingId}/check-in`)) {
         status = 'Active'
         return json(arrival())
@@ -392,7 +393,7 @@ describe('lists', () => {
     })
     mockApi((request) =>
       route(request, 'GET', '/owner/arrivals')
-        ? json([arrival('SOON', 55, 'A1'), arrival('LATER', 65, 'A2')])
+        ? json(paged([arrival('SOON', 55, 'A1'), arrival('LATER', 65, 'A2')]))
         : undefined,
     )
     renderRoute('/owner/arrivals')
@@ -408,21 +409,23 @@ describe('lists', () => {
     const later = new Date(Date.now() + 3 * 86_400_000)
     const calls = mockApi((request) => {
       if (route(request, 'GET', '/owner/arrivals'))
-        return json([
-          {
-            id: bookingId,
-            reference: 'GVAB12CD34',
-            status: 'Confirmed',
-            locationId,
-            locationName: 'Parkingu Qendra',
-            vehiclePlate: '01ABC123',
-            vehicleType: 'Car',
-            startsAt: later.toISOString(),
-            endsAt: new Date(later.getTime() + 3_600_000).toISOString(),
-            checkedInAt: null,
-            checkedOutAt: null,
-          },
-        ])
+        return json(
+          paged([
+            {
+              id: bookingId,
+              reference: 'GVAB12CD34',
+              status: 'Confirmed',
+              locationId,
+              locationName: 'Parkingu Qendra',
+              vehiclePlate: '01ABC123',
+              vehicleType: 'Car',
+              startsAt: later.toISOString(),
+              endsAt: new Date(later.getTime() + 3_600_000).toISOString(),
+              checkedInAt: null,
+              checkedOutAt: null,
+            },
+          ]),
+        )
       if (route(request, 'POST', `/bookings/${bookingId}/cancel`)) return json(null, 204)
     })
     renderRoute('/owner/arrivals')
@@ -444,5 +447,46 @@ describe('lists', () => {
     expect(new URL(asked.url).searchParams.get('From')).toBe(
       new Date(`${toDateInput(later)}T00:00:00`).toISOString(),
     )
+  })
+
+  test('a refused check-in puts the arrival back and says why', async () => {
+    let refuse: (response: Response) => void = () => {}
+    mockApi((request) => {
+      if (route(request, 'GET', '/owner/arrivals'))
+        return json(paged([{ ...ticket(), startsAt: new Date().toISOString() }]))
+      if (route(request, 'POST', `/bookings/${bookingId}/check-in`))
+        return new Promise<Response>((resolve) => (refuse = resolve))
+    })
+    renderRoute('/owner/arrivals')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Regjistro hyrjen' }))
+    expect(await screen.findByRole('button', { name: 'Regjistro daljen' })).toBeInTheDocument()
+
+    refuse(json({ code: 'booking_check_in_too_early', title: 'Early' }, 409))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Regjistro hyrjen' })).toBeInTheDocument()
+  })
+
+  test('show more adds the next page of favourites', async () => {
+    const favorite = (n: number) => ({
+      locationId: `f${n}`,
+      name: `Lot ${n}`,
+      addressLine: 'Rr. 1',
+    })
+    const all = Array.from({ length: 23 }, (_, index) => favorite(index + 1))
+    mockApi((request) => {
+      const page = Number(new URL(request.url).searchParams.get('Page'))
+      return route(request, 'GET', '/me/favorites')
+        ? json(paged(all.slice((page - 1) * 20, page * 20), all.length))
+        : undefined
+    })
+    renderRoute('/favorites')
+
+    expect(await screen.findAllByRole('listitem')).toHaveLength(20)
+    await userEvent.click(screen.getByRole('button', { name: 'Shfaq më shumë' }))
+
+    expect(await screen.findByText('Lot 23')).toBeInTheDocument()
+    expect(screen.getAllByRole('listitem')).toHaveLength(23)
+    expect(screen.queryByRole('button', { name: 'Shfaq më shumë' })).not.toBeInTheDocument()
   })
 })

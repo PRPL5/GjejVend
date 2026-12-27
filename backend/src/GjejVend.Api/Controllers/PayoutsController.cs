@@ -1,5 +1,6 @@
 using GjejVend.Application.Payments;
 using GjejVend.Domain.Payments;
+using GjejVend.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -21,8 +22,8 @@ public sealed class OwnerPayoutsController(IPayoutService payouts) : ControllerB
         => Ok(await payouts.StartOnboardingAsync(request?.ProviderId, ct));
 
     [HttpGet("payouts")]
-    public async Task<ActionResult<IReadOnlyList<PayoutDto>>> List(CancellationToken ct)
-        => Ok(await payouts.ListMineAsync(ct));
+    public async Task<ActionResult<PagedResult<PayoutDto>>> List([FromQuery] PageRequest paging, CancellationToken ct)
+        => Ok(await payouts.ListMineAsync(paging, ct));
 }
 
 [ApiController]
@@ -31,12 +32,13 @@ public sealed class OwnerPayoutsController(IPayoutService payouts) : ControllerB
 public sealed class AdminPayoutsController(IPayoutService payouts) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<PayoutDto>>> List([FromQuery] PayoutStatus? status, CancellationToken ct)
-        => Ok(await payouts.ListAsync(status, ct));
+    public async Task<ActionResult<PagedResult<PayoutDto>>> List(
+        [FromQuery] PayoutStatus? status, [FromQuery] PageRequest paging, CancellationToken ct)
+        => Ok(await payouts.ListAsync(status, paging, ct));
 
     [HttpGet("balances")]
-    public async Task<ActionResult<IReadOnlyList<ProviderBalance>>> Balances(CancellationToken ct)
-        => Ok(await payouts.BalancesAsync(ct));
+    public async Task<ActionResult<PagedResult<ProviderBalance>>> Balances([FromQuery] PageRequest paging, CancellationToken ct)
+        => Ok(await payouts.BalancesAsync(paging, ct));
 
     [HttpPost("record")]
     public async Task<ActionResult<PayoutDto>> Record([FromBody] RecordPayoutRequest request, CancellationToken ct)

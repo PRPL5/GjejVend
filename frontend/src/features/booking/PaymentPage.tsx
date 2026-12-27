@@ -1,20 +1,23 @@
 import { ArrowRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { buttonClass, Card, Notice, PageShell } from '@/components/ui'
+import { buttonClass, Card, PageShell } from '@/components/ui'
+import { useOutcomeToast } from '@/components/useOutcomeToast'
 import { PaymentStep } from './PaymentStep'
 
 export function PaymentPage() {
   const { t } = useTranslation()
   const { bookingId = '' } = useParams()
   const [search] = useSearchParams()
-  const outcome = search.get('payment')
+  useOutcomeToast('payment', {
+    cancelled: { tone: 'warning', message: t('payment.cancelled') },
+  })
 
   return (
     <PageShell title={t('payment.title')}>
-      {outcome === 'success' ? (
+      {search.get('payment') === 'success' ? (
         <Card>
-          <Notice tone="success">{t('payment.success')}</Notice>
+          <p className="font-semibold">{t('payment.success')}</p>
           <p className="text-ink-2">{t('payment.successHint')}</p>
           <div className="flex flex-wrap gap-3">
             <Link className={buttonClass('primary')} to={`/bookings/${bookingId}`}>
@@ -28,10 +31,7 @@ export function PaymentPage() {
         </Card>
       ) : (
         <Card>
-          {outcome === 'cancelled' ? (
-            <Notice tone="warning">{t('payment.cancelled')}</Notice>
-          ) : null}
-          <Notice tone="warning">{t('bookings:checkout.paymentNote')}</Notice>
+          <p className="text-ink-2">{t('bookings:checkout.paymentNote')}</p>
           <PaymentStep bookingId={bookingId} />
         </Card>
       )}

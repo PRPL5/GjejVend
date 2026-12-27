@@ -3,7 +3,7 @@ import { renderHook, screen, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
-import { json, mockApi, renderWithProviders, route } from '@/test-utils'
+import { json, mockApi, paged, renderWithProviders, route } from '@/test-utils'
 import { useSession } from '@/features/auth/session'
 import i18n from '@/i18n'
 import { ProfilePage } from './ProfilePage'
@@ -37,7 +37,7 @@ function profileApi(vehicles: unknown[], extra?: (request: Request) => Response 
     const handled = extra?.(request)
     if (handled) return handled
     if (route(request, 'GET', '/me/profile')) return json(profile)
-    if (route(request, 'GET', '/me/vehicles')) return json(vehicles)
+    if (route(request, 'GET', '/me/vehicles')) return json(paged(vehicles))
     return undefined
   })
 }
@@ -79,9 +79,12 @@ test('saves name, language and notifications', async () => {
 })
 
 test('adds a plate as the default', async () => {
-  const calls = profileApi([car], (request) =>
-    route(request, 'POST', '/me/vehicles') ? json({ ...van, isDefault: true }, 201) : undefined,
-  )
+  const vehicles = [car]
+  const calls = profileApi(vehicles, (request) => {
+    if (!route(request, 'POST', '/me/vehicles')) return undefined
+    vehicles.push({ ...car, id: 'v2', plate: '02-567-KS' })
+    return json({ ...van, isDefault: true }, 201)
+  })
   renderWithProviders(<ProfilePage />)
   const card = await vehiclesCard()
 
@@ -90,6 +93,8 @@ test('adds a plate as the default', async () => {
   await userEvent.click(within(card).getByLabelText('Bëje targën kryesore'))
   await userEvent.click(within(card).getByRole('button', { name: 'Shto' }))
 
+  expect(await within(card).findByText('02-567-KS')).toBeInTheDocument()
+  expect(within(card).getByLabelText('Targa')).toHaveValue('')
   const post = await vi.waitFor(() => {
     const found = calls.find((call) => call.method === 'POST')
     if (!found) throw new Error('no POST yet')
@@ -115,7 +120,9 @@ test('explains a plate that is already saved', async () => {
   await userEvent.type(within(card).getByLabelText('Targa'), '01-234-AB')
   await userEvent.click(within(card).getByRole('button', { name: 'Shto' }))
 
-  expect(await within(card).findByText('Këtë targë e ke ruajtur tashmë.')).toBeInTheDocument()
+  expect(await screen.findByRole('alert')).toHaveTextContent('Këtë targë e ke ruajtur tashmë.')
+  expect(within(card).getAllByText('01-234-AB')).toHaveLength(1)
+  expect(within(card).getByLabelText('Targa')).toHaveValue('01-234-AB')
 })
 
 test('makes another plate the default and deletes one', async () => {

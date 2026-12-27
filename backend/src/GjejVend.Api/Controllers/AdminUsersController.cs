@@ -1,5 +1,6 @@
 using GjejVend.Application.Identity;
 using GjejVend.Domain.Identity;
+using GjejVend.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -11,8 +12,8 @@ namespace GjejVend.Api.Controllers;
 public sealed class AdminUsersController(IRoleAdminService users) : ControllerBase
 {
     [HttpGet]
-    public Task<IReadOnlyList<AdminUserResponse>> Search([FromQuery] string? q, CancellationToken ct) =>
-        users.SearchAsync(q, ct);
+    public Task<PagedResult<AdminUserResponse>> Search([FromQuery] string? q, [FromQuery] PageRequest paging, CancellationToken ct) =>
+        users.SearchAsync(q, paging, ct);
 
     [HttpPut("{userId:guid}/roles/{role}")]
     public Task<AdminUserResponse> Grant(Guid userId, Role role, CancellationToken ct) =>

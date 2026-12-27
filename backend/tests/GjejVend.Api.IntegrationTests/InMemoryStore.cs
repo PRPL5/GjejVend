@@ -1,12 +1,13 @@
-using System.Collections.Concurrent;
+using GjejVend.Application.Listings;
 using GjejVend.Domain.Common;
 using GjejVend.Domain.Identity;
 using GjejVend.Domain.Listings;
 using GjejVend.Domain.Moderation;
 using GjejVend.Domain.Pricing;
-using GjejVend.Application.Listings;
 using GjejVend.Infrastructure.Identity;
 using GjejVend.Infrastructure.Listings;
+using GjejVend.Infrastructure.Persistence;
+using System.Collections.Concurrent;
 
 namespace GjejVend.Api.IntegrationTests;
 
@@ -41,11 +42,18 @@ public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IL
     private readonly ConcurrentDictionary<(Guid UserId, Role Role), UserRole> _roles = new();
     private readonly List<object> _pending = [];
 
+    private static Task<PagedResult<T>> PageOf<T>(IEnumerable<T> source, PageRequest paging)
+    {
+        var all = source.ToList();
+        return Task.FromResult(new PagedResult<T>(
+            all.Skip(paging.GetOffset()).Take(paging.PageSize).ToList(), paging.Page, paging.PageSize, all.Count));
+    }
+
     public Task<IReadOnlyList<Role>> GetRolesAsync(Guid userId, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<Role>>(_roles.Keys.Where(k => k.UserId == userId).Select(k => k.Role).ToList());
 
-    public Task<IReadOnlyList<RoleUser>> SearchUsersAsync(string? query, int limit, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<RoleUser>>([]);
+    public Task<PagedResult<RoleUser>> SearchUsersAsync(string? query, PageRequest paging, CancellationToken ct = default) =>
+        PageOf<RoleUser>([], paging);
 
     public Task<RoleUser?> FindUserAsync(Guid userId, CancellationToken ct = default) =>
         Task.FromResult<RoleUser?>(null);
@@ -88,11 +96,10 @@ public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IL
     public Task<ParkingLocation?> FindByIdAsync(Guid id, CancellationToken ct = default) =>
         Task.FromResult(_locations.TryGetValue(id, out var l) && l.DeletedAt == null ? l : null);
 
-    public Task<IReadOnlyList<ParkingLocation>> ListByProviderAsync(Guid providerId, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<ParkingLocation>>(_locations.Values
+    public Task<PagedResult<ParkingLocation>> ListByProviderAsync(Guid providerId, PageRequest paging, CancellationToken ct = default) =>
+        PageOf(_locations.Values
             .Where(l => l.ProviderId == providerId && l.DeletedAt == null)
-            .OrderByDescending(l => l.CreatedAt)
-            .ToList());
+            .OrderByDescending(l => l.CreatedAt), paging);
 
     Task<bool> IListingRepository.HasOpenBookingsAsync(Guid locationId, DateTime now, CancellationToken ct) => Task.FromResult(false);
 
@@ -118,11 +125,10 @@ public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IL
         return Task.CompletedTask;
     }
 
-    public Task<IReadOnlyList<AvailabilityOverride>> ListOverridesAsync(Guid locationId, DateTime endingAfter, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<AvailabilityOverride>>(_overrides.Values
+    public Task<PagedResult<AvailabilityOverride>> ListOverridesAsync(Guid locationId, DateTime endingAfter, PageRequest paging, CancellationToken ct = default) =>
+        PageOf(_overrides.Values
             .Where(o => o.LocationId == locationId && o.EndsAt > endingAfter)
-            .OrderBy(o => o.StartsAt)
-            .ToList());
+            .OrderBy(o => o.StartsAt), paging);
 
     public Task<AvailabilityOverride?> FindOverrideAsync(Guid locationId, Guid overrideId, CancellationToken ct = default) =>
         Task.FromResult(_overrides.TryGetValue(overrideId, out var o) && o.LocationId == locationId ? o : null);
@@ -134,11 +140,13 @@ public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IL
 
     public void RemoveOverride(AvailabilityOverride availabilityOverride) => _overrides.TryRemove(availabilityOverride.Id, out _);
 
-    public Task<IReadOnlyList<ParkingRate>> ListLotRatesAsync(Guid locationId, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<ParkingRate>>(_rates.Values
+    public Task<PagedResult<ParkingRate>> ListLotRatesAsync(Guid locationId, PageRequest paging, CancellationToken ct = default) =>
+        PageOf(_rates.Values
             .Where(r => r.LocationId == locationId && r.SpaceId == null)
-            .OrderByDescending(r => r.ValidFrom)
-            .ToList());
+            .OrderByDescending(r => r.ValidFrom), paging);
+
+    public Task<bool> HasLotRateAsync(Guid locationId, CancellationToken ct = default) =>
+        Task.FromResult(_rates.Values.Any(r => r.LocationId == locationId && r.SpaceId == null));
 
     public Task ScheduleLotRateAsync(ParkingRate rate, CancellationToken ct = default)
     {
@@ -169,7 +177,7 @@ public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IL
         return Task.FromResult(new RateQuote(rate.Id, rate.Currency, minutes, total));
     }
 
-    public Task<IReadOnlyList<SearchHit>> SearchAsync(SearchCriteria criteria, CancellationToken ct = default)
+    public Task<PagedResult<SearchHit>> SearchAsync(SearchCriteria criteria, CancellationToken ct = default)
     {
         var at = criteria.StartsAt ?? DateTime.UtcNow;
         var hits = _locations.Values
@@ -181,21 +189,21 @@ public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IL
                     .OrderBy(r => r.HourlyRate).FirstOrDefault()))
             .Where(x => x.Distance <= criteria.RadiusMeters)
             .Where(x => criteria.MaxHourlyRate is null || x.Rate?.HourlyRate <= criteria.MaxHourlyRate)
+            .Where(x => criteria.Bounds is not { } box
+                || ((double)x.Lot.Latitude >= box.MinLatitude && (double)x.Lot.Latitude <= box.MaxLatitude
+                    && (double)x.Lot.Longitude >= box.MinLongitude && (double)x.Lot.Longitude <= box.MaxLongitude))
             .OrderBy(x => x.Distance)
-            .Take(criteria.Limit)
             .Select(x => new SearchHit(
                 x.Lot.Id, x.Lot.Name, x.Lot.Slug, x.Lot.AddressLine, x.Lot.Neighbourhood, x.Lot.Latitude, x.Lot.Longitude,
                 x.Distance, x.Lot.ParkingType, x.Lot.InventoryMode, x.Rate?.HourlyRate, x.Rate?.DailyRate, x.Rate?.Currency,
-                null, null, x.Lot.RatingAverage, x.Lot.RatingCount))
-            .ToList();
-        return Task.FromResult<IReadOnlyList<SearchHit>>(hits);
+                null, null, x.Lot.RatingAverage, x.Lot.RatingCount));
+        return PageOf(hits, criteria.Paging);
     }
 
-    public Task<IReadOnlyList<ParkingSpace>> ListAsync(Guid locationId, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<ParkingSpace>>(_spaces.Values
+    public Task<PagedResult<ParkingSpace>> ListAsync(Guid locationId, PageRequest paging, CancellationToken ct = default) =>
+        PageOf(_spaces.Values
             .Where(s => s.LocationId == locationId && s.DeletedAt == null)
-            .OrderBy(s => s.Label, StringComparer.Ordinal)
-            .ToList());
+            .OrderBy(s => s.Label, StringComparer.Ordinal), paging);
 
     public Task<ParkingSpace?> FindAsync(Guid locationId, Guid spaceId, CancellationToken ct = default) =>
         Task.FromResult(_spaces.TryGetValue(spaceId, out var s) && s.LocationId == locationId && s.DeletedAt == null ? s : null);
@@ -283,6 +291,9 @@ public sealed class InMemoryStore : IUserRoleRepository, IProviderRepository, IL
     public Task<IReadOnlyList<Vehicle>> ListVehiclesAsync(Guid userId, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<Vehicle>>(_vehicles.Values.Where(v => v.UserId == userId)
             .OrderByDescending(v => v.IsDefault).ThenBy(v => v.CreatedAt).ToList());
+
+    public async Task<PagedResult<Vehicle>> PageVehiclesAsync(Guid userId, PageRequest paging, CancellationToken ct = default) =>
+        await PageOf(await ListVehiclesAsync(userId, ct), paging);
 
     public Task<Vehicle?> FindVehicleAsync(Guid userId, Guid vehicleId, CancellationToken ct = default) =>
         Task.FromResult(_vehicles.TryGetValue(vehicleId, out var v) && v.UserId == userId ? v : null);

@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SelectField, TextField } from '@/components/Field'
-import { EmptyState, ErrorMessage } from '@/components/Feedback'
-import { Button, Loading } from '@/components/ui'
+import { EmptyState, LoadError } from '@/components/Feedback'
+import { Button, Loading, MoreButton } from '@/components/ui'
 import { fromLocalInput, useFormat } from '@/features/booking/format'
+import { isNew } from '@/lib/optimistic'
 import {
   useAddOverride,
   useDeleteOverride,
@@ -11,7 +12,7 @@ import {
   type Lot,
   type OverrideKind,
 } from '../lotsApi'
-import { SaveError, Section } from './Section'
+import { Section } from './Section'
 
 const KINDS: OverrideKind[] = ['Closed', 'ReducedCapacity', 'ExtraHours']
 
@@ -28,42 +29,31 @@ export function OverridesSection({ lot }: { lot: Lot }) {
     capacity: 0,
     reason: '',
   })
-  const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => {
-    add.reset()
+  const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
     setForm((current) => ({ ...current, [key]: value }))
+
+  function submit() {
+    add.mutate(
+      {
+        kind: form.kind,
+        startsAt: fromLocalInput(form.startsAt),
+        endsAt: fromLocalInput(form.endsAt),
+        capacity: form.kind === 'ReducedCapacity' ? form.capacity : null,
+        reason: form.reason.trim() || null,
+      },
+      { onError: () => setForm(form) },
+    )
+    setForm({ ...form, startsAt: '', endsAt: '', reason: '' })
   }
 
   return (
-    <Section
-      title={t('edit.sections.overrides')}
-      save={add}
-      saveLabel={t('overrides.add')}
-      onSubmit={() =>
-        add.mutate(
-          {
-            kind: form.kind,
-            startsAt: fromLocalInput(form.startsAt),
-            endsAt: fromLocalInput(form.endsAt),
-            capacity: form.kind === 'ReducedCapacity' ? form.capacity : null,
-            reason: form.reason.trim() || null,
-          },
-          {
-            onSuccess: () =>
-              setForm((current) => ({ ...current, startsAt: '', endsAt: '', reason: '' })),
-          },
-        )
-      }
-    >
+    <Section title={t('edit.sections.overrides')} saveLabel={t('overrides.add')} onSubmit={submit}>
       {overrides.isPending ? <Loading /> : null}
-      {overrides.isError ? (
-        <ErrorMessage error={overrides.error} onRetry={() => void overrides.refetch()} />
-      ) : null}
-      {overrides.isSuccess && overrides.data.length === 0 ? (
-        <EmptyState>{t('overrides.empty')}</EmptyState>
-      ) : null}
-      {overrides.isSuccess && overrides.data.length > 0 ? (
+      <LoadError query={overrides} />
+      {overrides.data?.items.length === 0 ? <EmptyState>{t('overrides.empty')}</EmptyState> : null}
+      {overrides.data?.items.length ? (
         <ul className="flex flex-col">
-          {overrides.data.map((item) => (
+          {overrides.data.items.map((item) => (
             <li
               key={item.id}
               className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-3 last:border-0"
@@ -83,7 +73,7 @@ export function OverridesSection({ lot }: { lot: Lot }) {
               <Button
                 variant="ghost"
                 className="min-h-11"
-                loading={remove.isPending && remove.variables === item.id}
+                disabled={isNew(item.id)}
                 onClick={() => remove.mutate(item.id ?? '')}
               >
                 {t('overrides.delete')}
@@ -92,7 +82,7 @@ export function OverridesSection({ lot }: { lot: Lot }) {
           ))}
         </ul>
       ) : null}
-      {remove.error ? <SaveError error={remove.error} /> : null}
+      <MoreButton list={overrides} />
 
       <div className="grid gap-4 border-t border-line pt-4 sm:grid-cols-2">
         <SelectField

@@ -1,4 +1,5 @@
 using GjejVend.Application.Listings;
+using GjejVend.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,8 +11,8 @@ namespace GjejVend.Api.Controllers.Listings;
 public sealed class SpacesController(ISpaceService spaces) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<SpaceResponse>>> List(Guid locationId, CancellationToken ct) =>
-        Ok(await spaces.ListAsync(locationId, ct));
+    public async Task<ActionResult<PagedResult<SpaceResponse>>> List(Guid locationId, [FromQuery] PageRequest paging, CancellationToken ct) =>
+        Ok(await spaces.ListAsync(locationId, paging, ct));
 
     [HttpPost]
     public async Task<ActionResult<SpaceResponse>> Add(Guid locationId, SpaceRequest request, CancellationToken ct)

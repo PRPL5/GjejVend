@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { act } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
-import { json, mockApi, renderWithProviders, route } from '@/test-utils'
+import { json, mockApi, paged, renderWithProviders, route } from '@/test-utils'
 import { HomePage } from './HomePage'
 import { LotPage } from './LotPage'
 import { MapPage } from './MapPage'
@@ -30,7 +30,7 @@ const hit = (id: string, name: string, free: number, price: number) => ({
 const lots = [hit('a', 'Parking Qendra', 12, 1), hit('b', 'Garazha Dardania', 0, 0.8)]
 
 test('home lists published car parks and the free spots right now', async () => {
-  mockApi((request) => (route(request, 'GET', '/api/search') ? json(lots) : undefined))
+  mockApi((request) => (route(request, 'GET', '/api/search') ? json(paged(lots)) : undefined))
   renderWithProviders(<HomePage />)
 
   expect(screen.getByRole('heading', { level: 1, name: /Gjej vend/ })).toBeInTheDocument()
@@ -43,21 +43,23 @@ test('home lists published car parks and the free spots right now', async () => 
 
 test('home leaves closed car parks out of the free spots right now', async () => {
   const closed = { ...hit('c', 'Parkingu Mati 1', 20, 0.5), isOpen: false }
-  mockApi((request) => (route(request, 'GET', '/api/search') ? json([...lots, closed]) : undefined))
+  mockApi((request) =>
+    route(request, 'GET', '/api/search') ? json(paged([...lots, closed])) : undefined,
+  )
   renderWithProviders(<HomePage />)
 
   expect(await screen.findByText('12 vende të lira tani')).toBeInTheDocument()
 })
 
 test('home says so when no car park is published', async () => {
-  mockApi((request) => (route(request, 'GET', '/api/search') ? json([]) : undefined))
+  mockApi((request) => (route(request, 'GET', '/api/search') ? json(paged([])) : undefined))
   renderWithProviders(<HomePage />)
 
   expect(await screen.findByText('Ende nuk ka parkingje të publikuara.')).toBeInTheDocument()
 })
 
 test('the map filter hides full car parks', async () => {
-  mockApi((request) => (route(request, 'GET', '/api/search') ? json(lots) : undefined))
+  mockApi((request) => (route(request, 'GET', '/api/search') ? json(paged(lots)) : undefined))
   renderWithProviders(<MapPage />, '/map')
 
   expect(await screen.findByText('Garazha Dardania')).toBeInTheDocument()
@@ -68,7 +70,7 @@ test('the map filter hides full car parks', async () => {
 
 test('a car park page offers booking for the chosen time', async () => {
   mockApi((request) => {
-    if (route(request, 'GET', '/api/search')) return json(lots)
+    if (route(request, 'GET', '/api/search')) return json(paged(lots))
     if (route(request, 'GET', '/api/listings/a/photos')) return json([])
     if (route(request, 'GET', '/api/listings/a/quote'))
       return json({ currency: 'EUR', minutes: 120, totalAmount: 2 })
@@ -105,7 +107,7 @@ test('the price bar shows only while the booking card is out of view and leads t
   )
   const scroll = vi.fn()
   Element.prototype.scrollIntoView = scroll
-  mockApi((request) => (route(request, 'GET', '/api/search') ? json(lots) : undefined))
+  mockApi((request) => (route(request, 'GET', '/api/search') ? json(paged(lots)) : undefined))
   const { Routes, Route } = await import('react-router-dom')
   renderWithProviders(
     <Routes>

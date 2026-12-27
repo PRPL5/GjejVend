@@ -3,7 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router-dom'
 import { api, unwrap } from '@/api/http'
-import { Button, Card, ErrorNotice, Loading, PageShell } from '@/components/ui'
+import { LoadError } from '@/components/Feedback'
+import { Button, Card, Loading, PageShell } from '@/components/ui'
 import { useFormat } from '@/features/booking/format'
 
 export function ReceiptPage() {
@@ -13,7 +14,9 @@ export function ReceiptPage() {
   const receipt = useQuery({
     queryKey: ['payments', 'receipt', bookingId],
     queryFn: () =>
-      unwrap(api.GET('/api/payments/bookings/{bookingId}/receipt', { params: { path: { bookingId } } })),
+      unwrap(
+        api.GET('/api/payments/bookings/{bookingId}/receipt', { params: { path: { bookingId } } }),
+      ),
     retry: false,
   })
   const data = receipt.data
@@ -22,7 +25,7 @@ export function ReceiptPage() {
   return (
     <PageShell title={t('receipt.title')}>
       {receipt.isPending ? <Loading /> : null}
-      <ErrorNotice error={receipt.error} />
+      <LoadError query={receipt} />
       {data ? (
         <Card>
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
@@ -47,7 +50,11 @@ export function ReceiptPage() {
               </>
             ) : null}
           </dl>
-          <Button variant="secondary" className="self-start print:hidden" onClick={() => window.print()}>
+          <Button
+            variant="secondary"
+            className="self-start print:hidden"
+            onClick={() => window.print()}
+          >
             <Printer aria-hidden className="size-4" />
             {t('receipt.print')}
           </Button>

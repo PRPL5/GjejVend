@@ -19,6 +19,6 @@ internal sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         builder.HasOne<Profile>().WithMany().HasForeignKey(p => p.CustomerId);
         builder.HasIndex(p => new { p.Provider, p.ProviderReference }).IsUnique().HasFilter("provider_reference IS NOT NULL");
         builder.HasIndex(p => p.BookingId);
-        builder.HasIndex(p => p.CustomerId);
+        builder.HasIndex(p => new { p.CustomerId, p.PaidAt });
     }
 }

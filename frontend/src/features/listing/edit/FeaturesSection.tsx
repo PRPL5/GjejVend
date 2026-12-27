@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ErrorMessage } from '@/components/Feedback'
+import { LoadError } from '@/components/Feedback'
 import { Loading } from '@/components/ui'
 import {
   useAmenities,
@@ -18,20 +18,12 @@ export function FeaturesSection({ locationId }: { locationId: string }) {
   const { t } = useTranslation('listings')
   const catalogue = useAmenities()
   const features = useFeatures(locationId)
-  const error = catalogue.error ?? features.error
 
   return (
     <>
       {catalogue.isPending || features.isPending ? <Loading /> : null}
-      {error ? (
-        <ErrorMessage
-          error={error}
-          onRetry={() => {
-            void catalogue.refetch()
-            void features.refetch()
-          }}
-        />
-      ) : null}
+      <LoadError query={catalogue} />
+      <LoadError query={features} />
       {catalogue.isSuccess && features.isSuccess ? (
         <FeaturesForm
           locationId={locationId}
@@ -63,20 +55,10 @@ function FeaturesForm({
   const saveVehicles = useSaveVehicleTypes(locationId)
   const [amenities, setAmenities] = useState<string[]>(saved.amenities ?? [])
   const [vehicles, setVehicles] = useState<VehicleType[]>(saved.vehicleTypes ?? [])
-  const save = {
-    isPending: saveAmenities.isPending || saveVehicles.isPending,
-    isSuccess: saveAmenities.isSuccess && saveVehicles.isSuccess,
-    error: saveAmenities.error ?? saveVehicles.error,
-  }
-  const reset = () => {
-    saveAmenities.reset()
-    saveVehicles.reset()
-  }
 
   return (
     <Section
       title={title}
-      save={save}
       onSubmit={() => {
         saveAmenities.mutate(amenities)
         saveVehicles.mutate(vehicles)
@@ -94,10 +76,9 @@ function FeaturesForm({
                 type="checkbox"
                 className="size-5 accent-ink"
                 checked={amenities.includes(amenity.code ?? '')}
-                onChange={(e) => {
-                  reset()
+                onChange={(e) =>
                   setAmenities(toggle(amenities, amenity.code ?? '', e.target.checked))
-                }}
+                }
               />
               {amenity.name}
             </label>
@@ -113,10 +94,7 @@ function FeaturesForm({
                 type="checkbox"
                 className="size-5 accent-ink"
                 checked={vehicles.includes(type)}
-                onChange={(e) => {
-                  reset()
-                  setVehicles(toggle(vehicles, type, e.target.checked))
-                }}
+                onChange={(e) => setVehicles(toggle(vehicles, type, e.target.checked))}
               />
               {t(`features.vehicleTypes.${type}`)}
             </label>

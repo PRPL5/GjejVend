@@ -2,6 +2,7 @@ using GjejVend.Application.Common;
 using GjejVend.Domain.Common;
 using GjejVend.Domain.Identity;
 using GjejVend.Infrastructure.Identity;
+using GjejVend.Infrastructure.Persistence;
 
 namespace GjejVend.Application.Identity;
 
@@ -9,7 +10,7 @@ public sealed record AdminUserResponse(Guid Id, string? Email, string? FirstName
 
 public interface IRoleAdminService
 {
-    Task<IReadOnlyList<AdminUserResponse>> SearchAsync(string? query, CancellationToken ct = default);
+    Task<PagedResult<AdminUserResponse>> SearchAsync(string? query, PageRequest paging, CancellationToken ct = default);
 
     Task<AdminUserResponse> GrantAsync(Guid userId, Role role, CancellationToken ct = default);
 
@@ -22,13 +23,10 @@ public interface IRoleAdminService
 
 public sealed class RoleAdminService(IUserRoleRepository roles, AccessGuard access) : IRoleAdminService
 {
-    private const int Limit = 50;
-
-    public async Task<IReadOnlyList<AdminUserResponse>> SearchAsync(string? query, CancellationToken ct = default)
+    public async Task<PagedResult<AdminUserResponse>> SearchAsync(string? query, PageRequest paging, CancellationToken ct = default)
     {
         await access.RequireAdminAsync(ct);
-        var users = await roles.SearchUsersAsync(query, Limit, ct);
-        return users.Select(ToResponse).ToList();
+        return (await roles.SearchUsersAsync(query, paging, ct)).Map(ToResponse);
     }
 
     public async Task<AdminUserResponse> GrantAsync(Guid userId, Role role, CancellationToken ct = default)

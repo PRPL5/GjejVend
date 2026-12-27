@@ -1,9 +1,10 @@
-using System.Net;
+using GjejVend.Application.Listings;
+using GjejVend.Infrastructure.Persistence;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Text.Json;
+using System.Net;
 using System.Text.Json.Serialization;
-using GjejVend.Application.Listings;
+using System.Text.Json;
 
 namespace GjejVend.Api.IntegrationTests;
 
@@ -93,10 +94,10 @@ public sealed class RatesApiTests(ApiFactory factory) : IClassFixture<ApiFactory
         (await owner.PostAsJsonAsync($"/api/listings/{lot}/rates", new { hourlyRate = 1.00m })).Dispose();
 
         (await owner.PostAsJsonAsync($"/api/listings/{lot}/rates", new { hourlyRate = 2.00m })).Dispose();
-        var rates = await owner.GetFromJsonAsync<List<RateResponse>>($"/api/listings/{lot}/rates", Json);
+        var rates = (await owner.GetFromJsonAsync<PagedResult<RateResponse>>($"/api/listings/{lot}/rates", Json))!.Items;
         var quote = await owner.GetFromJsonAsync<QuoteResponse>(QuoteUrl(lot, 1), Json);
 
-        Assert.Equal(2, rates!.Count);
+        Assert.Equal(2, rates.Count);
         Assert.Null(rates[0].ValidTo);
         Assert.Equal(rates[0].ValidFrom, rates[1].ValidTo);
         Assert.Equal(2.00m, quote!.TotalAmount);

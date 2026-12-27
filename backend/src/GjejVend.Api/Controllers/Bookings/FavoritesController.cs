@@ -1,5 +1,6 @@
 using GjejVend.Application.Bookings;
 using GjejVend.Infrastructure.Bookings;
+using GjejVend.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -11,8 +12,12 @@ namespace GjejVend.Api.Controllers.Bookings;
 public sealed class FavoritesController(FavoriteService favorites) : ControllerBase
 {
     [HttpGet]
-    public Task<IReadOnlyList<FavoriteView>> List(CancellationToken cancellationToken) =>
-        favorites.ListAsync(cancellationToken);
+    public Task<PagedResult<FavoriteView>> List([FromQuery] PageRequest paging, CancellationToken cancellationToken) =>
+        favorites.ListAsync(paging, cancellationToken);
+
+    [HttpGet("{locationId:guid}")]
+    public Task<FavoriteStatus> Get(Guid locationId, CancellationToken cancellationToken) =>
+        favorites.GetStatusAsync(locationId, cancellationToken);
 
     [HttpPut("{locationId:guid}")]
     public async Task<IActionResult> Add(Guid locationId, CancellationToken cancellationToken)

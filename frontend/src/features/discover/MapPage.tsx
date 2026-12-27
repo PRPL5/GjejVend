@@ -1,8 +1,9 @@
 import { useMemo, useRef, useState, type CSSProperties } from 'react'
+import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { EmptyState, ErrorMessage } from '@/components/Feedback'
-import { buttonClass, Loading } from '@/components/ui'
+import { EmptyState, LoadError } from '@/components/Feedback'
+import { Button, buttonClass, Loading } from '@/components/ui'
 import {
   CITY_CENTER,
   freeSpots,
@@ -16,6 +17,7 @@ import { lotPath, useLotLabels } from '@/features/search/labels'
 import { LotMap } from '@/features/search/LotMap'
 import { MapFilters, readFilters } from '@/features/search/MapFilters'
 import { useMyLocation } from '@/features/search/useMyLocation'
+import { PAGE_SIZE } from '@/lib/paging'
 
 type Sort = 'near' | 'cheap'
 
@@ -54,6 +56,7 @@ export function MapPage() {
   const [onlyFree, setOnlyFree] = useState(false)
   const [sort, setSort] = useState<Sort>('near')
   const [selectedId, setSelectedId] = useState<string>()
+  const [visible, setVisible] = useState(PAGE_SIZE)
   const [step, setStep] = useState(SHEET_HALF)
   const [fitPadding] = useState(pinsAboveSheet)
   const sheet = SHEET_STEPS[step]!
@@ -73,6 +76,7 @@ export function MapPage() {
   }, [search.data, hood, onlyFree, sort, me])
 
   const selected = hits.find((hit) => hit.locationId === selectedId)
+  const shown = Math.max(visible, selected ? hits.indexOf(selected) + 1 : 0)
   const query = from && to ? `?${new URLSearchParams({ from, to })}` : ''
 
   function open(hit: SearchHit) {
@@ -85,7 +89,7 @@ export function MapPage() {
     clearTimeout(pointing.current)
     if (!hit) return
     pointing.current = setTimeout(() => {
-      setSelectedId(hit.locationId)
+      flushSync(() => setSelectedId(hit.locationId))
       if (window.matchMedia(LIST_BESIDE_MAP).matches)
         document.getElementById(`lot-${hit.locationId}`)?.scrollIntoView({ block: 'nearest' })
     }, POINTING_DELAY_MS)
@@ -155,9 +159,7 @@ export function MapPage() {
           </div>
 
           {search.isPending ? <Loading /> : null}
-          {search.isError ? (
-            <ErrorMessage error={search.error} onRetry={() => void search.refetch()} />
-          ) : null}
+          <LoadError query={search} />
           {search.isSuccess && hits.length === 0 ? (
             <EmptyState>
               <span className="flex flex-col items-start gap-1">
@@ -174,7 +176,7 @@ export function MapPage() {
           ) : null}
 
           <ul className="-mx-2 flex flex-col gap-1 px-2 pb-2 motion-safe:scroll-smooth lg:min-h-0 lg:overflow-y-auto">
-            {hits.map((hit) => {
+            {hits.slice(0, shown).map((hit) => {
               const on = hit.locationId === selectedId
               return (
                 <li key={hit.locationId} id={`lot-${hit.locationId}`}>
@@ -204,6 +206,13 @@ export function MapPage() {
                 </li>
               )
             })}
+            {hits.length > shown ? (
+              <li className="flex justify-center pt-2">
+                <Button variant="secondary" onClick={() => setVisible(shown + PAGE_SIZE)}>
+                  {t('common.more')}
+                </Button>
+              </li>
+            ) : null}
           </ul>
         </div>
       </section>

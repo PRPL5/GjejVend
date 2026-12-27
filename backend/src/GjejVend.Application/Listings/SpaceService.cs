@@ -1,8 +1,9 @@
-using GjejVend.Application.Common;
 using ConflictException = GjejVend.Domain.Common.ConflictException;
+using GjejVend.Application.Common;
 using GjejVend.Domain.Identity;
 using GjejVend.Domain.Listings;
 using GjejVend.Infrastructure.Listings;
+using GjejVend.Infrastructure.Persistence;
 
 namespace GjejVend.Application.Listings;
 
@@ -31,7 +32,7 @@ public sealed record SpaceResponse(
 
 public interface ISpaceService
 {
-    Task<IReadOnlyList<SpaceResponse>> ListAsync(Guid locationId, CancellationToken ct = default);
+    Task<PagedResult<SpaceResponse>> ListAsync(Guid locationId, PageRequest paging, CancellationToken ct = default);
 
     Task<SpaceResponse> AddAsync(Guid locationId, SpaceRequest request, CancellationToken ct = default);
 
@@ -44,10 +45,10 @@ public sealed class SpaceService(ISpaceRepository spaces, IListingOwnership owne
 {
     public const int MaxLabelLength = 20;
 
-    public async Task<IReadOnlyList<SpaceResponse>> ListAsync(Guid locationId, CancellationToken ct = default)
+    public async Task<PagedResult<SpaceResponse>> ListAsync(Guid locationId, PageRequest paging, CancellationToken ct = default)
     {
         await ownership.RequireOwnedLotAsync(locationId, ct);
-        return (await spaces.ListAsync(locationId, ct)).Select(ToResponse).ToList();
+        return (await spaces.ListAsync(locationId, paging, ct)).Map(ToResponse);
     }
 
     public async Task<SpaceResponse> AddAsync(Guid locationId, SpaceRequest request, CancellationToken ct = default)

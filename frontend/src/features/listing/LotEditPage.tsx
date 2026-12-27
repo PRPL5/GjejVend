@@ -2,8 +2,8 @@ import { ChevronLeft, ExternalLink } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
 import { ApiError } from '@/api/http'
-import { EmptyState, ErrorMessage, StatusDot } from '@/components/Feedback'
-import { buttonClass, Loading, Notice, PageHeader } from '@/components/ui'
+import { EmptyState, LoadError, StatusDot } from '@/components/Feedback'
+import { buttonClass, Loading, PageHeader } from '@/components/ui'
 import { DeleteSection } from './edit/DeleteSection'
 import { DetailsSection } from './edit/DetailsSection'
 import { FeaturesSection } from './edit/FeaturesSection'
@@ -34,9 +34,7 @@ export function LotEditPage() {
       </Link>
       {lot.isPending ? <Loading /> : null}
       {missing ? <EmptyState>{t('edit.notFound')}</EmptyState> : null}
-      {lot.isError && !missing ? (
-        <ErrorMessage error={lot.error} onRetry={() => void lot.refetch()} />
-      ) : null}
+      {missing ? null : <LoadError query={lot} />}
       {lot.isSuccess ? <LotEditor lot={lot.data} /> : null}
     </div>
   )
@@ -62,10 +60,14 @@ function LotEditor({ lot }: { lot: Lot }) {
           ) : null
         }
       />
-      {status === 'Suspended' ? <Notice tone="warning">{t('edit.suspended')}</Notice> : null}
-      {status === 'PendingReview' ? <Notice tone="warning">{t('edit.pending')}</Notice> : null}
-      {status === 'Draft' ? <Notice tone="warning">{t('edit.draft')}</Notice> : null}
-      {notes ? <Notice tone="warning">{t('edit.rejected', { notes })}</Notice> : null}
+      {status !== 'Published' || notes ? (
+        <div className="flex max-w-[66ch] flex-col gap-2 text-ink-2">
+          {status === 'Suspended' ? <p>{t('edit.suspended')}</p> : null}
+          {status === 'PendingReview' ? <p>{t('edit.pending')}</p> : null}
+          {status === 'Draft' ? <p>{t('edit.draft')}</p> : null}
+          {notes ? <p>{t('edit.rejected', { notes })}</p> : null}
+        </div>
+      ) : null}
 
       <DetailsSection lot={lot} />
       <PriceSection locationId={lot.id} />

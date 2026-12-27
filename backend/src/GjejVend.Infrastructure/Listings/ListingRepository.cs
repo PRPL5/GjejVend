@@ -9,7 +9,7 @@ public interface IListingRepository
 {
     Task<ParkingLocation?> FindByIdAsync(Guid id, CancellationToken ct = default);
 
-    Task<IReadOnlyList<ParkingLocation>> ListByProviderAsync(Guid providerId, CancellationToken ct = default);
+    Task<PagedResult<ParkingLocation>> ListByProviderAsync(Guid providerId, PageRequest paging, CancellationToken ct = default);
 
     Task<bool> SlugExistsAsync(string slug, CancellationToken ct = default);
 
@@ -25,11 +25,11 @@ public sealed class ListingRepository(GjejVendDbContext db) : IListingRepository
     public Task<ParkingLocation?> FindByIdAsync(Guid id, CancellationToken ct = default) =>
         db.Set<ParkingLocation>().FirstOrDefaultAsync(l => l.Id == id && l.DeletedAt == null, ct);
 
-    public async Task<IReadOnlyList<ParkingLocation>> ListByProviderAsync(Guid providerId, CancellationToken ct = default) =>
-        await db.Set<ParkingLocation>().AsNoTracking()
+    public Task<PagedResult<ParkingLocation>> ListByProviderAsync(Guid providerId, PageRequest paging, CancellationToken ct = default) =>
+        db.Set<ParkingLocation>().AsNoTracking()
             .Where(l => l.ProviderId == providerId && l.DeletedAt == null)
-            .OrderByDescending(l => l.CreatedAt)
-            .ToListAsync(ct);
+            .OrderByDescending(l => l.CreatedAt).ThenBy(l => l.Id)
+            .ToPageAsync(paging, ct);
 
     public Task<bool> SlugExistsAsync(string slug, CancellationToken ct = default) =>
         db.Set<ParkingLocation>().AnyAsync(l => l.Slug == slug, ct);

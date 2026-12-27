@@ -26,6 +26,8 @@ public interface IEarningsService
     Task<EarningsSummary> GetPlatformSummaryAsync(DateTime from, DateTime to, CancellationToken ct = default);
 
     Task<EarningsSummary> GetProviderEarningsAsync(Guid providerId, DateTime from, DateTime to, CancellationToken ct = default);
+
+    Task<IReadOnlyDictionary<Guid, decimal>> GetBalancesAsync(IReadOnlyList<Guid> providerIds, CancellationToken ct = default);
 }
 
 public sealed class EarningsService(GjejVendDbContext db, AccessGuard access) : IEarningsService
@@ -53,6 +55,33 @@ public sealed class EarningsService(GjejVendDbContext db, AccessGuard access) : 
     public Task<EarningsSummary> GetProviderEarningsAsync(Guid providerId, DateTime from, DateTime to, CancellationToken ct = default)
         => ComputeAsync([providerId], from, to, ct);
 
+    public async Task<IReadOnlyDictionary<Guid, decimal>> GetBalancesAsync(IReadOnlyList<Guid> providerIds, CancellationToken ct = default)
+    {
+        var entries = db.Set<LedgerEntry>().AsNoTracking()
+            .Where(l => l.ProviderId != null && providerIds.Contains(l.ProviderId.Value));
+
+        var earned = await entries
+            .Where(l => l.EntryType == LedgerEntryType.ProviderEarning || l.EntryType == LedgerEntryType.Payout)
+            .GroupBy(l => l.ProviderId!.Value)
+            .Select(g => new { ProviderId = g.Key, Amount = g.Sum(l => l.EntryType == LedgerEntryType.Payout ? -l.Amount : l.Amount) })
+            .ToDictionaryAsync(x => x.ProviderId, x => x.Amount, ct);
+
+        var refunds = await entries
+            .Where(l => l.EntryType == LedgerEntryType.Refund)
+            .Select(l => new
+            {
+                ProviderId = l.ProviderId!.Value,
+                l.Amount,
+                Rate = db.Set<Booking>().Where(b => b.Id == l.BookingId).Select(b => b.CommissionRate).FirstOrDefault(),
+            })
+            .ToListAsync(ct);
+        var givenBack = refunds.ToLookup(r => r.ProviderId, r => r.Amount - CommissionOf(r.Amount, r.Rate));
+
+        return providerIds.ToDictionary(id => id, id => earned.GetValueOrDefault(id) - givenBack[id].Sum());
+    }
+
+    private static decimal CommissionOf(decimal amount, decimal rate) => Math.Round(amount * rate, 2, MidpointRounding.AwayFromZero);
+
     private async Task<EarningsSummary> ComputeAsync(IReadOnlyList<Guid>? providerIds, DateTime from, DateTime to, CancellationToken ct)
     {
         var rows = await db.Set<LedgerEntry>().AsNoTracking()
@@ -70,7 +99,7 @@ public sealed class EarningsService(GjejVendDbContext db, AccessGuard access) : 
         decimal Sum(LedgerEntryType type) => rows.Where(r => r.EntryType == type).Sum(r => r.Amount);
 
         var refundRows = rows.Where(r => r.EntryType == LedgerEntryType.Refund).ToList();
-        var commissionGivenBack = refundRows.Sum(r => Math.Round(r.Amount * RateFor(r.BookingId), 2, MidpointRounding.AwayFromZero));
+        var commissionGivenBack = refundRows.Sum(r => CommissionOf(r.Amount, RateFor(r.BookingId)));
         var refunded = refundRows.Sum(r => r.Amount);
         var providerShareGivenBack = refunded - commissionGivenBack;
 

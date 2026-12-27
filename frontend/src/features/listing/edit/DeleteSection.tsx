@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
-import { ErrorMessage } from '@/components/Feedback'
 import { Sheet } from '@/components/Sheet'
 import { Button } from '@/components/ui'
 import { useDeleteLot } from '../lotsApi'
@@ -10,8 +9,13 @@ import { Section } from './Section'
 export function DeleteSection({ locationId }: { locationId: string }) {
   const { t } = useTranslation('listings')
   const navigate = useNavigate()
-  const remove = useDeleteLot(locationId)
+  const remove = useDeleteLot()
   const [asking, setAsking] = useState(false)
+
+  function confirm() {
+    remove.mutate(locationId)
+    navigate('/owner/listings', { replace: true })
+  }
 
   return (
     <Section title={t('delete.title')}>
@@ -20,17 +24,8 @@ export function DeleteSection({ locationId }: { locationId: string }) {
         {t('delete.button')}
       </Button>
       <Sheet open={asking} title={t('delete.confirmTitle')} onClose={() => setAsking(false)}>
-        {remove.isError ? <ErrorMessage error={remove.error} /> : null}
         <div className="flex flex-col gap-2">
-          <Button
-            variant="danger"
-            loading={remove.isPending}
-            onClick={() =>
-              remove.mutate(undefined, {
-                onSuccess: () => navigate('/owner/listings', { replace: true }),
-              })
-            }
-          >
+          <Button variant="danger" onClick={confirm}>
             {t('delete.confirm')}
           </Button>
           <Button variant="secondary" onClick={() => setAsking(false)}>

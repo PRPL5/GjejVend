@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TextField } from '@/components/Field'
 import { Loading } from '@/components/ui'
-import { ErrorMessage } from '@/components/Feedback'
+import { LoadError } from '@/components/Feedback'
 import { useFormat } from '@/features/booking/format'
 import { currentRate, useAddRate, useRates } from '../lotsApi'
 import { Section } from './Section'
@@ -14,30 +14,27 @@ export function PriceSection({ locationId }: { locationId: string }) {
   const add = useAddRate(locationId)
   const [hourly, setHourly] = useState('')
   const [daily, setDaily] = useState('')
-  const rate = rates.data ? currentRate(rates.data) : undefined
+  const rate = rates.data ? currentRate(rates.data.items) : undefined
   const currency = rate?.currency ?? 'EUR'
 
+  function submit() {
+    add.mutate(
+      { hourlyRate: Number(hourly), dailyRate: daily === '' ? null : Number(daily) },
+      {
+        onError: () => {
+          setHourly(hourly)
+          setDaily(daily)
+        },
+      },
+    )
+    setHourly('')
+    setDaily('')
+  }
+
   return (
-    <Section
-      title={t('edit.sections.price')}
-      save={add}
-      saveLabel={t('price.save')}
-      onSubmit={() =>
-        add.mutate(
-          { hourlyRate: Number(hourly), dailyRate: daily === '' ? null : Number(daily) },
-          {
-            onSuccess: () => {
-              setHourly('')
-              setDaily('')
-            },
-          },
-        )
-      }
-    >
+    <Section title={t('edit.sections.price')} saveLabel={t('price.save')} onSubmit={submit}>
       {rates.isPending ? <Loading /> : null}
-      {rates.isError ? (
-        <ErrorMessage error={rates.error} onRetry={() => void rates.refetch()} />
-      ) : null}
+      <LoadError query={rates} />
       {rates.isSuccess ? (
         rate ? (
           <p className="flex flex-col gap-1">
@@ -62,10 +59,7 @@ export function PriceSection({ locationId }: { locationId: string }) {
           min={0.1}
           step={0.1}
           value={hourly}
-          onChange={(e) => {
-            add.reset()
-            setHourly(e.target.value)
-          }}
+          onChange={(e) => setHourly(e.target.value)}
           required
         />
         <TextField
@@ -75,10 +69,7 @@ export function PriceSection({ locationId }: { locationId: string }) {
           min={0}
           step={0.5}
           value={daily}
-          onChange={(e) => {
-            add.reset()
-            setDaily(e.target.value)
-          }}
+          onChange={(e) => setDaily(e.target.value)}
         />
       </div>
       <p className="text-sm text-ink-3">{t('price.hint')}</p>

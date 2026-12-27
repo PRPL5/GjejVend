@@ -1,6 +1,7 @@
 ﻿using GjejVend.Application.Common;
 using GjejVend.Domain.Identity;
 using GjejVend.Infrastructure.Listings;
+using GjejVend.Infrastructure.Persistence;
 
 namespace GjejVend.Application.Listings;
 
@@ -12,7 +13,8 @@ public sealed record SearchQuery(
     DateTimeOffset? To,
     VehicleType? VehicleType,
     decimal? MaxPrice,
-    int? Limit);
+    int? Page = null,
+    int? PageSize = null);
 
 public sealed record AreaQuery(
     double MinLat,
@@ -23,13 +25,14 @@ public sealed record AreaQuery(
     DateTimeOffset? To,
     VehicleType? VehicleType,
     decimal? MaxPrice,
-    int? Limit);
+    int? Page = null,
+    int? PageSize = null);
 
 public interface ISearchService
 {
-    Task<IReadOnlyList<SearchHit>> SearchAsync(SearchQuery query, CancellationToken ct = default);
+    Task<PagedResult<SearchHit>> SearchAsync(SearchQuery query, CancellationToken ct = default);
 
-    Task<IReadOnlyList<SearchHit>> SearchAreaAsync(AreaQuery query, CancellationToken ct = default);
+    Task<PagedResult<SearchHit>> SearchAreaAsync(AreaQuery query, CancellationToken ct = default);
 }
 
 public sealed class SearchService(ISearchRepository search) : ISearchService
@@ -37,20 +40,20 @@ public sealed class SearchService(ISearchRepository search) : ISearchService
     public const double DefaultRadiusMeters = 1500;
     public const double MinRadiusMeters = 50;
     public const double MaxRadiusMeters = 20_000;
-    public const int DefaultLimit = 50;
-    public const int MaxLimit = 200;
+    public const int DefaultPageSize = 50;
 
-    public Task<IReadOnlyList<SearchHit>> SearchAsync(SearchQuery query, CancellationToken ct = default)
+    public Task<PagedResult<SearchHit>> SearchAsync(SearchQuery query, CancellationToken ct = default)
     {
         RequirePoint(query.Lat, query.Lng);
         var radius = query.Radius ?? DefaultRadiusMeters;
         if (radius is < MinRadiusMeters or > MaxRadiusMeters)
             throw new BusinessRuleException($"Radius must be between {MinRadiusMeters} and {MaxRadiusMeters} meters.");
 
-        return search.SearchAsync(Criteria(query.Lat, query.Lng, radius, query.From, query.To, query.VehicleType, query.MaxPrice, query.Limit), ct);
+        return search.SearchAsync(Criteria(query.Lat, query.Lng, radius, query.From, query.To, query.VehicleType, query.MaxPrice,
+            query.Page, query.PageSize ?? DefaultPageSize), ct);
     }
 
-    public async Task<IReadOnlyList<SearchHit>> SearchAreaAsync(AreaQuery query, CancellationToken ct = default)
+    public Task<PagedResult<SearchHit>> SearchAreaAsync(AreaQuery query, CancellationToken ct = default)
     {
         RequirePoint(query.MinLat, query.MinLng);
         RequirePoint(query.MaxLat, query.MaxLng);
@@ -63,18 +66,15 @@ public sealed class SearchService(ISearchRepository search) : ISearchService
         if (radius > MaxRadiusMeters)
             throw new BusinessRuleException("The map area is too large. Zoom in to search.");
 
-        var hits = await search.SearchAsync(
-            Criteria(centerLat, centerLng, radius, query.From, query.To, query.VehicleType, query.MaxPrice, query.Limit ?? MaxLimit), ct);
-
-        return hits.Where(h =>
-                (double)h.Latitude >= query.MinLat && (double)h.Latitude <= query.MaxLat &&
-                (double)h.Longitude >= query.MinLng && (double)h.Longitude <= query.MaxLng)
-            .ToList();
+        var criteria = Criteria(centerLat, centerLng, radius, query.From, query.To, query.VehicleType, query.MaxPrice,
+            query.Page, query.PageSize ?? PageRequest.MaxPageSize);
+        return search.SearchAsync(
+            criteria with { Bounds = new SearchBounds(query.MinLat, query.MinLng, query.MaxLat, query.MaxLng) }, ct);
     }
 
     private static SearchCriteria Criteria(
         double lat, double lng, double radius, DateTimeOffset? from, DateTimeOffset? to,
-        VehicleType? vehicleType, decimal? maxPrice, int? limit)
+        VehicleType? vehicleType, decimal? maxPrice, int? page, int pageSize)
     {
         if (from.HasValue != to.HasValue)
             throw new BusinessRuleException("Give both 'from' and 'to', or neither.");
@@ -84,11 +84,11 @@ public sealed class SearchService(ISearchRepository search) : ISearchService
             throw new BusinessRuleException($"The search period can be at most {StayPeriod.Max.Days} days.");
         if (maxPrice <= 0)
             throw new BusinessRuleException("The price cap must be greater than 0.");
-        var take = limit ?? DefaultLimit;
-        if (take is < 1 or > MaxLimit)
-            throw new BusinessRuleException($"Limit must be between 1 and {MaxLimit}.");
+        if (pageSize is < 1 or > PageRequest.MaxPageSize)
+            throw new BusinessRuleException($"The page size must be between 1 and {PageRequest.MaxPageSize}.");
 
-        return new SearchCriteria(lat, lng, radius, from?.UtcDateTime, to?.UtcDateTime, vehicleType, maxPrice, take);
+        return new SearchCriteria(lat, lng, radius, from?.UtcDateTime, to?.UtcDateTime, vehicleType, maxPrice,
+            new PageRequest { Page = page ?? 1, PageSize = pageSize });
     }
 
     private static void RequirePoint(double lat, double lng)

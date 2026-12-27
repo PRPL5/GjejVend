@@ -3,25 +3,30 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
 import { json, mockApi, renderRoute, renderWithProviders, route } from '@/test-utils'
 import { InvalidSummary, useInvalidFields } from './InvalidSummary'
-import { OfflineBanner } from './OfflineBanner'
+import { useOfflineToast } from './useOfflineToast'
 
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
 
-test('without internet a banner explains it in words and goes away when the connection is back', async () => {
-  const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
-  renderWithProviders(<OfflineBanner />)
+function Offline() {
+  useOfflineToast()
+  return null
+}
 
-  expect(screen.getByRole('alert')).toHaveTextContent('Nuk ka lidhje me internetin')
+test('without internet a notice explains it in words and goes away when the connection is back', async () => {
+  const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+  renderWithProviders(<Offline />)
+
+  expect(screen.getByRole('status')).toHaveTextContent('Nuk ka lidhje me internetin')
   expect(screen.getByRole('button', { name: 'Provo tani' })).toBeInTheDocument()
 
   online.mockReturnValue(true)
   act(() => {
     window.dispatchEvent(new Event('online'))
   })
-  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(screen.queryByText(/Nuk ka lidhje/)).not.toBeInTheDocument()
 })
 
 function Form() {

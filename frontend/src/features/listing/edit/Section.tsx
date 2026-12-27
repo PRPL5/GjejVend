@@ -1,21 +1,15 @@
 import type { FormEvent, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '@/api/http'
-import { ErrorMessage } from '@/components/Feedback'
-import { Button, Card, Notice } from '@/components/ui'
-
-type SaveState = { isPending: boolean; isSuccess: boolean; error: unknown }
+import { Button, Card } from '@/components/ui'
 
 export function Section({
   title,
   children,
-  save,
   onSubmit,
   saveLabel,
 }: {
   title: string
   children: ReactNode
-  save?: SaveState
   onSubmit?: () => void
   saveLabel?: string
 }) {
@@ -23,13 +17,9 @@ export function Section({
   const content = (
     <>
       {children}
-      {save?.error ? <SaveError error={save.error} /> : null}
-      {save?.isSuccess ? <Notice tone="success">{t('edit.saved')}</Notice> : null}
       {onSubmit ? (
         <div className="flex justify-end">
-          <Button type="submit" loading={save?.isPending}>
-            {save?.isPending ? t('edit.saving') : (saveLabel ?? t('edit.save'))}
-          </Button>
+          <Button type="submit">{saveLabel ?? t('edit.save')}</Button>
         </div>
       ) : null}
     </>
@@ -52,17 +42,4 @@ export function Section({
       )}
     </Card>
   )
-}
-
-export function SaveError({ error }: { error: unknown }) {
-  const { t, i18n } = useTranslation('listings')
-  if (error instanceof ApiError) {
-    for (const group of ['photos', 'submit']) {
-      const key = `${group}.errors.${error.message}`
-      if (i18n.exists(`listings:${key}`)) {
-        return <ErrorMessage error={new ApiError(400, t(key))} />
-      }
-    }
-  }
-  return <ErrorMessage error={error} />
 }

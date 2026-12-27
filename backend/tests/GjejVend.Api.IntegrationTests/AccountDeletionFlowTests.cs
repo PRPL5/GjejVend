@@ -35,7 +35,7 @@ public sealed class AccountDeletionFlowTests(DatabaseApiFactory factory) : IClas
         var from = Uri.EscapeDataString(DateTimeOffset.UtcNow.ToString("O"));
         var to = Uri.EscapeDataString(DateTimeOffset.UtcNow.AddDays(1).ToString("O"));
         var arrivals = await ownerClient.GetFromJsonAsync<JsonElement>($"/owner/arrivals?from={from}&to={to}");
-        var arrival = Assert.Single(arrivals.EnumerateArray());
+        var arrival = Assert.Single(arrivals.GetProperty("items").EnumerateArray());
         Assert.Equal(booking, arrival.GetProperty("id").GetGuid());
         Assert.DoesNotContain("Arta", arrival.GetRawText(), StringComparison.Ordinal);
 

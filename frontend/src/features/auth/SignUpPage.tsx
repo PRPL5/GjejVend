@@ -2,17 +2,15 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
-import { ErrorBox } from '@/components/Feedback'
-import { TextField } from '@/components/Field'
-import { Button, Notice } from '@/components/ui'
+import { FieldError, TextField } from '@/components/Field'
+import { Button } from '@/components/ui'
+import { toast } from '@/lib/toast'
 import { profileKeys, saveSignInLanguage } from '@/features/profile/profileApi'
 import { AuthFrame, AuthSwitch } from './AuthFrame'
 import { isSignInConfigured, signUp } from './session'
 import { useReturnTo } from './useReturnTo'
 
 export const MIN_PASSWORD_LENGTH = 8
-
-type Failure = 'exists' | 'weak' | 'other'
 
 export function SignUpPage() {
   const { t, i18n } = useTranslation()
@@ -24,17 +22,17 @@ export function SignUpPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState<Failure | null>(null)
+  const [weak, setWeak] = useState(false)
   const [confirmSentTo, setConfirmSentTo] = useState<string | null>(null)
 
   async function submit(event: React.FormEvent) {
     event.preventDefault()
     if (password.length < MIN_PASSWORD_LENGTH) {
-      setFailed('weak')
+      setWeak(true)
       return
     }
     setBusy(true)
-    setFailed(null)
+    setWeak(false)
     const address = email.trim().toLowerCase()
     try {
       const result = await signUp({
@@ -52,7 +50,8 @@ export function SignUpPage() {
       navigate(returnTo, { replace: true })
     } catch (error) {
       const message = error instanceof Error ? error.message : ''
-      setFailed(message === 'exists' || message === 'weak' ? message : 'other')
+      if (message === 'weak') setWeak(true)
+      else toast.error(t(`auth.signUp.errors.${message === 'exists' ? 'exists' : 'other'}`))
     } finally {
       setBusy(false)
     }
@@ -61,7 +60,7 @@ export function SignUpPage() {
   if (confirmSentTo) {
     return (
       <AuthFrame title={t('auth.signUp.title')}>
-        <Notice tone="success">{t('auth.signUp.confirm', { email: confirmSentTo })}</Notice>
+        <p role="status">{t('auth.signUp.confirm', { email: confirmSentTo })}</p>
         <AuthSwitch question={t('auth.signUp.confirmed')} action={t('auth.submit')} to="/sign-in" />
       </AuthFrame>
     )
@@ -110,13 +109,13 @@ export function SignUpPage() {
           <p id="password-hint" className="-mt-2 text-sm text-ink-2">
             {t('auth.signUp.passwordHint', { count: MIN_PASSWORD_LENGTH })}
           </p>
-          {failed ? <ErrorBox>{t(`auth.signUp.errors.${failed}`)}</ErrorBox> : null}
+          {weak ? <FieldError>{t('auth.signUp.errors.weak')}</FieldError> : null}
           <Button type="submit" loading={busy} className="mt-2">
             {busy ? t('auth.signUp.submitting') : t('auth.signUp.submit')}
           </Button>
         </form>
       ) : (
-        <Notice tone="warning">{t('auth.notConfigured')}</Notice>
+        <p className="text-ink-2">{t('auth.notConfigured')}</p>
       )}
       <AuthSwitch question={t('auth.signUp.haveAccount')} action={t('auth.submit')} to="/sign-in" />
     </AuthFrame>

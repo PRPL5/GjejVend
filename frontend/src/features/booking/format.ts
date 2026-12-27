@@ -14,8 +14,6 @@ export const statusTones: Record<BookingStatus, Tone> = {
   NoShow: 'danger',
 }
 
-export const openStatuses: BookingStatus[] = ['Pending', 'Confirmed', 'Active']
-
 export function useFormat() {
   const { i18n } = useTranslation()
   const locale = locales[i18n.language] ?? 'sq-AL'

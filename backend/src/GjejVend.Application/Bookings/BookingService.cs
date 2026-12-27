@@ -65,8 +65,8 @@ public sealed class BookingService(
         return await GetTicketAsync(booking.Id, cancellationToken);
     }
 
-    public Task<IReadOnlyList<BookingSummary>> ListMineAsync(CancellationToken cancellationToken) =>
-        bookings.ListForCustomerAsync(currentUser.RequireId(), cancellationToken);
+    public Task<PagedResult<BookingSummary>> ListMineAsync(bool? open, PageRequest paging, CancellationToken cancellationToken) =>
+        bookings.ListForCustomerAsync(currentUser.RequireId(), open, paging, cancellationToken);
 
     public async Task<TicketView> GetTicketAsync(Guid bookingId, CancellationToken cancellationToken) =>
         await bookings.GetTicketAsync(bookingId, currentUser.RequireId(), cancellationToken) ?? throw BookingNotFound();

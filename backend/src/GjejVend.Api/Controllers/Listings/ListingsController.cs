@@ -1,4 +1,5 @@
 using GjejVend.Application.Listings;
+using GjejVend.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -17,8 +18,8 @@ public sealed class ListingsController(IListingService listings) : ControllerBas
     }
 
     [HttpGet("mine")]
-    public async Task<ActionResult<IReadOnlyList<ListingResponse>>> ListMine(CancellationToken ct) =>
-        Ok(await listings.ListMineAsync(ct));
+    public async Task<ActionResult<PagedResult<ListingResponse>>> ListMine([FromQuery] PageRequest paging, CancellationToken ct) =>
+        Ok(await listings.ListMineAsync(paging, ct));
 
     [AllowAnonymous]
     [HttpGet("{id:guid}/public")]

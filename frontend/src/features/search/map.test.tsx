@@ -1,9 +1,9 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 import { MapPage } from '@/features/discover/MapPage'
-import { json, mockApi, renderWithProviders, route } from '@/test-utils'
+import { json, mockApi, paged, renderWithProviders, route } from '@/test-utils'
 import { pinStatus, searchableArea, type Bounds, type Point, type SearchHit } from './api'
 import { readFilters } from './MapFilters'
 
@@ -80,8 +80,9 @@ function renderMap(path = '/map') {
 
 test('moving the map searches the visible area', async () => {
   const calls = mockApi((request) => {
-    if (route(request, 'GET', '/api/search')) return json([hit('a', 'Parking Qendra', 12)])
-    if (route(request, 'GET', '/api/search/area')) return json([hit('c', 'Parking Arbëria', 4)])
+    if (route(request, 'GET', '/api/search')) return json(paged([hit('a', 'Parking Qendra', 12)]))
+    if (route(request, 'GET', '/api/search/area'))
+      return json(paged([hit('c', 'Parking Arbëria', 4)]))
     return undefined
   })
   renderMap()
@@ -98,7 +99,9 @@ test('moving the map searches the visible area', async () => {
 
 test('without a chosen time the search asks for the spots free right now', async () => {
   const calls = mockApi((request) =>
-    route(request, 'GET', '/api/search') ? json([hit('a', 'Parking Qendra', 12)]) : undefined,
+    route(request, 'GET', '/api/search')
+      ? json(paged([hit('a', 'Parking Qendra', 12)]))
+      : undefined,
   )
   const before = Date.now()
   renderMap()
@@ -113,7 +116,9 @@ test('without a chosen time the search asks for the spots free right now', async
 
 test('tapping a pin opens the parking page with the chosen time', async () => {
   mockApi((request) =>
-    route(request, 'GET', '/api/search') ? json([hit('a', 'Parking Qendra', 12)]) : undefined,
+    route(request, 'GET', '/api/search')
+      ? json(paged([hit('a', 'Parking Qendra', 12)]))
+      : undefined,
   )
   renderMap('/map?from=2026-12-10T10:00:00.000Z&to=2026-12-10T12:00:00.000Z')
 
@@ -128,7 +133,9 @@ test('tapping a pin opens the parking page with the chosen time', async () => {
 
 test('vehicle type and max price are sent to the search', async () => {
   const calls = mockApi((request) =>
-    route(request, 'GET', '/api/search') ? json([hit('a', 'Parking Qendra', 12)]) : undefined,
+    route(request, 'GET', '/api/search')
+      ? json(paged([hit('a', 'Parking Qendra', 12)]))
+      : undefined,
   )
   renderMap()
   await screen.findByText('Parking Qendra')
@@ -145,7 +152,9 @@ test('vehicle type and max price are sent to the search', async () => {
 
 test('picking a duration searches that time window from the next quarter hour', async () => {
   const calls = mockApi((request) =>
-    route(request, 'GET', '/api/search') ? json([hit('a', 'Parking Qendra', 12)]) : undefined,
+    route(request, 'GET', '/api/search')
+      ? json(paged([hit('a', 'Parking Qendra', 12)]))
+      : undefined,
   )
   renderMap()
   await screen.findByText('Parking Qendra')
@@ -186,7 +195,7 @@ const near = { ...hit('near', 'Afër qendrës', 5), latitude: 42.662, longitude:
 const far = { ...hit('far', 'Veternik', 5), latitude: 42.63, longitude: 21.155 }
 const searchBoth = (request: Request) =>
   route(request, 'GET', '/api/search') || route(request, 'GET', '/api/search/area')
-    ? json([near, far])
+    ? json(paged([near, far]))
     : undefined
 const listed = () => screen.getAllByRole('link').map((link) => link.textContent)
 
@@ -241,8 +250,8 @@ test('resting on a pin marks its row and brings it into view, passing over it do
   const row = (await screen.findByRole('link', { name: /Veternik/ })).closest('li')!
   const pin = screen.getByRole('button', { name: 'pin Veternik' })
 
-  await userEvent.hover(pin)
-  await userEvent.unhover(pin)
+  fireEvent.mouseEnter(pin)
+  fireEvent.mouseLeave(pin)
   await new Promise((done) => setTimeout(done, 150))
   expect(reveal).not.toHaveBeenCalled()
 

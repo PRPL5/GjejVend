@@ -1,6 +1,7 @@
 using GjejVend.Domain.Bookings;
 using GjejVend.Domain.Identity;
 using GjejVend.Domain.Listings;
+using GjejVend.Domain.Payments;
 using GjejVend.Domain.Reviews;
 using GjejVend.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -105,45 +106,55 @@ internal sealed class BookingRepository(GjejVendDbContext context) : IBookingRep
                 context.Set<Review>().Any(r => r.BookingId == x.Booking.Id)))
             .SingleOrDefaultAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<BookingSummary>> ListForCustomerAsync(Guid customerId, CancellationToken cancellationToken) =>
-        await Bookings
-            .Where(b => b.CustomerId == customerId)
-            .Join(Locations, b => b.LocationId, l => l.Id, (b, l) => new { Booking = b, Location = l })
-            .OrderByDescending(x => x.Booking.StartsAt)
-            .Take(200)
-            .Select(x => new BookingSummary(
-                x.Booking.Id,
-                x.Booking.Reference,
-                x.Booking.Status,
-                x.Location.Name,
-                x.Booking.VehiclePlate,
-                x.Booking.StartsAt,
-                x.Booking.EndsAt,
-                x.Booking.TotalAmount,
-                x.Booking.Currency))
-            .ToListAsync(cancellationToken);
+    public Task<PagedResult<BookingSummary>> ListForCustomerAsync(Guid customerId, bool? open, PageRequest paging, CancellationToken cancellationToken)
+    {
+        var mine = Bookings.Where(b => b.CustomerId == customerId);
+        if (open is { } wanted)
+        {
+            mine = mine.Where(b =>
+                (b.Status == BookingStatus.Pending || b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.Active) == wanted);
+        }
+
+        var ordered = open == true ? mine.OrderBy(b => b.StartsAt) : mine.OrderByDescending(b => b.StartsAt);
+        return ordered.ThenBy(b => b.Id).ToPageAsync(
+            page => page.Select(b => new BookingSummary(
+                b.Id,
+                b.Reference,
+                b.Status,
+                Locations.Where(l => l.Id == b.LocationId).Select(l => l.Name).First(),
+                b.VehiclePlate,
+                b.StartsAt,
+                b.EndsAt,
+                b.TotalAmount,
+                b.Currency,
+                context.Set<Payment>().Any(p => p.BookingId == b.Id && PaidPayments.Statuses.Contains(p.Status)))),
+            paging,
+            cancellationToken);
+    }
 
     public Task<ArrivalView?> GetArrivalAsync(Guid bookingId, CancellationToken cancellationToken) =>
         Arrivals(Bookings.Where(b => b.Id == bookingId)).SingleOrDefaultAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<ArrivalView>> ListArrivalsAsync(Guid ownerId, DateTime from, DateTime to, CancellationToken cancellationToken)
+    public Task<PagedResult<ArrivalView>> ListArrivalsAsync(Guid ownerId, DateTime from, DateTime to, PageRequest paging, CancellationToken cancellationToken)
     {
         var ownedLocationIds = Locations
             .Join(Providers.Where(p => p.OwnerId == ownerId), l => l.ProviderId, p => p.Id, (l, _) => l.Id);
 
-        return await Arrivals(Bookings.Where(b =>
+        return Bookings
+            .Where(b =>
                 ownedLocationIds.Contains(b.LocationId)
                 && b.Status != BookingStatus.Cancelled
                 && b.Status != BookingStatus.Expired
                 && b.StartsAt < to
-                && b.EndsAt > from))
-            .ToListAsync(cancellationToken);
+                && b.EndsAt > from)
+            .OrderBy(b => b.StartsAt).ThenBy(b => b.Id)
+            .ToPageAsync(Arrivals, paging, cancellationToken);
     }
 
     private IQueryable<ArrivalView> Arrivals(IQueryable<Booking> bookings) =>
         bookings
             .Join(Locations, b => b.LocationId, l => l.Id, (b, l) => new { Booking = b, Location = l })
-            .OrderBy(x => x.Booking.StartsAt)
+            .OrderBy(x => x.Booking.StartsAt).ThenBy(x => x.Booking.Id)
             .Select(x => new ArrivalView(
                 x.Booking.Id,
                 x.Booking.Reference,

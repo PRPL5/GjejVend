@@ -48,7 +48,8 @@ public sealed record BookingSummary(
     DateTime StartsAt,
     DateTime EndsAt,
     decimal TotalAmount,
-    string Currency);
+    string Currency,
+    bool IsPaid);
 
 public sealed record ArrivalView(
     Guid Id,

@@ -3,9 +3,9 @@ import { divIcon } from 'leaflet'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MapContainer, Marker, useMapEvents } from 'react-leaflet'
-import { ErrorNotice, Button } from '@/components/ui'
+import { Button } from '@/components/ui'
 import { InvalidSummary, useInvalidFields } from '@/components/InvalidSummary'
-import { SelectField, TextAreaField, TextField } from '@/components/Field'
+import { FieldError, SelectField, TextAreaField, TextField } from '@/components/Field'
 import { CITY_CENTER } from '@/features/search/api'
 import { MapTiles } from '@/features/search/LotMap'
 import { useCreateListing, type ListingDraft, type ParkingType } from './api'
@@ -173,11 +173,7 @@ export function ListingPage() {
                 ) : null}
               </MapContainer>
             </div>
-            {pinError ? (
-              <p role="alert" className="text-sm font-medium text-danger">
-                {t('listing.pinMissing')}
-              </p>
-            ) : null}
+            {pinError ? <FieldError>{t('listing.pinMissing')}</FieldError> : null}
           </div>
           <TextAreaField
             label={t('listing.arrival')}
@@ -227,8 +223,6 @@ export function ListingPage() {
           <p className="text-sm text-ink-3">{t('listing.hoursHint')}</p>
         </section>
       ) : null}
-
-      <ErrorNotice error={create.error} />
 
       <div className="flex flex-wrap justify-between gap-3">
         {step > 1 ? (

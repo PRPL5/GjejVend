@@ -1,6 +1,6 @@
-using GjejVend.Domain.Listings;
-using GjejVend.Domain.Bookings;
 using GjejVend.Application.Common;
+using GjejVend.Domain.Bookings;
+using GjejVend.Domain.Listings;
 using GjejVend.Domain.Payments;
 using GjejVend.Infrastructure.Payments;
 using GjejVend.Infrastructure.Persistence;
@@ -23,16 +23,13 @@ public interface IInvoiceService
 {
     Task<BookingReceipt> GetReceiptAsync(Guid bookingId, CancellationToken ct = default);
 
-    Task<IReadOnlyList<PaidBookingSummary>> ListMineAsync(CancellationToken ct = default);
+    Task<PagedResult<PaidBookingSummary>> ListMineAsync(PageRequest paging, CancellationToken ct = default);
 
     Task<BookingInvoice> GetForBookingAsync(Guid bookingId, Guid? paymentId = null, CancellationToken ct = default);
 }
 
 public sealed class InvoiceService(GjejVendDbContext db, IPaymentGateway gateway, AccessGuard access) : IInvoiceService
 {
-    private static readonly PaymentStatus[] PaidStatuses =
-        [PaymentStatus.Succeeded, PaymentStatus.PartiallyRefunded, PaymentStatus.Refunded];
-
     public async Task<BookingReceipt> GetReceiptAsync(Guid bookingId, CancellationToken ct = default)
     {
         var userId = access.RequireUser();
@@ -48,7 +45,7 @@ public sealed class InvoiceService(GjejVendDbContext db, IPaymentGateway gateway
         if (!isOwner && row.Booking.CustomerId != userId) throw new ForbiddenException("This receipt belongs to another user.");
 
         var paid = await db.Set<Payment>().AsNoTracking()
-            .Where(x => x.BookingId == bookingId && PaidStatuses.Contains(x.Status))
+            .Where(x => x.BookingId == bookingId && PaidPayments.Statuses.Contains(x.Status))
             .OrderByDescending(x => x.PaidAt)
             .ToListAsync(ct);
         if (paid.Count == 0) throw new NotFoundException("No paid payment was found for this booking.");
@@ -61,22 +58,21 @@ public sealed class InvoiceService(GjejVendDbContext db, IPaymentGateway gateway
             isOwner ? booking.CommissionAmount : null);
     }
 
-    public async Task<IReadOnlyList<PaidBookingSummary>> ListMineAsync(CancellationToken ct = default)
+    public async Task<PagedResult<PaidBookingSummary>> ListMineAsync(PageRequest paging, CancellationToken ct = default)
     {
         var userId = access.RequireUser();
         var rows = await db.Set<Payment>().AsNoTracking()
-            .Where(p => p.CustomerId == userId && PaidStatuses.Contains(p.Status))
-            .OrderByDescending(p => p.PaidAt)
-            .Select(p => new { p.BookingId, p.Id, p.Amount, p.Currency, p.PaidAt, p.Status })
-            .ToListAsync(ct);
-        return rows.Select(p => new PaidBookingSummary(p.BookingId, p.Id, p.Amount, p.Currency, p.PaidAt, p.Status.ToString())).ToList();
+            .Where(p => p.CustomerId == userId && PaidPayments.Statuses.Contains(p.Status))
+            .OrderByDescending(p => p.PaidAt).ThenBy(p => p.Id)
+            .ToPageAsync(page => page.Select(p => new { p.BookingId, p.Id, p.Amount, p.Currency, p.PaidAt, p.Status }), paging, ct);
+        return rows.Map(p => new PaidBookingSummary(p.BookingId, p.Id, p.Amount, p.Currency, p.PaidAt, p.Status.ToString()));
     }
 
     public async Task<BookingInvoice> GetForBookingAsync(Guid bookingId, Guid? paymentId = null, CancellationToken ct = default)
     {
         var userId = access.RequireUser();
         var payment = await db.Set<Payment>().AsNoTracking()
-            .Where(p => p.BookingId == bookingId && (paymentId == null || p.Id == paymentId) && PaidStatuses.Contains(p.Status))
+            .Where(p => p.BookingId == bookingId && (paymentId == null || p.Id == paymentId) && PaidPayments.Statuses.Contains(p.Status))
             .OrderByDescending(p => p.PaidAt)
             .FirstOrDefaultAsync(ct)
             ?? throw new NotFoundException("No paid payment was found for this booking.");

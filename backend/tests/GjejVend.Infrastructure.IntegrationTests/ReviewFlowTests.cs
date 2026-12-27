@@ -54,7 +54,7 @@ public sealed class ReviewFlowTests(DatabaseFixture database)
         await using var db = database.CreateContext(new TestUser(admin));
         var queue = new VerificationService(
             db, new AccessGuard(new TestUser(admin), db), new ListingModeration(new ListingRepository(db)), TimeProvider.System);
-        var request = (await queue.ListAsync(VerificationRequestStatus.Pending)).Single(r => r.TargetId == lot);
+        var request = (await queue.ListAsync(VerificationRequestStatus.Pending, new PageRequest { PageSize = PageRequest.MaxPageSize })).Items.Single(r => r.TargetId == lot);
         await queue.ReviewAsync(request.Id, approve, notes);
     }
 
@@ -62,8 +62,8 @@ public sealed class ReviewFlowTests(DatabaseFixture database)
     {
         await using var db = database.CreateContext(new TestUser(null));
         var hits = await new SearchService(new SearchRepository(db))
-            .SearchAsync(new SearchQuery((double)latitude, 21.1655, 300, null, null, null, null, 200));
-        return hits.Any(h => h.LocationId == lot);
+            .SearchAsync(new SearchQuery((double)latitude, 21.1655, 300, null, null, null, null, PageSize: 200));
+        return hits.Items.Any(h => h.LocationId == lot);
     }
 
     [Fact]

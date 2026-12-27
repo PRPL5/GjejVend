@@ -43,16 +43,24 @@ const MORE_REVIEWS = 5
 export function LotReviews({ locationId }: { locationId: string }) {
   const { t } = useTranslation('listings')
   const format = useFormat()
-  const reviews = useLotReviews(locationId).data ?? []
+  const reviews = useLotReviews(locationId)
+  const loaded = reviews.data?.items ?? []
+  const total = reviews.data?.total ?? 0
   const [visible, setVisible] = useState(FIRST_REVIEWS)
-  if (reviews.length === 0) return null
+  if (total === 0) return null
+
+  function showMore() {
+    const wanted = visible + MORE_REVIEWS
+    setVisible(wanted)
+    if (wanted > loaded.length && reviews.hasNextPage) void reviews.fetchNextPage()
+  }
 
   return (
     <section className="rounded-card bg-surface p-6 shadow-sh-1">
       <h2 className="font-display text-xl font-extrabold tracking-[-0.02em]">
         {t('public.review')}
       </h2>
-      {reviews.slice(0, visible).map((review) => (
+      {loaded.slice(0, visible).map((review) => (
         <article
           key={review.id}
           className="flex flex-col gap-3 border-b border-line py-4 last:border-0 last:pb-0"
@@ -86,12 +94,8 @@ export function LotReviews({ locationId }: { locationId: string }) {
           ) : null}
         </article>
       ))}
-      {reviews.length > visible ? (
-        <Button
-          variant="secondary"
-          className="mt-4"
-          onClick={() => setVisible(visible + MORE_REVIEWS)}
-        >
+      {total > visible ? (
+        <Button variant="secondary" className="mt-4" onClick={showMore}>
           {t('public.moreReviews')}
         </Button>
       ) : null}

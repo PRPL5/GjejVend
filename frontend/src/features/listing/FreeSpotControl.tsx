@@ -1,10 +1,9 @@
 import { Minus, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { ErrorMessage, StatusDot } from '@/components/Feedback'
-import { Loading } from '@/components/ui'
+import { LoadError, StatusDot } from '@/components/Feedback'
+import { Loading, MoreButton } from '@/components/ui'
 import { useMyLots, useOccupancy, useSetOccupancy, type Lot } from './lotsApi'
-import { SaveError } from './edit/Section'
 
 const roundButton =
   'grid size-14 shrink-0 place-items-center rounded-full border border-field-edge bg-surface text-ink transition-[background-color,transform] duration-150 hover:bg-paper-2 active:scale-95 disabled:pointer-events-none disabled:opacity-40'
@@ -12,11 +11,11 @@ const roundButton =
 export function FreeSpotControl() {
   const { t } = useTranslation('listings')
   const lots = useMyLots()
-  const active = (lots.data ?? []).filter((lot) => lot.listingStatus !== 'Suspended')
+  const active = (lots.data?.items ?? []).filter((lot) => lot.listingStatus !== 'Suspended')
 
   if (lots.isPending) return <Loading />
-  if (lots.isError) return <ErrorMessage error={lots.error} onRetry={() => void lots.refetch()} />
-  if (active.length === 0) return null
+  if (!lots.data) return <LoadError query={lots} />
+  if (active.length === 0 && !lots.hasNextPage) return null
 
   return (
     <section className="flex flex-col gap-4 rounded-card bg-surface p-5 shadow-sh-2 sm:p-6">
@@ -33,6 +32,7 @@ export function FreeSpotControl() {
           </li>
         ))}
       </ul>
+      <MoreButton list={lots} />
     </section>
   )
 }
@@ -62,11 +62,11 @@ function LotControl({ lot }: { lot: Lot }) {
         <Loading />
       </div>
     )
-  if (occupancy.isError) {
+  if (!occupancy.data) {
     return (
       <div className="flex flex-col gap-2">
         {name}
-        <ErrorMessage error={occupancy.error} onRetry={() => void occupancy.refetch()} />
+        <LoadError query={occupancy} />
       </div>
     )
   }
@@ -90,7 +90,7 @@ function LotControl({ lot }: { lot: Lot }) {
             type="button"
             className={roundButton}
             aria-label={t('control.carIn', { name: lot.name })}
-            disabled={free === 0 || save.isPending}
+            disabled={free === 0}
             onClick={() => set(taken + 1)}
           >
             <Minus aria-hidden className="size-6" />
@@ -106,14 +106,13 @@ function LotControl({ lot }: { lot: Lot }) {
             type="button"
             className={roundButton}
             aria-label={t('control.carOut', { name: lot.name })}
-            disabled={taken === 0 || save.isPending}
+            disabled={taken === 0}
             onClick={() => set(taken - 1)}
           >
             <Plus aria-hidden className="size-6" />
           </button>
         </div>
       </div>
-      {save.error ? <SaveError error={save.error} /> : null}
     </div>
   )
 }

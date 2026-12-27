@@ -1,11 +1,12 @@
 import { Star, Trash2, UserRound } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '@/api/http'
 import { SelectField, TextField } from '@/components/Field'
-import { ErrorMessage, StatusDot } from '@/components/Feedback'
-import { Button, Card, Loading, Notice, PageHeader } from '@/components/ui'
+import { LoadError, StatusDot } from '@/components/Feedback'
+import { FileImage } from '@/components/FileImage'
+import { Button, Card, Loading, MoreButton, PageHeader } from '@/components/ui'
 import { VEHICLE_TYPES, type VehicleType } from '@/features/listing/lotsApi'
+import { isNew } from '@/lib/optimistic'
 import {
   applyLanguage,
   avatarUrl,
@@ -26,15 +27,6 @@ export const PLATE_PATTERN = '[A-Za-z0-9][A-Za-z0-9 \\-]{1,14}'
 
 const NOTIFICATIONS = ['notifyBooking', 'notifyEmail', 'notifyPush', 'notifyMarketing'] as const
 
-export function ProfileError({ error }: { error: unknown }) {
-  const { t, i18n } = useTranslation('profile')
-  if (error instanceof ApiError) {
-    const key = `errors.${error.code ?? error.message}`
-    if (i18n.exists(`profile:${key}`)) return <ErrorMessage error={new ApiError(400, t(key))} />
-  }
-  return <ErrorMessage error={error} />
-}
-
 export function ProfilePage() {
   const { t } = useTranslation('profile')
   const profile = useProfile()
@@ -43,9 +35,7 @@ export function ProfilePage() {
     <div className="flex flex-col gap-8">
       <PageHeader title={t('title')} description={t('sub')} />
       {profile.isPending ? <Loading /> : null}
-      {profile.isError ? (
-        <ErrorMessage error={profile.error} onRetry={() => void profile.refetch()} />
-      ) : null}
+      <LoadError query={profile} />
       {profile.isSuccess ? <ProfileForm profile={profile.data} /> : null}
       <VehiclesCard />
       <DeleteAccountCard />
@@ -62,7 +52,6 @@ function DeleteAccountCard() {
     <Card title={t('account.title')}>
       <div className="flex flex-col gap-4">
         <p className="text-ink-2">{t('account.sub')}</p>
-        {remove.isError ? <ProfileError error={remove.error} /> : null}
         {confirming ? (
           <div className="flex flex-col gap-3 rounded-2xl border border-danger p-4">
             <p className="font-bold">{t('account.confirm')}</p>
@@ -109,21 +98,26 @@ function ProfileForm({ profile }: { profile: Profile }) {
     notifyMarketing: profile.notifyMarketing ?? false,
   })
 
-  const change = (patch: Partial<typeof form>) => {
-    save.reset()
-    setForm((current) => ({ ...current, ...patch }))
-  }
+  const uploading = upload.isPending ? upload.variables : undefined
+  const change = (patch: Partial<typeof form>) => setForm((current) => ({ ...current, ...patch }))
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    save.mutate(form, { onSuccess: (saved) => applyLanguage(saved.preferredLanguage) })
+    applyLanguage(form.preferredLanguage)
+    save.mutate(form, { onError: () => applyLanguage(profile.preferredLanguage) })
   }
 
   return (
     <form className="flex flex-col gap-6" onSubmit={submit}>
       <Card title={t('sections.personal')}>
         <div className="flex items-center gap-4">
-          {form.avatarPath ? (
+          {uploading ? (
+            <FileImage
+              file={uploading}
+              alt={t('avatar.alt')}
+              className="size-16 rounded-full object-cover shadow-sh-1"
+            />
+          ) : form.avatarPath ? (
             <img
               src={avatarUrl(form.avatarPath)}
               alt={t('avatar.alt')}
@@ -150,8 +144,6 @@ function ProfileForm({ profile }: { profile: Profile }) {
             <span className="text-ink-3">{t('avatar.hint')}</span>
           </label>
         </div>
-        {upload.isPending ? <Loading /> : null}
-        {upload.error ? <ProfileError error={upload.error} /> : null}
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField
             label={t('fields.firstName')}
@@ -216,10 +208,8 @@ function ProfileForm({ profile }: { profile: Profile }) {
         </fieldset>
       </Card>
 
-      {save.error ? <ProfileError error={save.error} /> : null}
-      {save.isSuccess ? <Notice tone="success">{t('saved')}</Notice> : null}
       <div className="flex justify-end">
-        <Button type="submit" loading={save.isPending} disabled={upload.isPending}>
+        <Button type="submit" disabled={upload.isPending}>
           {t('save')}
         </Button>
       </div>
@@ -235,19 +225,18 @@ function VehiclesCard() {
     <Card title={t('sections.vehicles')}>
       <p className="text-ink-2">{t('vehicles.sub')}</p>
       {vehicles.isPending ? <Loading /> : null}
-      {vehicles.isError ? (
-        <ErrorMessage error={vehicles.error} onRetry={() => void vehicles.refetch()} />
-      ) : null}
-      {vehicles.isSuccess && vehicles.data.length === 0 ? (
+      <LoadError query={vehicles} />
+      {vehicles.data?.items.length === 0 ? (
         <p className="text-ink-3">{t('vehicles.empty')}</p>
       ) : null}
-      {vehicles.isSuccess && vehicles.data.length > 0 ? (
+      {vehicles.data?.items.length ? (
         <ul className="flex flex-col divide-y divide-paper-3">
-          {vehicles.data.map((vehicle) => (
+          {vehicles.data.items.map((vehicle) => (
             <VehicleRow key={vehicle.id} vehicle={vehicle} />
           ))}
         </ul>
       ) : null}
+      <MoreButton list={vehicles} />
       <AddVehicleForm />
     </Card>
   )
@@ -274,7 +263,7 @@ function VehicleRow({ vehicle }: { vehicle: Vehicle }) {
           {!vehicle.isDefault ? (
             <Button
               variant="ghost"
-              loading={update.isPending}
+              disabled={isNew(vehicle.id)}
               onClick={() =>
                 update.mutate({
                   id: vehicle.id,
@@ -293,7 +282,7 @@ function VehicleRow({ vehicle }: { vehicle: Vehicle }) {
           ) : null}
           <Button
             variant="ghost"
-            loading={remove.isPending}
+            disabled={isNew(vehicle.id)}
             aria-label={t('vehicles.delete', { plate: vehicle.plate })}
             onClick={() => remove.mutate(vehicle.id)}
           >
@@ -301,8 +290,6 @@ function VehicleRow({ vehicle }: { vehicle: Vehicle }) {
           </Button>
         </span>
       </div>
-      {update.error ? <ProfileError error={update.error} /> : null}
-      {remove.error ? <ProfileError error={remove.error} /> : null}
     </li>
   )
 }
@@ -320,14 +307,15 @@ function AddVehicleForm() {
     event.preventDefault()
     add.mutate(
       { plate, vehicleType, label: label || null, isDefault },
-      {
-        onSuccess: () => {
-          setPlate('')
-          setLabel('')
-          setIsDefault(false)
-        },
-      },
+      { onError: () => fill(plate, label, isDefault) },
     )
+    fill('', '', false)
+  }
+
+  const fill = (nextPlate: string, nextLabel: string, nextDefault: boolean) => {
+    setPlate(nextPlate)
+    setLabel(nextLabel)
+    setIsDefault(nextDefault)
   }
 
   return (
@@ -342,10 +330,7 @@ function AddVehicleForm() {
           title={t('vehicles.plateHint')}
           className="uppercase"
           value={plate}
-          onChange={(e) => {
-            add.reset()
-            setPlate(e.target.value)
-          }}
+          onChange={(e) => setPlate(e.target.value)}
         />
         <SelectField
           label={t('vehicles.type')}
@@ -375,9 +360,8 @@ function AddVehicleForm() {
         />
         {t('vehicles.setDefault')}
       </label>
-      {add.error ? <ProfileError error={add.error} /> : null}
       <div className="flex justify-end">
-        <Button type="submit" variant="dark" loading={add.isPending}>
+        <Button type="submit" variant="dark">
           {t('vehicles.save')}
         </Button>
       </div>

@@ -1,10 +1,11 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using GjejVend.Application.Listings;
 using GjejVend.Domain.Listings;
+using GjejVend.Infrastructure.Persistence;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Net;
+using System.Text.Json.Serialization;
+using System.Text.Json;
 
 namespace GjejVend.Api.IntegrationTests;
 
@@ -129,11 +130,11 @@ public sealed class ListingsApiTests(ApiFactory factory) : IClassFixture<ApiFact
         (await other.PostAsJsonAsync("/api/listings", Lot("Someone else"))).Dispose();
 
         using var deleted = await owner.DeleteAsync(new Uri($"/api/listings/{first.Id}", UriKind.Relative));
-        var mine = await owner.GetFromJsonAsync<List<ListingResponse>>("/api/listings/mine", Json);
+        var mine = await owner.GetFromJsonAsync<PagedResult<ListingResponse>>("/api/listings/mine", Json);
         using var gone = await owner.GetAsync(new Uri($"/api/listings/{first.Id}", UriKind.Relative));
 
         Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
-        Assert.Equal(["Lot B"], mine!.Select(l => l.Name));
+        Assert.Equal(["Lot B"], mine!.Items.Select(l => l.Name));
         Assert.Equal(HttpStatusCode.NotFound, gone.StatusCode);
     }
 }

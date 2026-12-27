@@ -8,7 +8,9 @@ public sealed record RateQuote(Guid RateId, string Currency, int Minutes, decima
 
 public interface IRateRepository
 {
-    Task<IReadOnlyList<ParkingRate>> ListLotRatesAsync(Guid locationId, CancellationToken ct = default);
+    Task<PagedResult<ParkingRate>> ListLotRatesAsync(Guid locationId, PageRequest paging, CancellationToken ct = default);
+
+    Task<bool> HasLotRateAsync(Guid locationId, CancellationToken ct = default);
 
     Task ScheduleLotRateAsync(ParkingRate rate, CancellationToken ct = default);
 
@@ -17,11 +19,14 @@ public interface IRateRepository
 
 public sealed class RateRepository(GjejVendDbContext db) : IRateRepository
 {
-    public async Task<IReadOnlyList<ParkingRate>> ListLotRatesAsync(Guid locationId, CancellationToken ct = default) =>
-        await db.Set<ParkingRate>().AsNoTracking()
+    public Task<PagedResult<ParkingRate>> ListLotRatesAsync(Guid locationId, PageRequest paging, CancellationToken ct = default) =>
+        db.Set<ParkingRate>().AsNoTracking()
             .Where(r => r.LocationId == locationId && r.SpaceId == null)
-            .OrderByDescending(r => r.ValidFrom)
-            .ToListAsync(ct);
+            .OrderByDescending(r => r.ValidFrom).ThenBy(r => r.Id)
+            .ToPageAsync(paging, ct);
+
+    public Task<bool> HasLotRateAsync(Guid locationId, CancellationToken ct = default) =>
+        db.Set<ParkingRate>().AnyAsync(r => r.LocationId == locationId && r.SpaceId == null, ct);
 
     public Task ScheduleLotRateAsync(ParkingRate rate, CancellationToken ct = default) =>
         db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>

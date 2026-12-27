@@ -1,8 +1,8 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, ErrorNotice, Loading, PageShell } from '@/components/ui'
-import { EmptyState } from '@/components/Feedback'
+import { Button, Loading, PageShell } from '@/components/ui'
+import { EmptyState, LoadError } from '@/components/Feedback'
 import { SelectField, TextField } from '@/components/Field'
 import { AdminNav } from './AdminNav'
 import { useAuditLogs } from './api'
@@ -103,7 +103,7 @@ export function AuditLogPage() {
       </div>
 
       {logs.isPending ? <Loading /> : null}
-      <ErrorNotice error={logs.error} />
+      <LoadError query={logs} />
       {logs.data?.items?.length === 0 ? <EmptyState>{t('admin.audit.empty')}</EmptyState> : null}
 
       {logs.data?.items?.length ? (

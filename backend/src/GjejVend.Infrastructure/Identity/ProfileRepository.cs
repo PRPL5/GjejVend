@@ -13,6 +13,8 @@ public interface IProfileRepository
 
     Task<IReadOnlyList<Vehicle>> ListVehiclesAsync(Guid userId, CancellationToken ct = default);
 
+    Task<PagedResult<Vehicle>> PageVehiclesAsync(Guid userId, PageRequest paging, CancellationToken ct = default);
+
     Task<Vehicle?> FindVehicleAsync(Guid userId, Guid vehicleId, CancellationToken ct = default);
 
     Task<bool> PlateTakenAsync(Guid userId, string plate, Guid? exceptVehicleId, CancellationToken ct = default);
@@ -40,10 +42,15 @@ public sealed class ProfileRepository(GjejVendDbContext db) : IProfileRepository
         db.Set<Profile>().FirstOrDefaultAsync(p => p.Id == userId && p.DeletedAt == null, ct);
 
     public async Task<IReadOnlyList<Vehicle>> ListVehiclesAsync(Guid userId, CancellationToken ct = default) =>
-        await db.Set<Vehicle>().AsNoTracking()
+        await VehiclesOf(userId).ToListAsync(ct);
+
+    public Task<PagedResult<Vehicle>> PageVehiclesAsync(Guid userId, PageRequest paging, CancellationToken ct = default) =>
+        VehiclesOf(userId).ToPageAsync(paging, ct);
+
+    private IOrderedQueryable<Vehicle> VehiclesOf(Guid userId) =>
+        db.Set<Vehicle>().AsNoTracking()
             .Where(v => v.UserId == userId)
-            .OrderByDescending(v => v.IsDefault).ThenBy(v => v.CreatedAt)
-            .ToListAsync(ct);
+            .OrderByDescending(v => v.IsDefault).ThenBy(v => v.CreatedAt).ThenBy(v => v.Id);
 
     public Task<Vehicle?> FindVehicleAsync(Guid userId, Guid vehicleId, CancellationToken ct = default) =>
         db.Set<Vehicle>().FirstOrDefaultAsync(v => v.Id == vehicleId && v.UserId == userId, ct);

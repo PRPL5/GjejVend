@@ -39,11 +39,11 @@ public sealed class SearchFlowTests(DatabaseFixture database)
     private async Task<IReadOnlyList<SearchHit>> SearchAsync(SearchQuery query)
     {
         await using var db = database.CreateContext(new TestUser(null));
-        return await new SearchService(new SearchRepository(db)).SearchAsync(query);
+        return (await new SearchService(new SearchRepository(db)).SearchAsync(query)).Items;
     }
 
     private static SearchQuery Around(DateTimeOffset? from = null, VehicleType? vehicle = null, decimal? maxPrice = null) =>
-        new(42.6629, 21.1655, 1000, from, from?.AddHours(2), vehicle, maxPrice, 200);
+        new(42.6629, 21.1655, 1000, from, from?.AddHours(2), vehicle, maxPrice, PageSize: 200);
 
     [Fact]
     public async Task Searching_central_pristina_returns_published_lots_with_free_spots_and_price()
@@ -109,7 +109,24 @@ public sealed class SearchFlowTests(DatabaseFixture database)
         var hits = await new SearchService(new SearchRepository(db))
             .SearchAreaAsync(new AreaQuery(42.6500, 21.1500, 42.6600, 21.1600, null, null, null, null, null));
 
-        Assert.Contains(hits, h => h.LocationId == inside);
-        Assert.DoesNotContain(hits, h => h.LocationId == outside);
+        Assert.Contains(hits.Items, h => h.LocationId == inside);
+        Assert.DoesNotContain(hits.Items, h => h.LocationId == outside);
+    }
+
+    [Fact]
+    public async Task Pages_of_results_do_not_repeat_or_skip_lots_at_the_same_distance()
+    {
+        var lots = new List<Guid>();
+        for (var i = 0; i < 5; i++) lots.Add(await LotAsync(42.6200m, 21.1200m, 1.00m));
+        await using var db = database.CreateContext(new TestUser(null));
+        var search = new SearchService(new SearchRepository(db));
+
+        var pages = new List<PagedResult<SearchHit>>();
+        for (var page = 1; page <= 3; page++)
+            pages.Add(await search.SearchAsync(new SearchQuery(42.6200, 21.1200, 100, null, null, null, null, page, 2)));
+
+        Assert.All(pages, page => Assert.Equal(5, page.Total));
+        Assert.Equal([2, 2, 1], pages.Select(page => page.Items.Count));
+        Assert.Equal(lots.Order(), pages.SelectMany(page => page.Items).Select(hit => hit.LocationId).Order());
     }
 }

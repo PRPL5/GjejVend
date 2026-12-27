@@ -7,7 +7,9 @@ namespace GjejVend.Infrastructure.Bookings;
 
 public interface IFavoriteRepository
 {
-    Task<IReadOnlyList<FavoriteView>> ListAsync(Guid userId, CancellationToken cancellationToken);
+    Task<PagedResult<FavoriteView>> ListAsync(Guid userId, PageRequest paging, CancellationToken cancellationToken);
+
+    Task<bool> IsSavedAsync(Guid userId, Guid locationId, CancellationToken cancellationToken);
 
     Task<bool> LocationExistsAsync(Guid locationId, CancellationToken cancellationToken);
 
@@ -27,20 +29,25 @@ public sealed record FavoriteView(
 
 internal sealed class FavoriteRepository(GjejVendDbContext context) : IFavoriteRepository
 {
-    public async Task<IReadOnlyList<FavoriteView>> ListAsync(Guid userId, CancellationToken cancellationToken) =>
-        await context.Set<FavoriteLocation>()
+    public Task<PagedResult<FavoriteView>> ListAsync(Guid userId, PageRequest paging, CancellationToken cancellationToken) =>
+        context.Set<FavoriteLocation>()
             .Where(f => f.UserId == userId)
             .Join(context.Set<ParkingLocation>().Where(l => l.DeletedAt == null), f => f.LocationId, l => l.Id, (f, l) => new { Favorite = f, Location = l })
-            .OrderByDescending(x => x.Favorite.CreatedAt)
-            .Select(x => new FavoriteView(
-                x.Location.Id,
-                x.Location.Name,
-                x.Location.Slug,
-                x.Location.AddressLine,
-                x.Location.Neighbourhood,
-                x.Location.RatingAverage,
-                x.Favorite.CreatedAt))
-            .ToListAsync(cancellationToken);
+            .OrderByDescending(x => x.Favorite.CreatedAt).ThenBy(x => x.Location.Id)
+            .ToPageAsync(
+                page => page.Select(x => new FavoriteView(
+                    x.Location.Id,
+                    x.Location.Name,
+                    x.Location.Slug,
+                    x.Location.AddressLine,
+                    x.Location.Neighbourhood,
+                    x.Location.RatingAverage,
+                    x.Favorite.CreatedAt)),
+                paging,
+                cancellationToken);
+
+    public Task<bool> IsSavedAsync(Guid userId, Guid locationId, CancellationToken cancellationToken) =>
+        context.Set<FavoriteLocation>().AnyAsync(f => f.UserId == userId && f.LocationId == locationId, cancellationToken);
 
     public Task<bool> LocationExistsAsync(Guid locationId, CancellationToken cancellationToken) =>
         context.Set<ParkingLocation>().AnyAsync(l => l.Id == locationId && l.DeletedAt == null, cancellationToken);

@@ -1,3 +1,4 @@
+using GjejVend.Infrastructure.Persistence;
 using GjejVend.Application.Admin;
 using GjejVend.Application.Payments;
 using GjejVend.Domain.Moderation;
@@ -26,9 +27,9 @@ public sealed class AdminController(
     TimeProvider clock) : ControllerBase
 {
     [HttpGet("verifications")]
-    public async Task<ActionResult<IReadOnlyList<VerificationItem>>> ListVerifications(
-        [FromQuery] VerificationRequestStatus? status, CancellationToken ct)
-        => Ok(await verifications.ListAsync(status ?? VerificationRequestStatus.Pending, ct));
+    public async Task<ActionResult<PagedResult<VerificationItem>>> ListVerifications(
+        [FromQuery] VerificationRequestStatus? status, [FromQuery] PageRequest paging, CancellationToken ct)
+        => Ok(await verifications.ListAsync(status ?? VerificationRequestStatus.Pending, paging, ct));
 
     [HttpPost("verifications/{id:guid}/review")]
     public async Task<ActionResult<VerificationItem>> ReviewVerification(
@@ -36,8 +37,9 @@ public sealed class AdminController(
         => Ok(await verifications.ReviewAsync(id, request.Approve, request.Notes, ct));
 
     [HttpGet("reports")]
-    public async Task<ActionResult<IReadOnlyList<ReportItem>>> ListReports([FromQuery] ReportStatus? status, CancellationToken ct)
-        => Ok(await reports.ListAsync(status ?? ReportStatus.Open, ct));
+    public async Task<ActionResult<PagedResult<ReportItem>>> ListReports(
+        [FromQuery] ReportStatus? status, [FromQuery] PageRequest paging, CancellationToken ct)
+        => Ok(await reports.ListAsync(status ?? ReportStatus.Open, paging, ct));
 
     [HttpPost("reports/{id:guid}/resolve")]
     public async Task<ActionResult<ReportItem>> ResolveReport(Guid id, [FromBody] ResolveReportRequest request, CancellationToken ct)

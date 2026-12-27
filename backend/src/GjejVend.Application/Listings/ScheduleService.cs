@@ -1,8 +1,9 @@
-using System.Text.Json.Serialization;
 using GjejVend.Application.Common;
 using GjejVend.Domain.Listings;
 using GjejVend.Domain.Pricing;
 using GjejVend.Infrastructure.Listings;
+using GjejVend.Infrastructure.Persistence;
+using System.Text.Json.Serialization;
 
 namespace GjejVend.Application.Listings;
 
@@ -22,7 +23,7 @@ public interface IScheduleService
 
     Task<IReadOnlyList<DayHoursDto>> SetHoursAsync(Guid locationId, IReadOnlyList<DayHoursDto> days, CancellationToken ct = default);
 
-    Task<IReadOnlyList<OverrideResponse>> ListOverridesAsync(Guid locationId, CancellationToken ct = default);
+    Task<PagedResult<OverrideResponse>> ListOverridesAsync(Guid locationId, PageRequest paging, CancellationToken ct = default);
 
     Task<OverrideResponse> AddOverrideAsync(Guid locationId, OverrideRequest request, CancellationToken ct = default);
 
@@ -59,11 +60,11 @@ public sealed class ScheduleService(
         return days.OrderBy(d => d.Weekday).ToList();
     }
 
-    public async Task<IReadOnlyList<OverrideResponse>> ListOverridesAsync(Guid locationId, CancellationToken ct = default)
+    public async Task<PagedResult<OverrideResponse>> ListOverridesAsync(Guid locationId, PageRequest paging, CancellationToken ct = default)
     {
         await ownership.RequireOwnedLotAsync(locationId, ct);
         var now = clock.GetUtcNow().UtcDateTime;
-        return (await schedule.ListOverridesAsync(locationId, now, ct)).Select(ToResponse).ToList();
+        return (await schedule.ListOverridesAsync(locationId, now, paging, ct)).Map(ToResponse);
     }
 
     public async Task<OverrideResponse> AddOverrideAsync(Guid locationId, OverrideRequest request, CancellationToken ct = default)

@@ -1,14 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ErrorBox } from '@/components/Feedback'
-import { TextField } from '@/components/Field'
-import { Button, buttonClass, Notice } from '@/components/ui'
+import { FieldError, TextField } from '@/components/Field'
+import { Button, buttonClass } from '@/components/ui'
+import { toast } from '@/lib/toast'
 import { AuthFrame } from './AuthFrame'
 import { changePassword, signOut } from './session'
 import { MIN_PASSWORD_LENGTH } from './SignUpPage'
 
-type Failure = 'same' | 'weak' | 'other'
+type Refusal = 'same' | 'weak'
 
 export function ResetPasswordPage() {
   const { t } = useTranslation()
@@ -19,7 +19,7 @@ export function ResetPasswordPage() {
   )
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState<Failure | null>(null)
+  const [refused, setRefused] = useState<Refusal | null>(null)
 
   useEffect(() => {
     if (hash) navigate(pathname, { replace: true })
@@ -28,15 +28,17 @@ export function ResetPasswordPage() {
   async function submit(event: FormEvent, token: string) {
     event.preventDefault()
     setBusy(true)
-    setFailed(null)
+    setRefused(null)
     try {
       await changePassword(token, password)
       signOut()
-      navigate('/sign-in', { replace: true, state: { passwordChanged: true } })
+      toast.success(t('auth.reset.done'))
+      navigate('/sign-in', { replace: true })
     } catch (error) {
       const message = error instanceof Error ? error.message : ''
       if (message === 'expired') setRecoveryToken(null)
-      else setFailed(message === 'same' || message === 'weak' ? message : 'other')
+      else if (message === 'same' || message === 'weak') setRefused(message)
+      else toast.error(t('common.errors.generic'))
     } finally {
       setBusy(false)
     }
@@ -62,14 +64,10 @@ export function ResetPasswordPage() {
           <p id="password-hint" className="-mt-2 text-sm text-ink-2">
             {t('auth.signUp.passwordHint', { count: MIN_PASSWORD_LENGTH })}
           </p>
-          {failed ? (
-            <ErrorBox>
-              {failed === 'same'
-                ? t('auth.reset.same')
-                : failed === 'weak'
-                  ? t('auth.signUp.errors.weak')
-                  : t('common.errors.generic')}
-            </ErrorBox>
+          {refused ? (
+            <FieldError>
+              {t(refused === 'same' ? 'auth.reset.same' : 'auth.signUp.errors.weak')}
+            </FieldError>
           ) : null}
           <Button type="submit" loading={busy} className="mt-2">
             {t('auth.reset.submit')}
@@ -77,7 +75,7 @@ export function ResetPasswordPage() {
         </form>
       ) : (
         <>
-          <Notice tone="warning">{t('auth.reset.expired')}</Notice>
+          <p className="text-ink-2">{t('auth.reset.expired')}</p>
           <Link to="/forgot-password" className={buttonClass('primary')}>
             {t('auth.reset.again')}
           </Link>

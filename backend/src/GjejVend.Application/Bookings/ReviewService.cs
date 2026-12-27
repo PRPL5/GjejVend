@@ -61,9 +61,9 @@ public sealed class ReviewService(
         return new LocationReviewView(review.Id, review.Rating, review.Comment, review.ProviderResponse, review.CreatedAt);
     }
 
-    public Task<IReadOnlyList<OwnerReviewView>> ListForOwnerAsync(CancellationToken cancellationToken) =>
-        reviews.ListForOwnerAsync(currentUser.RequireId(), cancellationToken);
+    public Task<PagedResult<OwnerReviewView>> ListForOwnerAsync(PageRequest paging, CancellationToken cancellationToken) =>
+        reviews.ListForOwnerAsync(currentUser.RequireId(), paging, cancellationToken);
 
-    public Task<IReadOnlyList<LocationReviewView>> ListForLocationAsync(Guid locationId, CancellationToken cancellationToken) =>
-        reviews.ListForLocationAsync(locationId, cancellationToken);
+    public Task<PagedResult<LocationReviewView>> ListForLocationAsync(Guid locationId, PageRequest paging, CancellationToken cancellationToken) =>
+        reviews.ListForLocationAsync(locationId, paging, cancellationToken);
 }

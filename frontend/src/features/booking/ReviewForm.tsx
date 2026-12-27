@@ -2,7 +2,6 @@ import { Star } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui'
-import { ErrorMessage } from '@/components/Feedback'
 import { TextAreaField } from '@/components/Field'
 import { useReviewBooking } from '@/features/booking/bookingsApi'
 
@@ -18,7 +17,7 @@ export function Stars({ rating, label }: { rating: number; label: string }) {
   )
 }
 
-export function ReviewForm({ bookingId, onDone }: { bookingId: string; onDone: () => void }) {
+export function ReviewForm({ bookingId, reviewed }: { bookingId: string; reviewed: boolean }) {
   const { t } = useTranslation('bookings')
   const review = useReviewBooking(bookingId)
   const [rating, setRating] = useState(0)
@@ -26,8 +25,10 @@ export function ReviewForm({ bookingId, onDone }: { bookingId: string; onDone: (
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    review.mutate({ rating, comment: comment.trim() || null }, { onSuccess: onDone })
+    review.mutate({ rating, comment: comment.trim() || null })
   }
+
+  if (reviewed) return null
 
   return (
     <form
@@ -63,14 +64,7 @@ export function ReviewForm({ bookingId, onDone }: { bookingId: string; onDone: (
         maxLength={1000}
         onChange={(e) => setComment(e.target.value)}
       />
-      {review.isError && <ErrorMessage error={review.error} />}
-      <Button
-        type="submit"
-        variant="primary"
-        className="self-start"
-        disabled={rating === 0}
-        loading={review.isPending}
-      >
+      <Button type="submit" variant="primary" className="self-start" disabled={rating === 0}>
         {t('review.submit')}
       </Button>
     </form>

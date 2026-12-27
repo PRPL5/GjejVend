@@ -7,9 +7,9 @@ import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { api, unwrap } from '@/api/http'
 import type { components } from '@/api/generated/schema'
-import { SelectField, TextAreaField } from '@/components/Field'
+import { FieldError, SelectField, TextAreaField } from '@/components/Field'
 import { Sheet } from '@/components/Sheet'
-import { Button, ErrorNotice, Notice } from '@/components/ui'
+import { Button } from '@/components/ui'
 import { useSession } from '@/features/auth/session'
 
 type Category = components['schemas']['ReportCategory']
@@ -26,38 +26,34 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>
 
+const emptyReport: FormValues = { category: 'Inaccurate', description: '' }
+
 function useCreateReport() {
   return useMutation({
     mutationFn: (body: components['schemas']['CreateReportRequest']) =>
       unwrap(api.POST('/api/reports', { body })),
+    meta: { success: 'report.sent' },
   })
 }
 
-function ReportForm({ target, onClose }: { target: ReportTarget; onClose: () => void }) {
+function ReportForm({
+  draft,
+  onSend,
+  onClose,
+}: {
+  draft: FormValues
+  onSend: (values: FormValues) => void
+  onClose: () => void
+}) {
   const { t } = useTranslation()
-  const create = useCreateReport()
   const {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<FormValues>({
-    resolver: zodResolver(schema),
-    defaultValues: { category: 'Inaccurate', description: '' },
-  })
-
-  const submit = handleSubmit((values) => create.mutate({ ...target, ...values }))
-
-  if (create.isSuccess) {
-    return (
-      <div className="flex flex-col gap-4">
-        <Notice tone="success">{t('report.sent')}</Notice>
-        <Button onClick={onClose}>{t('common.close')}</Button>
-      </div>
-    )
-  }
+  } = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: draft })
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <form onSubmit={handleSubmit(onSend)} className="flex flex-col gap-4">
       <SelectField label={t('report.category')} {...register('category')}>
         {categories.map((category) => (
           <option key={category} value={category}>
@@ -72,17 +68,10 @@ function ReportForm({ target, onClose }: { target: ReportTarget; onClose: () => 
           aria-invalid={errors.description ? true : undefined}
           {...register('description')}
         />
-        {errors.description ? (
-          <p role="alert" className="text-sm font-medium text-danger">
-            {t('report.descriptionRequired')}
-          </p>
-        ) : null}
+        {errors.description ? <FieldError>{t('report.descriptionRequired')}</FieldError> : null}
       </div>
-      <ErrorNotice error={create.error} />
       <div className="flex flex-col gap-2 sm:flex-row-reverse sm:justify-start">
-        <Button type="submit" loading={create.isPending}>
-          {t('report.submit')}
-        </Button>
+        <Button type="submit">{t('report.submit')}</Button>
         <Button variant="ghost" onClick={onClose}>
           {t('common.cancel')}
         </Button>
@@ -93,10 +82,26 @@ function ReportForm({ target, onClose }: { target: ReportTarget; onClose: () => 
 
 export function ReportButton({ target }: { target: ReportTarget }) {
   const { t } = useTranslation()
+  const create = useCreateReport()
   const [open, setOpen] = useState(false)
+  const [draft, setDraft] = useState(emptyReport)
   const signedIn = useSession((state) => state.session !== null)
 
   if (!signedIn) return null
+
+  function send(values: FormValues) {
+    setOpen(false)
+    setDraft(emptyReport)
+    create.mutate(
+      { ...target, ...values },
+      {
+        onError: () => {
+          setDraft(values)
+          setOpen(true)
+        },
+      },
+    )
+  }
 
   return (
     <>
@@ -109,7 +114,7 @@ export function ReportButton({ target }: { target: ReportTarget }) {
         {t('report.button')}
       </Button>
       <Sheet open={open} title={t('report.title')} onClose={() => setOpen(false)}>
-        <ReportForm target={target} onClose={() => setOpen(false)} />
+        <ReportForm draft={draft} onSend={send} onClose={() => setOpen(false)} />
       </Sheet>
     </>
   )

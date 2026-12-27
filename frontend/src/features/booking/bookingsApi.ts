@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, unwrap } from '@/api/http'
 import type { components } from '@/api/generated/schema'
 import { useSession } from '@/features/auth/session'
+import { change, useOptimisticMutation } from '@/lib/optimistic'
+import { editList, usePagedList, type Paged } from '@/lib/paging'
 
 export type Schemas = components['schemas']
 
@@ -33,17 +35,21 @@ export type OwnerReview = Loaded<
 export type Favorite = Loaded<Schemas['FavoriteView'], 'neighbourhood' | 'ratingAverage'>
 export type Notification = Loaded<Schemas['NotificationView'], 'entityType' | 'entityId' | 'readAt'>
 export type ExtensionCheckout = Loaded<Schemas['ExtendBookingResult'], 'checkoutUrl'>
-export type NotificationList = { items: Notification[]; unreadCount: number }
 
 const keys = {
   bookings: ['bookings'] as const,
-  ticket: (id: string) => ['bookings', id] as const,
+  bookingLists: ['bookings', 'list'] as const,
+  ticket: (id: string) => ['bookings', 'ticket', id] as const,
   preview: (locationId: string, startsAt: string, endsAt: string) =>
     ['preview', locationId, startsAt, endsAt] as const,
-  arrivals: (from: string, to: string) => ['arrivals', from, to] as const,
+  arrivals: ['arrivals'] as const,
   ownerReviews: ['owner-reviews'] as const,
   notifications: ['notifications'] as const,
+  notificationList: ['notifications', 'list'] as const,
+  unreadNotifications: ['notifications', 'unread'] as const,
   favorites: ['favorites'] as const,
+  favoriteList: ['favorites', 'list'] as const,
+  favorite: (locationId: string) => ['favorites', 'status', locationId] as const,
 }
 
 const TICKET_STORAGE_PREFIX = 'gjejvend:ticket:'
@@ -107,17 +113,21 @@ export function useCreateBooking() {
     onSuccess: (ticket) => {
       saveTicket(ticket)
       queryClient.setQueryData(keys.ticket(ticket.id), ticket)
-      void queryClient.invalidateQueries({ queryKey: keys.bookings, exact: true })
+      void queryClient.invalidateQueries({ queryKey: keys.bookingLists })
     },
+    meta: { ownErrors: true },
   })
 }
 
-export function useMyBookings() {
-  return useQuery({
-    queryKey: keys.bookings,
-    queryFn: () => unwrap(api.GET('/bookings')) as Promise<BookingSummary[]>,
-    enabled: useSignedIn(),
-  })
+export function useMyBookings(open: boolean) {
+  return usePagedList(
+    [...keys.bookingLists, open ? 'open' : 'past'],
+    (paging) =>
+      unwrap(api.GET('/bookings', { params: { query: { open, ...paging } } })) as Promise<
+        Paged<BookingSummary>
+      >,
+    { enabled: useSignedIn() },
+  )
 }
 
 export function useTicket(id: string) {
@@ -143,7 +153,7 @@ function useTicketMutation<TBody, TResult>(id: string, run: (body: TBody) => Pro
     mutationFn: run,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: keys.bookings })
-      void queryClient.invalidateQueries({ queryKey: ['arrivals'] })
+      void queryClient.invalidateQueries({ queryKey: keys.arrivals })
       void queryClient.invalidateQueries({ queryKey: keys.notifications })
     },
     onError: () => void queryClient.invalidateQueries({ queryKey: keys.ticket(id) }),
@@ -172,30 +182,39 @@ export function useCancelBooking(id: string) {
 }
 
 export function useReviewBooking(id: string) {
-  return useTicketMutation(id, (body: Schemas['ReviewRequest']) =>
-    unwrap(api.POST('/bookings/{id}/review', { params: { path: { id } }, body })),
-  )
+  return useOptimisticMutation({
+    mutationKey: keys.ticket(id),
+    mutationFn: (body: Schemas['ReviewRequest']) =>
+      unwrap(api.POST('/bookings/{id}/review', { params: { path: { id } }, body })),
+    changes: () => [change<Ticket>(keys.ticket(id), (ticket) => ({ ...ticket, hasReview: true }))],
+    refresh: [keys.ticket(id)],
+    meta: { success: 'bookings:review.thanks' },
+  })
 }
 
 export function useArrivals(from: string, to: string) {
-  return useQuery({
-    queryKey: keys.arrivals(from, to),
-    queryFn: () =>
-      unwrap(api.GET('/owner/arrivals', { params: { query: { From: from, To: to } } })) as Promise<
-        Arrival[]
-      >,
-    enabled: useSignedIn(),
-    refetchInterval: 30_000,
-  })
+  return usePagedList(
+    [...keys.arrivals, from, to],
+    (paging) =>
+      unwrap(
+        api.GET('/owner/arrivals', { params: { query: { From: from, To: to, ...paging } } }),
+      ) as Promise<Paged<Arrival>>,
+    { enabled: useSignedIn(), refetchInterval: 30_000 },
+  )
 }
 
 type DeskAction =
   | { kind: 'check-in' | 'check-out'; bookingId: string }
   | { kind: 'scan-in' | 'scan-out'; locationId: string; token: string }
 
+const deskStatuses: Record<string, BookingStatus> = {
+  'check-in': 'Active',
+  'check-out': 'Completed',
+}
+
 export function useDeskAction() {
-  const queryClient = useQueryClient()
-  return useMutation({
+  return useOptimisticMutation({
+    mutationKey: keys.arrivals,
     mutationFn: (action: DeskAction): Promise<Arrival> => {
       switch (action.kind) {
         case 'check-in':
@@ -220,62 +239,135 @@ export function useDeskAction() {
           ) as Promise<Arrival>
       }
     },
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['arrivals'] }),
+    changes: (action) => {
+      if (!('bookingId' in action)) return []
+      const status = deskStatuses[action.kind]!
+      return [
+        change(
+          keys.arrivals,
+          editList<Arrival>((arrivals) =>
+            arrivals.map((arrival) =>
+              arrival.id === action.bookingId ? { ...arrival, status } : arrival,
+            ),
+          ),
+        ),
+      ]
+    },
+    refresh: [keys.arrivals],
   })
 }
 
 export function useOwnerReviews() {
-  return useQuery({
-    queryKey: keys.ownerReviews,
-    queryFn: () => unwrap(api.GET('/owner/reviews')) as Promise<OwnerReview[]>,
-    enabled: useSignedIn(),
-  })
+  return usePagedList(
+    keys.ownerReviews,
+    (paging) =>
+      unwrap(api.GET('/owner/reviews', { params: { query: paging } })) as Promise<
+        Paged<OwnerReview>
+      >,
+    { enabled: useSignedIn() },
+  )
 }
 
 export function useRespondToReview() {
-  const queryClient = useQueryClient()
-  return useMutation({
+  return useOptimisticMutation({
+    mutationKey: keys.ownerReviews,
     mutationFn: ({ id, response }: { id: string; response: string }) =>
       unwrap(api.POST('/reviews/{id}/response', { params: { path: { id } }, body: { response } })),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: keys.ownerReviews }),
+    changes: ({ id, response }) => [
+      change(
+        keys.ownerReviews,
+        editList<OwnerReview>((reviews) =>
+          reviews.map((review) =>
+            review.id === id ? { ...review, providerResponse: response } : review,
+          ),
+        ),
+      ),
+    ],
+    refresh: [keys.ownerReviews],
   })
 }
 
 export function useNotifications() {
-  return useQuery({
-    queryKey: keys.notifications,
-    queryFn: () => unwrap(api.GET('/me/notifications')) as Promise<NotificationList>,
+  return usePagedList(
+    keys.notificationList,
+    (paging) =>
+      unwrap(api.GET('/me/notifications', { params: { query: paging } })) as Promise<
+        Paged<Notification>
+      >,
+    { enabled: useSignedIn(), refetchInterval: 60_000 },
+  )
+}
+
+export function useUnreadCount() {
+  const unread = useQuery({
+    queryKey: keys.unreadNotifications,
+    queryFn: () => unwrap(api.GET('/me/notifications/unread-count')),
     enabled: useSignedIn(),
     refetchInterval: 60_000,
   })
+  return unread.data?.count ?? 0
 }
 
 export function useMarkNotificationsRead() {
-  const queryClient = useQueryClient()
-  return useMutation({
+  return useOptimisticMutation({
+    mutationKey: keys.notifications,
     mutationFn: (id: string | null) =>
       id
         ? unwrap(api.POST('/me/notifications/{id}/read', { params: { path: { id } } }))
         : unwrap(api.POST('/me/notifications/read-all')),
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: keys.notifications }),
+    changes: (id) => [
+      change(
+        keys.notificationList,
+        editList<Notification>((items) =>
+          items.map((item) =>
+            id === null || item.id === id
+              ? { ...item, readAt: item.readAt ?? new Date().toISOString() }
+              : item,
+          ),
+        ),
+      ),
+      change<Schemas['UnreadNotifications']>(keys.unreadNotifications, ({ count = 0 }) => ({
+        count: id === null ? 0 : Math.max(0, count - 1),
+      })),
+    ],
+    refresh: [keys.notifications],
   })
 }
 
 export function useFavorites() {
+  return usePagedList(
+    keys.favoriteList,
+    (paging) =>
+      unwrap(api.GET('/me/favorites', { params: { query: paging } })) as Promise<Paged<Favorite>>,
+    { enabled: useSignedIn() },
+  )
+}
+
+export function useIsFavorite(locationId: string) {
   return useQuery({
-    queryKey: keys.favorites,
-    queryFn: () => unwrap(api.GET('/me/favorites')) as Promise<Favorite[]>,
+    queryKey: keys.favorite(locationId),
+    queryFn: () =>
+      unwrap(api.GET('/me/favorites/{locationId}', { params: { path: { locationId } } })),
     enabled: useSignedIn(),
   })
 }
 
 export function useToggleFavorite() {
-  const queryClient = useQueryClient()
-  return useMutation({
+  return useOptimisticMutation({
+    mutationKey: keys.favorites,
     mutationFn: ({ locationId, saved }: { locationId: string; saved: boolean }) =>
       saved
         ? unwrap(api.DELETE('/me/favorites/{locationId}', { params: { path: { locationId } } }))
         : unwrap(api.PUT('/me/favorites/{locationId}', { params: { path: { locationId } } })),
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: keys.favorites }),
+    changes: ({ locationId, saved }) => [
+      change(
+        keys.favoriteList,
+        editList<Favorite>((items) =>
+          saved ? items.filter((item) => item.locationId !== locationId) : items,
+        ),
+      ),
+      change<Schemas['FavoriteStatus']>(keys.favorite(locationId), () => ({ saved: !saved })),
+    ],
+    refresh: [keys.favorites],
   })
 }

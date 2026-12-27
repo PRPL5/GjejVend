@@ -11,7 +11,7 @@ public interface IUserRoleRepository
 {
     Task<IReadOnlyList<Role>> GetRolesAsync(Guid userId, CancellationToken ct = default);
 
-    Task<IReadOnlyList<RoleUser>> SearchUsersAsync(string? query, int limit, CancellationToken ct = default);
+    Task<PagedResult<RoleUser>> SearchUsersAsync(string? query, PageRequest paging, CancellationToken ct = default);
 
     Task<RoleUser?> FindUserAsync(Guid userId, CancellationToken ct = default);
 
@@ -32,7 +32,7 @@ public sealed class UserRoleRepository(GjejVendDbContext db) : IUserRoleReposito
             .Select(r => r.Role)
             .ToListAsync(ct);
 
-    public async Task<IReadOnlyList<RoleUser>> SearchUsersAsync(string? query, int limit, CancellationToken ct = default)
+    public async Task<PagedResult<RoleUser>> SearchUsersAsync(string? query, PageRequest paging, CancellationToken ct = default)
     {
         var profiles = db.Set<Profile>().AsNoTracking().Where(p => p.Status != AccountStatus.Deleted);
         if (!string.IsNullOrWhiteSpace(query))
@@ -44,20 +44,16 @@ public sealed class UserRoleRepository(GjejVendDbContext db) : IUserRoleReposito
         }
 
         var found = await profiles
-            .OrderBy(p => p.Email)
-            .Take(limit)
-            .Select(p => new { p.Id, p.Email, p.FirstName, p.LastName, p.Status })
-            .ToListAsync(ct);
-        var ids = found.Select(p => p.Id).ToList();
+            .OrderBy(p => p.Email).ThenBy(p => p.Id)
+            .ToPageAsync(page => page.Select(p => new { p.Id, p.Email, p.FirstName, p.LastName, p.Status }), paging, ct);
+        var ids = found.Items.Select(p => p.Id).ToList();
         var roles = await db.Set<UserRole>().AsNoTracking()
             .Where(r => ids.Contains(r.UserId))
             .Select(r => new { r.UserId, r.Role })
             .ToListAsync(ct);
 
-        return found
-            .Select(p => new RoleUser(p.Id, p.Email, p.FirstName, p.LastName, p.Status,
-                roles.Where(r => r.UserId == p.Id).Select(r => r.Role).Order().ToList()))
-            .ToList();
+        return found.Map(p => new RoleUser(p.Id, p.Email, p.FirstName, p.LastName, p.Status,
+            roles.Where(r => r.UserId == p.Id).Select(r => r.Role).Order().ToList()));
     }
 
     public async Task<RoleUser?> FindUserAsync(Guid userId, CancellationToken ct = default)

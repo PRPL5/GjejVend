@@ -17,9 +17,9 @@ async function call(method, path, body) {
   return text ? JSON.parse(text) : null
 }
 
-const mine = await (await fetch('http://localhost:5185/api/listings/mine', { headers: { Authorization: `Bearer ${access_token}` } })).json().catch(() => [])
-if (!mine.length) await call('POST', '/api/providers', { providerType: 'Individual', displayName: 'Test Provider One', contactEmail: user.email })
-const lot = mine[0] ?? await call('POST', '/api/listings', {
+const mine = await (await fetch('http://localhost:5185/api/listings/mine', { headers: { Authorization: `Bearer ${access_token}` } })).json().catch(() => ({}))
+if (!mine.items?.length) await call('POST', '/api/providers', { providerType: 'Individual', displayName: 'Test Provider One', contactEmail: user.email })
+const lot = mine.items?.[0] ?? await call('POST', '/api/listings', {
   name: 'Test Parking Qendra', description: 'Local test lot', addressLine: 'Sheshi Nena Tereze 1', city: 'Prishtina',
   latitude: 42.6629, longitude: 21.1655, parkingType: 'OutdoorLot', inventoryMode: 'Capacity', totalCapacity: 10,
 })

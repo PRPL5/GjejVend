@@ -14,12 +14,17 @@ public sealed record NotificationView(
     DateTime? ReadAt,
     DateTime CreatedAt);
 
-public sealed record NotificationList(IReadOnlyList<NotificationView> Items, int UnreadCount);
+public sealed record UnreadNotifications(int Count);
+
+public sealed record FavoriteStatus(bool Saved);
 
 public sealed class FavoriteService(IFavoriteRepository favorites, ICurrentUser currentUser)
 {
-    public Task<IReadOnlyList<FavoriteView>> ListAsync(CancellationToken cancellationToken) =>
-        favorites.ListAsync(currentUser.RequireId(), cancellationToken);
+    public Task<PagedResult<FavoriteView>> ListAsync(PageRequest paging, CancellationToken cancellationToken) =>
+        favorites.ListAsync(currentUser.RequireId(), paging, cancellationToken);
+
+    public async Task<FavoriteStatus> GetStatusAsync(Guid locationId, CancellationToken cancellationToken) =>
+        new(await favorites.IsSavedAsync(currentUser.RequireId(), locationId, cancellationToken));
 
     public async Task AddAsync(Guid locationId, CancellationToken cancellationToken)
     {
@@ -37,18 +42,12 @@ public sealed class FavoriteService(IFavoriteRepository favorites, ICurrentUser 
 
 public sealed class NotificationService(INotificationRepository notifications, ICurrentUser currentUser, TimeProvider time)
 {
-    private const int PageSize = 50;
+    public async Task<PagedResult<NotificationView>> ListAsync(PageRequest paging, CancellationToken cancellationToken) =>
+        (await notifications.ListAsync(currentUser.RequireId(), paging, cancellationToken))
+            .Map(n => new NotificationView(n.Id, n.Type, n.Title, n.Body, n.EntityType, n.EntityId, n.ReadAt, n.CreatedAt));
 
-    public async Task<NotificationList> ListAsync(CancellationToken cancellationToken)
-    {
-        var userId = currentUser.RequireId();
-        var items = await notifications.ListAsync(userId, PageSize, cancellationToken);
-        var unread = await notifications.CountUnreadAsync(userId, cancellationToken);
-
-        return new NotificationList(
-            items.Select(n => new NotificationView(n.Id, n.Type, n.Title, n.Body, n.EntityType, n.EntityId, n.ReadAt, n.CreatedAt)).ToList(),
-            unread);
-    }
+    public async Task<UnreadNotifications> CountUnreadAsync(CancellationToken cancellationToken) =>
+        new(await notifications.CountUnreadAsync(currentUser.RequireId(), cancellationToken));
 
     public async Task MarkReadAsync(Guid notificationId, CancellationToken cancellationToken)
     {

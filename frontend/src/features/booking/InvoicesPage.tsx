@@ -1,7 +1,7 @@
 import { ExternalLink, FileText } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Button, ErrorNotice, Loading, PageShell } from '@/components/ui'
-import { EmptyState } from '@/components/Feedback'
+import { Button, Loading, MoreButton, PageShell } from '@/components/ui'
+import { EmptyState, LoadError } from '@/components/Feedback'
 import { formatDate, formatMoney } from '@/lib/format'
 import { useOpenInvoice, usePaidBookings } from './api'
 
@@ -27,7 +27,6 @@ export function InvoiceButton({ bookingId, paymentId }: { bookingId: string; pay
         {invoice.isPending ? t('common.loading') : t('invoices.open')}
         {!invoice.isPending && <ExternalLink aria-hidden className="size-4" />}
       </Button>
-      {invoice.isError ? <ErrorNotice error={invoice.error} /> : null}
       {invoice.isSuccess && invoice.data.pdfUrl ? (
         <a
           className="text-sm font-medium"
@@ -49,13 +48,13 @@ export function InvoicesPage() {
   return (
     <PageShell title={t('invoices.title')}>
       {bookings.isPending ? <Loading /> : null}
-      <ErrorNotice error={bookings.error} />
-      {bookings.data?.length === 0 ? (
+      <LoadError query={bookings} />
+      {bookings.data?.items.length === 0 ? (
         <EmptyState icon={FileText}>{t('invoices.empty')}</EmptyState>
       ) : null}
-      {bookings.data?.length ? (
+      {bookings.data?.items.length ? (
         <ul className="rounded-card bg-surface px-5 shadow-sh-1 sm:px-6">
-          {bookings.data.map((booking) => (
+          {bookings.data.items.map((booking) => (
             <li
               key={booking.paymentId}
               className="flex flex-wrap items-center justify-between gap-4 border-b border-line py-4 last:border-0"
@@ -79,6 +78,7 @@ export function InvoicesPage() {
           ))}
         </ul>
       ) : null}
+      <MoreButton list={bookings} />
     </PageShell>
   )
 }

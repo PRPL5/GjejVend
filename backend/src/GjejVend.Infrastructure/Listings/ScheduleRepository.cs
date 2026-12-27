@@ -12,7 +12,8 @@ public interface IScheduleRepository
 
     Task ReplaceHoursAsync(Guid locationId, IReadOnlyList<DayHours> days, CancellationToken ct = default);
 
-    Task<IReadOnlyList<AvailabilityOverride>> ListOverridesAsync(Guid locationId, DateTime endingAfter, CancellationToken ct = default);
+    Task<PagedResult<AvailabilityOverride>> ListOverridesAsync(
+        Guid locationId, DateTime endingAfter, PageRequest paging, CancellationToken ct = default);
 
     Task<AvailabilityOverride?> FindOverrideAsync(Guid locationId, Guid overrideId, CancellationToken ct = default);
 
@@ -53,12 +54,12 @@ public sealed class ScheduleRepository(GjejVendDbContext db) : IScheduleReposito
         }
     }
 
-    public async Task<IReadOnlyList<AvailabilityOverride>> ListOverridesAsync(
-        Guid locationId, DateTime endingAfter, CancellationToken ct = default) =>
-        await db.Set<AvailabilityOverride>().AsNoTracking()
+    public Task<PagedResult<AvailabilityOverride>> ListOverridesAsync(
+        Guid locationId, DateTime endingAfter, PageRequest paging, CancellationToken ct = default) =>
+        db.Set<AvailabilityOverride>().AsNoTracking()
             .Where(o => o.LocationId == locationId && o.EndsAt > endingAfter)
-            .OrderBy(o => o.StartsAt)
-            .ToListAsync(ct);
+            .OrderBy(o => o.StartsAt).ThenBy(o => o.Id)
+            .ToPageAsync(paging, ct);
 
     public Task<AvailabilityOverride?> FindOverrideAsync(Guid locationId, Guid overrideId, CancellationToken ct = default) =>
         db.Set<AvailabilityOverride>().FirstOrDefaultAsync(o => o.Id == overrideId && o.LocationId == locationId, ct);

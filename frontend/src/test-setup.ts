@@ -1,5 +1,9 @@
 import '@testing-library/jest-dom/vitest'
 import '@/i18n'
+import { afterEach } from 'vitest'
+import { useToasts } from '@/lib/toast'
+
+afterEach(() => useToasts.setState({ toasts: [] }))
 
 HTMLDialogElement.prototype.showModal ??= function showModal(this: HTMLDialogElement) {
   this.open = true

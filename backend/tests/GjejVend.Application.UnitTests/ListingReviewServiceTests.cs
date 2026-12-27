@@ -31,7 +31,7 @@ public sealed class ListingReviewServiceTests
         };
         _ownership.RequireOwnedLotAsync(lot.Id, Arg.Any<CancellationToken>()).Returns(lot);
         _schedule.GetHoursAsync(lot.Id, Arg.Any<CancellationToken>()).Returns(hours ? [new OperatingHours { LocationId = lot.Id, Weekday = 1 }] : []);
-        _rates.ListLotRatesAsync(lot.Id, Arg.Any<CancellationToken>()).Returns(rate ? [new ParkingRate { LocationId = lot.Id, HourlyRate = 1m }] : []);
+        _rates.HasLotRateAsync(lot.Id, Arg.Any<CancellationToken>()).Returns(rate);
         return lot;
     }
 

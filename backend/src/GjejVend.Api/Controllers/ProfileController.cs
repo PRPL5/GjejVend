@@ -1,4 +1,5 @@
 using GjejVend.Application.Identity;
+using GjejVend.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -25,8 +26,8 @@ public sealed class ProfileController(IProfileService profiles) : ControllerBase
     }
 
     [HttpGet("vehicles")]
-    public async Task<ActionResult<IReadOnlyList<VehicleResponse>>> ListVehicles(CancellationToken ct) =>
-        Ok(await profiles.ListVehiclesAsync(ct));
+    public async Task<ActionResult<PagedResult<VehicleResponse>>> ListVehicles([FromQuery] PageRequest paging, CancellationToken ct) =>
+        Ok(await profiles.ListVehiclesAsync(paging, ct));
 
     [HttpPost("vehicles")]
     public async Task<ActionResult<VehicleResponse>> AddVehicle(VehicleRequest request, CancellationToken ct)

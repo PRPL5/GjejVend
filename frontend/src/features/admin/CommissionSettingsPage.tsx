@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, ErrorNotice, Loading, Notice, PageShell, Stat } from '@/components/ui'
-import { SelectField, TextField } from '@/components/Field'
+import { Button, Card, Loading, PageShell, Stat } from '@/components/ui'
+import { LoadError } from '@/components/Feedback'
+import { FieldError, SelectField, TextField } from '@/components/Field'
 import { formatMoney } from '@/lib/format'
 import { AdminNav } from './AdminNav'
 import {
@@ -17,14 +18,9 @@ export function parsePercent(input: string): number | null {
   return Math.round(value * 100) / 10_000
 }
 
-function CommissionForm({
-  rate,
-  save,
-}: {
-  rate: number
-  save: ReturnType<typeof useSetCommissionRate>
-}) {
+function CommissionForm({ rate }: { rate: number }) {
   const { t } = useTranslation()
+  const save = useSetCommissionRate()
   const [value, setValue] = useState(String(Math.round(rate * 10_000) / 100))
   const [invalid, setInvalid] = useState(false)
 
@@ -48,14 +44,8 @@ function CommissionForm({
         />
         <p className="text-sm text-ink-2">{t('admin.commissionHelp')}</p>
       </div>
-      {invalid ? (
-        <p role="alert" className="text-sm font-medium text-danger">
-          {t('admin.invalidRate')}
-        </p>
-      ) : null}
-      <ErrorNotice error={save.error} />
-      {save.isSuccess ? <Notice tone="success">{t('admin.saved')}</Notice> : null}
-      <Button type="submit" className="self-start" loading={save.isPending}>
+      {invalid ? <FieldError>{t('admin.invalidRate')}</FieldError> : null}
+      <Button type="submit" className="self-start">
         {t('common.save')}
       </Button>
     </form>
@@ -71,7 +61,6 @@ function RefundPolicyForm({ current, options }: { current: string; options: stri
       <SelectField
         label={t('admin.refundPolicy')}
         value={current}
-        disabled={save.isPending}
         onChange={(event) => save.mutate(event.target.value)}
       >
         {options.map((policy) => (
@@ -80,7 +69,6 @@ function RefundPolicyForm({ current, options }: { current: string; options: stri
           </option>
         ))}
       </SelectField>
-      <ErrorNotice error={save.error} />
     </div>
   )
 }
@@ -88,7 +76,6 @@ function RefundPolicyForm({ current, options }: { current: string; options: stri
 export function CommissionSettingsPage() {
   const { t } = useTranslation()
   const settings = useAdminSettings()
-  const saveCommission = useSetCommissionRate()
   const [now] = useState(() => new Date())
   const summary = useCommissionSummary(
     new Date(now.getTime() - 30 * 86_400_000).toISOString(),
@@ -99,14 +86,13 @@ export function CommissionSettingsPage() {
     <PageShell title={t('admin.settingsTitle')}>
       <AdminNav />
       {settings.isPending ? <Loading /> : null}
-      <ErrorNotice error={settings.error} />
+      <LoadError query={settings} />
 
       {settings.data ? (
         <Card>
           <CommissionForm
             key={settings.data.commissionRate}
             rate={settings.data.commissionRate ?? 0}
-            save={saveCommission}
           />
           <div className="border-t border-line pt-4">
             <RefundPolicyForm
@@ -121,7 +107,7 @@ export function CommissionSettingsPage() {
         <h2 className="font-display text-xl font-extrabold tracking-[-0.02em]">
           {t('admin.last30')}
         </h2>
-        <ErrorNotice error={summary.error} />
+        <LoadError query={summary} />
         {summary.data ? (
           <dl className="grid grid-cols-2 gap-x-6 gap-y-6 rounded-card bg-surface p-5 shadow-sh-2 sm:grid-cols-4 sm:p-6">
             <Stat

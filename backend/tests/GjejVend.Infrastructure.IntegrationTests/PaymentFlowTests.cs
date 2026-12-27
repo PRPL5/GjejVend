@@ -10,6 +10,8 @@ namespace GjejVend.Infrastructure.IntegrationTests;
 [Collection(DatabaseGroup.Name)]
 public sealed class PaymentFlowTests(DatabaseFixture database)
 {
+    private static readonly PageRequest AllRows = new() { PageSize = PageRequest.MaxPageSize };
+
     private readonly FakePaymentGateway _gateway = new("integration-secret");
 
     private sealed record TestUser(Guid? Id) : ICurrentUser;
@@ -271,14 +273,14 @@ public sealed class PaymentFlowTests(DatabaseFixture database)
         var payouts = Build(adminDb, admin, new FixedTimeProvider(DateTimeOffset.UtcNow.AddDays(2))).Payouts;
 
         var paid = await payouts.RecordAsync(providerId, today, today, "BANK-1");
-        var balance = (await payouts.BalancesAsync()).Single(row => row.ProviderId == providerId);
+        var balance = (await payouts.BalancesAsync(AllRows)).Items.Single(row => row.ProviderId == providerId);
 
         Assert.Equal(4.05m, paid.Amount);
         Assert.Equal("Paid", paid.Status);
         Assert.Equal(0m, balance.Balance);
-        Assert.Contains(await payouts.ListAsync(PayoutStatus.Paid), row => row.Id == paid.Id);
+        Assert.Contains((await payouts.ListAsync(PayoutStatus.Paid, AllRows)).Items, row => row.Id == paid.Id);
         await using var ownerDb = database.CreateContext(new TestUser(customer));
-        Assert.Empty(await Build(ownerDb, customer).Payouts.ListMineAsync());
+        Assert.Empty((await Build(ownerDb, customer).Payouts.ListMineAsync(AllRows)).Items);
         await Assert.ThrowsAsync<BusinessRuleException>(() => payouts.RecordAsync(providerId, today, today, "BANK-2"));
     }
 
@@ -333,7 +335,7 @@ public sealed class PaymentFlowTests(DatabaseFixture database)
 
         Assert.Equal(4.05m, first.Amount);
         Assert.Equal(4.05m, second.Amount);
-        Assert.Equal(0m, (await payouts.BalancesAsync()).Single(row => row.ProviderId == providerId).Balance);
+        Assert.Equal(0m, (await payouts.BalancesAsync(AllRows)).Items.Single(row => row.ProviderId == providerId).Balance);
     }
 
     [Fact]

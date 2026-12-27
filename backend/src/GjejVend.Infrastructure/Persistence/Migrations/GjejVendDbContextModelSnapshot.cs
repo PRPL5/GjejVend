@@ -1092,6 +1092,9 @@ namespace GjejVend.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_audit_logs");
 
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_audit_logs_created_at");
+
                     b.HasIndex("ActorId", "CreatedAt")
                         .HasDatabaseName("ix_audit_logs_actor_id_created_at");
 
@@ -1420,8 +1423,8 @@ namespace GjejVend.Infrastructure.Persistence.Migrations
                     b.HasIndex("BookingId")
                         .HasDatabaseName("ix_payments_booking_id");
 
-                    b.HasIndex("CustomerId")
-                        .HasDatabaseName("ix_payments_customer_id");
+                    b.HasIndex("CustomerId", "PaidAt")
+                        .HasDatabaseName("ix_payments_customer_id_paid_at");
 
                     b.HasIndex("Provider", "ProviderReference")
                         .IsUnique()

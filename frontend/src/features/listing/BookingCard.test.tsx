@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
-import { json, mockApi, renderWithProviders, route } from '@/test-utils'
+import { json, mockApi, paged, renderWithProviders, route } from '@/test-utils'
 import { BookingCard, initialStay, nextQuarter } from './BookingCard'
 import { LotArrival, LotReviews } from './LotAbout'
 
@@ -81,15 +81,17 @@ test('arrival steps are shown one per line, and the newest review with the owner
         arrivalInstructions: 'Hyr nga rruga anësore.\nParko majtas.',
       })
     if (route(request, 'GET', '/reviews'))
-      return json([
-        {
-          id: 'r1',
-          rating: 4,
-          comment: 'Shumë afër qendrës.',
-          providerResponse: 'Faleminderit!',
-          createdAt: '2026-12-01T10:00:00Z',
-        },
-      ])
+      return json(
+        paged([
+          {
+            id: 'r1',
+            rating: 4,
+            comment: 'Shumë afër qendrës.',
+            providerResponse: 'Faleminderit!',
+            createdAt: '2026-12-01T10:00:00Z',
+          },
+        ]),
+      )
     return undefined
   })
   renderWithProviders(
@@ -114,7 +116,7 @@ test('three reviews show first and the button opens five more at a time', async 
     comment: `Koment ${index + 1}`,
     createdAt: '2026-12-20T10:00:00Z',
   }))
-  mockApi((request) => (route(request, 'GET', '/reviews') ? json(all) : undefined))
+  mockApi((request) => (route(request, 'GET', '/reviews') ? json(paged(all)) : undefined))
   renderWithProviders(<LotReviews locationId="l1" />)
 
   const shown = () => screen.getAllByRole('article').map((review) => review.textContent)
@@ -133,7 +135,11 @@ test('three reviews show first and the button opens five more at a time', async 
 test('three reviews or fewer need no button', async () => {
   mockApi((request) =>
     route(request, 'GET', '/reviews')
-      ? json([1, 2, 3].map((n) => ({ id: `r${n}`, rating: n, createdAt: '2026-12-20T10:00:00Z' })))
+      ? json(
+          paged(
+            [1, 2, 3].map((n) => ({ id: `r${n}`, rating: n, createdAt: '2026-12-20T10:00:00Z' })),
+          ),
+        )
       : undefined,
   )
   renderWithProviders(<LotReviews locationId="l1" />)

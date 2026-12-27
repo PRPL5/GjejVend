@@ -2,14 +2,15 @@ using GjejVend.Application.Common;
 using GjejVend.Application.Listings;
 using GjejVend.Domain.Listings;
 using GjejVend.Infrastructure.Listings;
+using GjejVend.Infrastructure.Persistence;
 
 namespace GjejVend.Application.UnitTests;
 
 internal sealed class FakeListingRepository(params string[] takenSlugs) : IListingRepository
 {
     public Task<ParkingLocation?> FindByIdAsync(Guid id, CancellationToken ct = default) => Task.FromResult<ParkingLocation?>(null);
-    public Task<IReadOnlyList<ParkingLocation>> ListByProviderAsync(Guid providerId, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<ParkingLocation>>([]);
+    public Task<PagedResult<ParkingLocation>> ListByProviderAsync(Guid providerId, PageRequest paging, CancellationToken ct = default) =>
+        Task.FromResult(new PagedResult<ParkingLocation>([], paging.Page, paging.PageSize, 0));
     public Task<bool> SlugExistsAsync(string slug, CancellationToken ct = default) => Task.FromResult(takenSlugs.Contains(slug));
     public Task<bool> HasOpenBookingsAsync(Guid locationId, DateTime now, CancellationToken ct = default) => Task.FromResult(false);
     public void Add(ParkingLocation location) { }
