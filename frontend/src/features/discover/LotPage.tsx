@@ -1,5 +1,5 @@
 import { ChevronLeft, Star } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { EmptyState, ErrorMessage } from '@/components/Feedback'
@@ -13,6 +13,7 @@ import { useCitySearch, type SearchHit } from '@/features/search/api'
 import { useLotLabels } from '@/features/search/labels'
 import { LotMap } from '@/features/search/LotMap'
 import { Gallery } from './Gallery'
+import { PriceBar } from './PriceBar'
 
 function LotDetail({ hit }: { hit: SearchHit }) {
   const { t } = useTranslation()
@@ -21,6 +22,7 @@ function LotDetail({ hit }: { hit: SearchHit }) {
   const [params] = useSearchParams()
   const query = params.toString()
   const hits = useMemo(() => [hit], [hit])
+  const bookingCard = useRef<HTMLElement>(null)
 
   return (
     <article className="flex flex-col gap-8">
@@ -83,7 +85,11 @@ function LotDetail({ hit }: { hit: SearchHit }) {
           />
         </div>
 
-        <aside className="flex flex-col gap-4 rounded-card bg-surface p-6 shadow-sh-2 lg:sticky lg:top-24">
+        <aside
+          ref={bookingCard}
+          tabIndex={-1}
+          className="flex scroll-mt-24 flex-col gap-4 rounded-card bg-surface p-6 shadow-sh-2 lg:sticky lg:top-24"
+        >
           <BookingCard
             locationId={hit.locationId}
             hourlyPrice={labels.price(hit)}
@@ -96,6 +102,7 @@ function LotDetail({ hit }: { hit: SearchHit }) {
           ) : null}
         </aside>
       </div>
+      <PriceBar price={labels.price(hit)} cardRef={bookingCard} />
     </article>
   )
 }

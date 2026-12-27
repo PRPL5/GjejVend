@@ -1,5 +1,6 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { act } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { json, mockApi, renderWithProviders, route } from '@/test-utils'
 import { HomePage } from './HomePage'
@@ -88,4 +89,40 @@ test('a car park page offers booking for the chosen time', async () => {
     'href',
     '/checkout/a?from=2026-12-06T10%3A00%3A00.000Z&to=2026-12-06T12%3A00%3A00.000Z',
   )
+})
+
+test('the price bar shows only while the booking card is out of view and leads to it', async () => {
+  let report: (visible: boolean) => void = () => {}
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+        report = (isIntersecting) => callback([{ isIntersecting }])
+      }
+      observe() {}
+      disconnect() {}
+    },
+  )
+  const scroll = vi.fn()
+  Element.prototype.scrollIntoView = scroll
+  mockApi((request) => (route(request, 'GET', '/api/search') ? json(lots) : undefined))
+  const { Routes, Route } = await import('react-router-dom')
+  renderWithProviders(
+    <Routes>
+      <Route path="/parking/:locationId" element={<LotPage />} />
+    </Routes>,
+    '/parking/a',
+  )
+  await screen.findByRole('heading', { name: 'Parking Qendra' })
+  const bar = screen.getByRole('region', { name: 'Rezervo', hidden: true })
+  expect(bar).toHaveAttribute('inert')
+
+  act(() => report(false))
+  expect(bar).not.toHaveAttribute('inert')
+  expect(bar).toHaveTextContent('1,00 €')
+  await userEvent.click(within(bar).getByRole('button', { name: 'Rezervo' }))
+  expect(scroll).toHaveBeenCalled()
+
+  act(() => report(true))
+  expect(bar).toHaveAttribute('inert')
 })
