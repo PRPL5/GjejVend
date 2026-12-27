@@ -15,6 +15,7 @@ type Props = {
   selectedId?: string
   onSelect?: (hit: SearchHit) => void
   onMove?: (bounds: Bounds) => void
+  onPoint?: (hit?: SearchHit) => void
   me?: Point
   interactive?: boolean
   fitPadding?: { top: number; bottom: number; side: number }
@@ -126,6 +127,7 @@ export function LotMap({
   selectedId,
   onSelect,
   onMove,
+  onPoint,
   me,
   interactive = true,
   fitPadding,
@@ -155,7 +157,7 @@ export function LotMap({
   )
 
   return (
-    <div role="region" aria-label={label} className={`lot-map ${className}`}>
+    <div role="region" aria-label={label} className={`lot-map isolate ${className}`}>
       <MapContainer
         center={CITY_CENTER}
         zoom={14}
@@ -177,7 +179,12 @@ export function LotMap({
             icon={icons.get(hit.locationId)}
             keyboard={false}
             zIndexOffset={hit.locationId === selectedId ? 1000 : 0}
-            eventHandlers={onSelect ? { click: () => onSelect(hit) } : undefined}
+            eventHandlers={{
+              click: () => onSelect?.(hit),
+              mouseover: () => onPoint?.(hit),
+              mouseout: () => onPoint?.(),
+              mousedown: () => onPoint?.(),
+            }}
           />
         ))}
         {me ? <MyLocation position={me} /> : null}

@@ -155,7 +155,7 @@ export function ListingPage() {
           </div>
           <div className="flex flex-col gap-2">
             <p className="text-sm font-medium">{t('listing.pinHint')}</p>
-            <div className="lot-map h-80 overflow-hidden rounded-card">
+            <div className="lot-map isolate h-80 overflow-hidden rounded-card">
               <MapContainer center={CITY_CENTER} zoom={14} className="size-full">
                 <MapTiles />
                 <PickOnClick

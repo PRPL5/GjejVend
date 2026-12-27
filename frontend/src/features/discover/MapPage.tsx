@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { EmptyState, ErrorMessage } from '@/components/Feedback'
@@ -18,6 +18,9 @@ import { MapFilters, readFilters } from '@/features/search/MapFilters'
 import { useMyLocation } from '@/features/search/useMyLocation'
 
 type Sort = 'near' | 'cheap'
+
+const POINTING_DELAY_MS = 100
+const LIST_BESIDE_MAP = '(min-width: 64rem)'
 
 const chip = (on: boolean) =>
   `inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold transition-colors ${
@@ -57,6 +60,18 @@ export function MapPage() {
 
   function open(hit: SearchHit) {
     navigate(`${lotPath(hit)}${query}`, { state: { hit } })
+  }
+
+  const pointing = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  function pointAt(hit?: SearchHit) {
+    clearTimeout(pointing.current)
+    if (!hit) return
+    pointing.current = setTimeout(() => {
+      setSelectedId(hit.locationId)
+      if (window.matchMedia(LIST_BESIDE_MAP).matches)
+        document.getElementById(`lot-${hit.locationId}`)?.scrollIntoView({ block: 'nearest' })
+    }, POINTING_DELAY_MS)
   }
 
   function clearFilters() {
@@ -121,7 +136,7 @@ export function MapPage() {
           </EmptyState>
         ) : null}
 
-        <ul className="-mx-2 flex min-h-0 flex-col gap-1 overflow-y-auto px-2 pb-2">
+        <ul className="-mx-2 flex min-h-0 flex-col gap-1 overflow-y-auto px-2 pb-2 motion-safe:scroll-smooth">
           {hits.map((hit) => {
             const on = hit.locationId === selectedId
             return (
@@ -159,12 +174,13 @@ export function MapPage() {
           selectedId={selectedId}
           onSelect={open}
           onMove={setBounds}
+          onPoint={pointAt}
           me={me}
           label={t('discover.mapLabel')}
           className="absolute inset-0"
         />
         {selected ? (
-          <div className="absolute bottom-4 left-4 z-[600] flex w-[min(23.75rem,calc(100%-2rem))] flex-col gap-3 rounded-card bg-surface p-4 shadow-sh-2">
+          <div className="absolute bottom-4 left-4 z-10 flex w-[min(23.75rem,calc(100%-2rem))] flex-col gap-3 rounded-card bg-surface p-4 shadow-sh-2">
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 flex-col gap-1">
                 <span className="truncate font-semibold">{selected.name}</span>

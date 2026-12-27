@@ -10,6 +10,14 @@ HTMLDialogElement.prototype.close ??= function close(this: HTMLDialogElement) {
   this.dispatchEvent(new Event('close'))
 }
 
+window.matchMedia ??= () => ({ matches: false }) as MediaQueryList
+
+globalThis.IntersectionObserver ??= class IntersectionObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof IntersectionObserver
+
 globalThis.ResizeObserver ??= class ResizeObserver {
   observe() {}
   unobserve() {}

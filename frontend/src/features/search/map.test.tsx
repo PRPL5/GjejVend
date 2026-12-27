@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
@@ -13,17 +13,25 @@ vi.mock('./LotMap', () => ({
     hits,
     onSelect,
     onMove,
+    onPoint,
     me,
   }: {
     hits: SearchHit[]
     onSelect?: (hit: SearchHit) => void
     onMove?: (bounds: Bounds) => void
+    onPoint?: (hit?: SearchHit) => void
     me?: Point
   }) => (
     <div>
       {me ? <p>dot at {me.join(', ')}</p> : null}
       {hits.map((hit) => (
-        <button key={hit.locationId} type="button" onClick={() => onSelect?.(hit)}>
+        <button
+          key={hit.locationId}
+          type="button"
+          onClick={() => onSelect?.(hit)}
+          onMouseEnter={() => onPoint?.(hit)}
+          onMouseLeave={() => onPoint?.()}
+        >
           pin {hit.name}
         </button>
       ))}
@@ -222,4 +230,24 @@ test('without a location distances stay from the centre, also after moving the m
 
   await waitFor(() => expect(listed()[1]).toContain('3.8 km nga qendra'))
   expect(screen.queryByText(/dot at/)).not.toBeInTheDocument()
+})
+
+test('resting on a pin marks its row and brings it into view, passing over it does not', async () => {
+  const reveal = vi.fn()
+  Element.prototype.scrollIntoView = reveal
+  vi.stubGlobal('matchMedia', () => ({ matches: true }))
+  mockApi(searchBoth)
+  renderMap()
+  const row = (await screen.findByRole('link', { name: /Veternik/ })).closest('li')!
+  const pin = screen.getByRole('button', { name: 'pin Veternik' })
+
+  await userEvent.hover(pin)
+  await userEvent.unhover(pin)
+  await new Promise((done) => setTimeout(done, 150))
+  expect(reveal).not.toHaveBeenCalled()
+
+  await userEvent.hover(pin)
+  await waitFor(() => expect(reveal).toHaveBeenCalledWith({ block: 'nearest' }))
+  expect(reveal.mock.contexts[0]).toBe(row)
+  expect(within(row).getByRole('link')).toHaveClass('border-ink')
 })
