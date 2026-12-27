@@ -17,6 +17,7 @@ public static class DependencyInjection
                 .EnableRetryOnFailure()
                 .MigrationsHistoryTable("__EFMigrationsHistory", "private"))
             .AddInterceptors(provider.GetRequiredService<ActorConnectionInterceptor>()));
+        services.AddScoped<MigrationSeeder>();
 
         services.AddSingleton(payments);
         if (payments.UseStripe)

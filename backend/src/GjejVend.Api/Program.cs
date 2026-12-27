@@ -4,6 +4,7 @@ using GjejVend.Api.Workers;
 using GjejVend.Application;
 using GjejVend.Infrastructure.Bookings;
 using GjejVend.Infrastructure.Payments;
+using GjejVend.Infrastructure.Persistence;
 using Serilog;
 using Serilog.Events;
 using Serilog.Formatting.Compact;
@@ -91,6 +92,12 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health");
 
-app.Run();
+if (app.Configuration.GetValue("Database:MigrateOnStartup", true))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<MigrationSeeder>().SeedAsync();
+}
+
+await app.RunAsync();
 
 public partial class Program;

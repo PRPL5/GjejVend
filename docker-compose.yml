@@ -41,6 +41,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Default: ${API_CONNECTION_STRING:-Host=db;Port=5432;Database=gjejvend;Username=postgres;Password=gjejvend_dev}
+      Database__MigrateOnStartup: ${DATABASE_MIGRATE_ON_STARTUP:-true}
       Supabase__Url: ${SUPABASE_URL:-https://example.supabase.co}
       Stripe__SecretKey: ${STRIPE_SECRET_KEY:-}
       Stripe__WebhookSecret: ${STRIPE_WEBHOOK_SECRET:-}

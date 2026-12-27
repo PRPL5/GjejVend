@@ -41,6 +41,7 @@ public class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:Default", "Host=localhost;Database=unused;Username=unused;Password=unused");
         builder.UseSetting("Supabase:Url", "https://test-project.supabase.co");
         builder.UseSetting("Bookings:CloseOverdue", "false");
+        builder.UseSetting("Database:MigrateOnStartup", "false");
         builder.ConfigureTestServices(services =>
         {
             foreach (var worker in services.Where(d => d.ImplementationType == typeof(BookingLifecycleWorker)).ToList())
