@@ -1,8 +1,9 @@
 import { ImagePlus, Star } from 'lucide-react'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EmptyState, ErrorMessage } from '@/components/Feedback'
 import { Button, Loading } from '@/components/ui'
+import { PhotoViewer } from '@/features/discover/Gallery'
 import { photoUrl } from '@/features/search/api'
 import { useDeletePhoto, useLotPhotos, useSetPrimaryPhoto, useUploadPhoto } from '../lotsApi'
 import { SaveError, Section } from './Section'
@@ -16,6 +17,8 @@ export function PhotosSection({ locationId }: { locationId: string }) {
   const primary = useSetPrimaryPhoto(locationId)
   const remove = useDeletePhoto(locationId)
   const input = useRef<HTMLInputElement>(null)
+  const [viewing, setViewing] = useState<string | null>(null)
+  const urls = (photos.data ?? []).map(photoUrl).filter((url): url is string => url !== null)
   const full = (photos.data?.length ?? 0) >= MAX_PHOTOS
   const error = upload.error ?? primary.error ?? remove.error
 
@@ -36,14 +39,20 @@ export function PhotosSection({ locationId }: { locationId: string }) {
               <li key={photo.id} className="flex flex-col gap-2">
                 <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-paper-2">
                   {url ? (
-                    <img
-                      src={url}
-                      alt={t('photos.alt', { n: index + 1 })}
-                      className="size-full object-cover"
-                    />
+                    <button
+                      type="button"
+                      onClick={() => setViewing(url)}
+                      className="size-full cursor-zoom-in focus-visible:-outline-offset-4"
+                    >
+                      <img
+                        src={url}
+                        alt={t('photos.alt', { n: index + 1 })}
+                        className="size-full object-cover"
+                      />
+                    </button>
                   ) : null}
                   {photo.isPrimary ? (
-                    <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-ink px-2 py-1 text-xs font-bold text-surface">
+                    <span className="pointer-events-none absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-ink px-2 py-1 text-xs font-bold text-surface">
                       <Star aria-hidden className="size-3 fill-surface" />
                       {t('photos.primary')}
                     </span>
@@ -71,6 +80,15 @@ export function PhotosSection({ locationId }: { locationId: string }) {
             )
           })}
         </ul>
+      ) : null}
+
+      {viewing !== null ? (
+        <PhotoViewer
+          urls={urls}
+          name={t('edit.sections.photos')}
+          start={urls.indexOf(viewing)}
+          onClose={() => setViewing(null)}
+        />
       ) : null}
 
       {error ? <SaveError error={error} /> : null}

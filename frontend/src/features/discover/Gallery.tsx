@@ -8,7 +8,7 @@ const roundButton =
 
 type ViewerProps = { urls: string[]; name: string; start: number; onClose: () => void }
 
-function PhotoViewer({ urls, name, start, onClose }: ViewerProps) {
+export function PhotoViewer({ urls, name, start, onClose }: ViewerProps) {
   const { t } = useTranslation()
   const dialog = useRef<HTMLDialogElement>(null)
   const [index, setIndex] = useState(start)
