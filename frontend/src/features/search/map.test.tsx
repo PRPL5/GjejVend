@@ -251,3 +251,24 @@ test('resting on a pin marks its row and brings it into view, passing over it do
   expect(reveal.mock.contexts[0]).toBe(row)
   expect(within(row).getByRole('link')).toHaveClass('border-ink')
 })
+
+test('tapping the handle raises the list, lowers it out of the way and brings it back', async () => {
+  mockApi(searchBoth)
+  renderMap()
+  await screen.findByRole('link', { name: /Veternik/ })
+  const panel = screen.getByRole('main')
+  const list = screen.getByRole('list').parentElement!
+  const heightAfter = async (name: string) => {
+    await userEvent.click(screen.getByRole('button', { name }))
+    return panel.style.getPropertyValue('--sheet')
+  }
+  const half = panel.style.getPropertyValue('--sheet')
+
+  expect(half).toBe('46%')
+  expect(await heightAfter('Zgjero listën')).toBe('calc(100% - 5.5rem)')
+  expect(list).not.toHaveClass('max-lg:invisible')
+  expect(await heightAfter('Ul listën')).toBe('5.5rem')
+  expect(list).toHaveClass('max-lg:invisible')
+  expect(await heightAfter('Hap listën')).toBe(half)
+  expect(list).not.toHaveClass('max-lg:invisible')
+})

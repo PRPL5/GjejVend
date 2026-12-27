@@ -395,6 +395,9 @@
   "mapPage": {
     "count_one": "{{count}} car park",
     "count_other": "{{count}} car parks",
+    "openList": "Open the list",
+    "expandList": "Expand the list",
+    "lowerList": "Lower the list",
     "filterFree": "Has space",
     "when": "Arriving",
     "duration": "How long",

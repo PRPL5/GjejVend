@@ -395,6 +395,9 @@
   "mapPage": {
     "count_one": "{{count}} parking",
     "count_other": "{{count}} parkingje",
+    "openList": "Hap listën",
+    "expandList": "Zgjero listën",
+    "lowerList": "Ul listën",
     "filterFree": "Ka vend",
     "when": "Kur arrin",
     "duration": "Sa gjatë",
