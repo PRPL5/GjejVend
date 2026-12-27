@@ -402,6 +402,8 @@
     "anyVehicle": "Çdo automjet",
     "maxPrice": "Çmimi maks. / orë",
     "anyPrice": "Pa kufi",
+    "you": "Vendndodhja jote",
+    "fromYou": "{{km}} km nga ti",
     "sortNear": "Më afër",
     "sortCheap": "Më lirë",
     "view": "Shiko dhe rezervo",

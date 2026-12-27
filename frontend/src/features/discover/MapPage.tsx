@@ -4,7 +4,9 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { EmptyState, ErrorMessage } from '@/components/Feedback'
 import { buttonClass, Loading } from '@/components/ui'
 import {
+  CITY_CENTER,
   freeSpots,
+  metersFrom,
   searchableArea,
   useMapSearch,
   type Bounds,
@@ -13,6 +15,7 @@ import {
 import { lotPath, useLotLabels } from '@/features/search/labels'
 import { LotMap } from '@/features/search/LotMap'
 import { MapFilters, readFilters } from '@/features/search/MapFilters'
+import { useMyLocation } from '@/features/search/useMyLocation'
 
 type Sort = 'near' | 'cheap'
 
@@ -35,16 +38,19 @@ export function MapPage() {
   const [sort, setSort] = useState<Sort>('near')
   const [selectedId, setSelectedId] = useState<string>()
 
+  const me = useMyLocation()
+
   const hits = useMemo(() => {
+    const origin = me ?? CITY_CENTER
     const all = (search.data ?? []).filter(
       (hit) => (!hood || hit.neighbourhood === hood) && (!onlyFree || freeSpots(hit) > 0),
     )
     return all.sort((a, b) =>
       sort === 'near'
-        ? (a.distanceMeters ?? 0) - (b.distanceMeters ?? 0)
+        ? metersFrom(origin, a) - metersFrom(origin, b)
         : (a.hourlyRate ?? Infinity) - (b.hourlyRate ?? Infinity),
     )
-  }, [search.data, hood, onlyFree, sort])
+  }, [search.data, hood, onlyFree, sort, me])
 
   const selected = hits.find((hit) => hit.locationId === selectedId)
   const query = from && to ? `?${new URLSearchParams({ from, to })}` : ''
@@ -132,7 +138,8 @@ export function MapPage() {
                   <span className="flex min-w-0 flex-col gap-1">
                     <span className="truncate font-semibold">{hit.name}</span>
                     <span className="text-sm text-ink-3">
-                      {labels.status(hit)}, {t('discover.km', { km: labels.km(hit) })}
+                      {labels.status(hit)},{' '}
+                      {t(me ? 'mapPage.fromYou' : 'lot.distance', { km: labels.km(hit, me) })}
                     </span>
                   </span>
                   <span className="flex flex-col items-end">
@@ -152,6 +159,7 @@ export function MapPage() {
           selectedId={selectedId}
           onSelect={open}
           onMove={setBounds}
+          me={me}
           label={t('discover.mapLabel')}
           className="absolute inset-0"
         />

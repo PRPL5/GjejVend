@@ -2,9 +2,10 @@ import 'leaflet/dist/leaflet.css'
 import { divIcon, latLngBounds, type PointExpression } from 'leaflet'
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet'
+import { useTranslation } from 'react-i18next'
 import { useFormat } from '@/features/booking/format'
 import { ARCGIS_API_KEY } from '@/lib/env'
-import { CITY_CENTER, pinStatus, type Bounds, type SearchHit } from './api'
+import { CITY_CENTER, pinStatus, type Bounds, type Point, type SearchHit } from './api'
 
 const TILES = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas'
 const LABELLED_TILES =
@@ -14,6 +15,7 @@ type Props = {
   selectedId?: string
   onSelect?: (hit: SearchHit) => void
   onMove?: (bounds: Bounds) => void
+  me?: Point
   interactive?: boolean
   fitPadding?: { top: number; bottom: number; side: number }
   className?: string
@@ -96,11 +98,35 @@ function ReportMoves({
   return null
 }
 
+function MyLocation({ position }: { position: Point }) {
+  const { t } = useTranslation()
+  const label = t('mapPage.you')
+  const icon = useMemo(
+    () =>
+      divIcon({
+        className: '',
+        iconSize: [20, 20],
+        html: `<span class="my-location" role="img" aria-label="${label}"></span>`,
+      }),
+    [label],
+  )
+  return (
+    <Marker
+      position={position}
+      icon={icon}
+      interactive={false}
+      keyboard={false}
+      zIndexOffset={2000}
+    />
+  )
+}
+
 export function LotMap({
   hits,
   selectedId,
   onSelect,
   onMove,
+  me,
   interactive = true,
   fitPadding,
   className = '',
@@ -154,6 +180,7 @@ export function LotMap({
             eventHandlers={onSelect ? { click: () => onSelect(hit) } : undefined}
           />
         ))}
+        {me ? <MyLocation position={me} /> : null}
       </MapContainer>
     </div>
   )

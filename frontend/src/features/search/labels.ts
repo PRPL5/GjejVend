@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { useFormat } from '@/features/booking/format'
-import type { SearchHit } from './api'
+import { CITY_CENTER, metersFrom, type SearchHit } from './api'
 
 export function useLotLabels() {
   const { t } = useTranslation()
@@ -14,7 +14,7 @@ export function useLotLabels() {
       if (hit.freeCapacity === 0) return t('discover.status.full')
       return t('discover.status.free', { count: hit.freeCapacity })
     },
-    km: (hit: SearchHit) => ((hit.distanceMeters ?? 0) / 1000).toFixed(1),
+    km: (hit: SearchHit, origin = CITY_CENTER) => (metersFrom(origin, hit) / 1000).toFixed(1),
   }
 }
 

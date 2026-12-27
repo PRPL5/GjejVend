@@ -402,6 +402,8 @@
     "anyVehicle": "Any vehicle",
     "maxPrice": "Max price / hour",
     "anyPrice": "No limit",
+    "you": "Your location",
+    "fromYou": "{{km}} km from you",
     "sortNear": "Nearest",
     "sortCheap": "Cheapest",
     "view": "View and book",

@@ -18,6 +18,7 @@
   --color-lime-tint: oklch(96% 0.07 125);
   --color-pin-few: oklch(90% 0.13 85);
   --color-available: #1f6b2e;
+  --color-my-location: #2563eb;
   --color-success-tint: #e3f3df;
   --color-warning: #8a5a00;
   --color-warning-tint: #fbefd5;
@@ -203,6 +204,16 @@
   .lot-map .leaflet-control-zoom a {
     background: var(--color-surface);
     color: var(--color-ink);
+  }
+
+  .my-location {
+    display: block;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 3px solid var(--color-surface);
+    border-radius: 999px;
+    background: var(--color-my-location);
+    box-shadow: 0 0 0 0.5rem color-mix(in oklab, var(--color-my-location) 22%, transparent);
   }
 
   .lot-pin .marker {

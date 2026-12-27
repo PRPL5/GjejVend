@@ -9,7 +9,9 @@ export type SearchHit = Schemas['SearchHit'] & { locationId: string }
 export type Photo = Schemas['PhotoResponse']
 export type PinStatus = 'avail' | 'few' | 'full'
 
-export const CITY_CENTER: [number, number] = [42.6629, 21.1655]
+export type Point = [number, number]
+
+export const CITY_CENTER: Point = [42.6629, 21.1655]
 const CITY_RADIUS_METERS = 20000
 const CITY_LIMIT = 200
 const FEW_SPOTS = 5
@@ -97,17 +99,21 @@ export function useAvailability(locationId: string, from: string, to: string) {
   })
 }
 
+function metersBetween([lat1, lng1]: Point, [lat2, lng2]: Point): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180
+  const a =
+    Math.sin(toRad(lat2 - lat1) / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(toRad(lng2 - lng1) / 2) ** 2
+  return 2 * 6_371_000 * Math.asin(Math.sqrt(a))
+}
+
+export const metersFrom = (origin: Point, hit: SearchHit) =>
+  metersBetween(origin, [hit.latitude ?? 0, hit.longitude ?? 0])
+
 export function searchableArea(bounds: Bounds | undefined): Bounds | undefined {
   if (!bounds) return undefined
-  const toRad = (deg: number) => (deg * Math.PI) / 180
-  const lat = (bounds.minLat + bounds.maxLat) / 2
-  const lng = (bounds.minLng + bounds.maxLng) / 2
-  const dLat = toRad(bounds.maxLat - lat)
-  const dLng = toRad(bounds.maxLng - lng)
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat)) * Math.cos(toRad(bounds.maxLat)) * Math.sin(dLng / 2) ** 2
-  const meters = 2 * 6_371_000 * Math.asin(Math.sqrt(a))
+  const middle: Point = [(bounds.minLat + bounds.maxLat) / 2, (bounds.minLng + bounds.maxLng) / 2]
+  const meters = metersBetween(middle, [bounds.maxLat, bounds.maxLng])
   return meters < CITY_RADIUS_METERS - 500 ? bounds : undefined
 }
 

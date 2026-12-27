@@ -4,7 +4,7 @@ import { Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 import { MapPage } from '@/features/discover/MapPage'
 import { json, mockApi, renderWithProviders, route } from '@/test-utils'
-import { pinStatus, searchableArea, type Bounds, type SearchHit } from './api'
+import { pinStatus, searchableArea, type Bounds, type Point, type SearchHit } from './api'
 import { readFilters } from './MapFilters'
 
 vi.mock('./LotMap', () => ({
@@ -13,12 +13,15 @@ vi.mock('./LotMap', () => ({
     hits,
     onSelect,
     onMove,
+    me,
   }: {
     hits: SearchHit[]
     onSelect?: (hit: SearchHit) => void
     onMove?: (bounds: Bounds) => void
+    me?: Point
   }) => (
     <div>
+      {me ? <p>dot at {me.join(', ')}</p> : null}
       {hits.map((hit) => (
         <button key={hit.locationId} type="button" onClick={() => onSelect?.(hit)}>
           pin {hit.name}
@@ -169,4 +172,54 @@ test('a closed car park is not shown as available on the map', () => {
 
   expect(pinStatus({ ...hit, isOpen: true })).toBe('avail')
   expect(pinStatus({ ...hit, isOpen: false })).toBe('full')
+})
+
+const near = { ...hit('near', 'Afër qendrës', 5), latitude: 42.662, longitude: 21.165 }
+const far = { ...hit('far', 'Veternik', 5), latitude: 42.63, longitude: 21.155 }
+const searchBoth = (request: Request) =>
+  route(request, 'GET', '/api/search') || route(request, 'GET', '/api/search/area')
+    ? json([near, far])
+    : undefined
+const listed = () => screen.getAllByRole('link').map((link) => link.textContent)
+
+function locateAt(latitude: number, longitude: number) {
+  const clearWatch = vi.fn()
+  vi.stubGlobal('navigator', {
+    ...navigator,
+    geolocation: {
+      clearWatch,
+      watchPosition: (found: PositionCallback) => {
+        found({ coords: { latitude, longitude } } as GeolocationPosition)
+        return 7
+      },
+    },
+  })
+  return clearWatch
+}
+
+test('the driver sees their own dot and the nearest car park to them first', async () => {
+  const clearWatch = locateAt(42.631, 21.155)
+  mockApi(searchBoth)
+  const { unmount } = renderMap()
+
+  expect(await screen.findByText('dot at 42.631, 21.155')).toBeInTheDocument()
+  await screen.findByText('Veternik')
+  expect(listed()[0]).toContain('Veternik')
+  expect(listed()[0]).toContain('0.1 km nga ti')
+  expect(listed()[1]).toContain('Afër qendrës')
+
+  unmount()
+  expect(clearWatch).toHaveBeenCalledWith(7)
+})
+
+test('without a location distances stay from the centre, also after moving the map', async () => {
+  mockApi(searchBoth)
+  renderMap()
+
+  await screen.findByText('Veternik')
+  expect(listed()[0]).toContain('0.1 km nga qendra')
+  await userEvent.click(screen.getByRole('button', { name: 'move map' }))
+
+  await waitFor(() => expect(listed()[1]).toContain('3.8 km nga qendra'))
+  expect(screen.queryByText(/dot at/)).not.toBeInTheDocument()
 })
