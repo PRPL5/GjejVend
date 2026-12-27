@@ -84,6 +84,25 @@ ON CONFLICT DO NOTHING;
 
 **Next admins and owners.** An admin opens `/admin/users`, searches by email or name, and uses **Make admin** / **Make owner** or **Remove**. The API (`PUT` / `DELETE api/admin/users/{userId}/roles/{role}`) records the admin in `user_roles.granted_by`, and the `audit_row_change` trigger writes every change to `audit_logs`. Only the `admin` and `provider` roles can be changed, and an admin cannot remove their own admin role.
 
+**Removing an owner** takes their published car parks off the map (back to draft) and blocks the owner pages. They can still check in drivers who already booked. After **Make owner**, each car park has to be submitted for verification again.
+
+**Suspending an account** (`PUT` / `DELETE api/admin/users/{userId}/suspension`) blocks every signed-in request with `401 account_suspended` and takes the person's car parks off the map. Existing bookings are not cancelled or refunded, and a suspended owner cannot check drivers in, so settle their upcoming bookings first. The status change is written to `audit_logs`.
+
+## Booking rules
+
+- A driver can hold at most 3 unpaid bookings, and cannot book the same plate twice for overlapping times at one car park.
+- A car park sold by named spaces gives the driver a free space automatically: first one meant for the same vehicle type, never a motorcycle space for a larger vehicle. The space is shown on the ticket and in the owner's arrivals.
+- Check-in opens one hour before the booking starts.
+
+## Password reset
+
+`/forgot-password` asks Supabase to email a link, which opens `/reset-password`. Before it works on a deployed site:
+
+- In the Supabase dashboard, under **Authentication > URL Configuration**, add `https://<your-site>/reset-password` to the redirect URLs. Otherwise Supabase sends people to the Site URL and they cannot choose a new password.
+- Set up custom SMTP in Supabase. Its built-in email is only meant for testing and sends very few messages per hour.
+
+In the test stack the link arrives in Mailpit (http://localhost:8026).
+
 ## Email notifications
 
 New drivers create an account at `/sign-up` (Supabase Auth email sign-up; turn on the Email provider in the Supabase dashboard). The database trigger creates their profile with email notifications on, so they get booking emails without any setup.
