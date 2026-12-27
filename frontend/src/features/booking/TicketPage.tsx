@@ -122,6 +122,14 @@ export function TicketPage() {
           [t('ticket.reference'), <span className="tabular font-semibold">{data.reference}</span>],
           [t('ticket.period'), format.period(data.startsAt, data.endsAt)],
           [t('ticket.plate'), <span className="tabular font-semibold">{data.vehiclePlate}</span>],
+          ...(data.spaceLabel
+            ? [
+                [
+                  t('ticket.space'),
+                  <span className="tabular font-semibold">{data.spaceLabel}</span>,
+                ],
+              ]
+            : []),
           [
             t('ticket.total'),
             <span className="tabular font-semibold">

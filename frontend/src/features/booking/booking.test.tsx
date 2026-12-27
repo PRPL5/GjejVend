@@ -19,6 +19,7 @@ function ticket(overrides: Partial<Schemas['TicketView']> = {}): Schemas['Ticket
     longitude: 21.16,
     arrivalInstructions: null,
     accessInstructions: 'Kodi i portës 4321',
+    spaceLabel: null,
     vehiclePlate: '01ABC123',
     vehicleType: 'Car',
     startsAt: new Date(Date.now() + 3_600_000).toISOString(),
@@ -105,6 +106,26 @@ describe('checkout', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Parkingu është plot në këtë kohë.')
   })
+
+  test.each([
+    ['booking_too_many_unpaid', 'Paguani ose anuloni një nga rezervimet e papaguara së pari.'],
+    ['booking_duplicate_plate', 'Keni tashmë një rezervim për këtë targë në këtë kohë.'],
+  ])('%s leads the driver to their bookings', async (code, message) => {
+    mockApi((request) => {
+      if (route(request, 'GET', '/bookings/preview')) return json(preview())
+      if (route(request, 'GET', '/me/favorites')) return json([])
+      if (route(request, 'POST', '/bookings')) return json({ code, title: 'Conflict' }, 409)
+    })
+    renderRoute(`/checkout/${locationId}`)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Rezervo' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+    expect(screen.getByRole('link', { name: 'Shiko rezervimet' })).toHaveAttribute(
+      'href',
+      '/bookings',
+    )
+  })
 })
 
 describe('ticket', () => {
@@ -122,6 +143,18 @@ describe('ticket', () => {
       'href',
       expect.stringContaining('42.66,21.16'),
     )
+  })
+
+  test('shows the space the driver was given', async () => {
+    mockApi((request) =>
+      route(request, 'GET', `/bookings/${bookingId}`)
+        ? json(ticket({ spaceLabel: 'A7' }))
+        : undefined,
+    )
+    renderRoute(`/bookings/${bookingId}`)
+
+    expect(await screen.findByText('Vendi')).toBeInTheDocument()
+    expect(screen.getByText('A7')).toBeInTheDocument()
   })
 
   test('shows the last saved ticket when offline', async () => {
@@ -340,6 +373,35 @@ describe('lists', () => {
 
     expect(await screen.findByRole('button', { name: 'Regjistro daljen' })).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('01ABC123: Në parking')
+  })
+
+  test('check-in shows from one hour before the start, next to the space', async () => {
+    const arrival = (id: string, minutes: number, spaceLabel: string) => ({
+      id,
+      reference: id,
+      status: 'Confirmed',
+      locationId,
+      locationName: 'Parkingu Qendra',
+      spaceLabel,
+      vehiclePlate: id,
+      vehicleType: 'Car',
+      startsAt: new Date(Date.now() + minutes * 60_000).toISOString(),
+      endsAt: new Date(Date.now() + 300 * 60_000).toISOString(),
+      checkedInAt: null,
+      checkedOutAt: null,
+    })
+    mockApi((request) =>
+      route(request, 'GET', '/owner/arrivals')
+        ? json([arrival('SOON', 55, 'A1'), arrival('LATER', 65, 'A2')])
+        : undefined,
+    )
+    renderRoute('/owner/arrivals')
+
+    const soon = (await screen.findByText('SOON')).closest('li')!
+    const later = screen.getByText('LATER').closest('li')!
+    expect(within(soon).getByRole('button', { name: 'Regjistro hyrjen' })).toBeInTheDocument()
+    expect(within(soon).getByText(/Vendi A1/)).toBeInTheDocument()
+    expect(within(later).queryByRole('button', { name: 'Regjistro hyrjen' })).toBeNull()
   })
 
   test('owner opens a later day, cannot check in early and cancels with a reason', async () => {

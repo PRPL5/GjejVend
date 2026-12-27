@@ -5,6 +5,8 @@ namespace GjejVend.Domain.Bookings;
 
 public sealed class Booking
 {
+    private static readonly TimeSpan EarlyCheckIn = TimeSpan.FromHours(1);
+
     public Guid Id { get; set; }
     public string Reference { get; set; } = string.Empty;
     public Guid CustomerId { get; set; }
@@ -58,6 +60,11 @@ public sealed class Booking
 
     public BookingCheckedIn CheckIn(DateTime at)
     {
+        if (Status == BookingStatus.Confirmed && at + EarlyCheckIn < StartsAt)
+        {
+            throw new ConflictException("booking_check_in_too_early", "Check-in opens one hour before the booking starts.");
+        }
+
         MoveTo(BookingStatus.Active);
         CheckedInAt = at;
         return new(Id, CustomerId, LocationId, Reference);

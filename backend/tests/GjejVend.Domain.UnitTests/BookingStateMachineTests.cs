@@ -91,6 +91,20 @@ public sealed class BookingStateMachineTests
     }
 
     [Fact]
+    public void Check_in_opens_one_hour_before_the_start()
+    {
+        var start = new DateTime(2026, 11, 25, 9, 0, 0, DateTimeKind.Utc);
+        var booking = NewBooking(BookingStatus.Confirmed);
+        booking.StartsAt = start;
+
+        var exception = Assert.Throws<ConflictException>(() => booking.CheckIn(start.AddMinutes(-61)));
+
+        Assert.Equal("booking_check_in_too_early", exception.Code);
+        Assert.Equal(BookingStatus.Confirmed, booking.Status);
+        Assert.IsType<BookingCheckedIn>(booking.CheckIn(start.AddMinutes(-60)));
+    }
+
+    [Fact]
     public void Confirmed_booking_can_become_no_show()
     {
         var booking = NewBooking(BookingStatus.Confirmed);

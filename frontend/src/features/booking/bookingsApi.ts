@@ -15,6 +15,7 @@ export type Ticket = Loaded<
   Schemas['TicketView'],
   | 'arrivalInstructions'
   | 'accessInstructions'
+  | 'spaceLabel'
   | 'expiresAt'
   | 'ticketToken'
   | 'checkedInAt'
@@ -23,7 +24,7 @@ export type Ticket = Loaded<
   | 'cancellationReason'
 >
 export type BookingSummary = Loaded<Schemas['BookingSummary']>
-export type Arrival = Loaded<Schemas['ArrivalView'], 'checkedInAt' | 'checkedOutAt'>
+export type Arrival = Loaded<Schemas['ArrivalView'], 'spaceLabel' | 'checkedInAt' | 'checkedOutAt'>
 export type CheckoutPreview = Loaded<Schemas['CheckoutPreview'], 'defaultVehicle'>
 export type OwnerReview = Loaded<
   Schemas['OwnerReviewView'],
@@ -150,10 +151,12 @@ function useTicketMutation<TBody, TResult>(id: string, run: (body: TBody) => Pro
 }
 
 export function useExtendBooking(id: string) {
-  return useTicketMutation(id, (endsAt: string) =>
-    unwrap(
-      api.POST('/bookings/{id}/extend', { params: { path: { id } }, body: { endsAt } }),
-    ) as Promise<ExtensionCheckout>,
+  return useTicketMutation(
+    id,
+    (endsAt: string) =>
+      unwrap(
+        api.POST('/bookings/{id}/extend', { params: { path: { id } }, body: { endsAt } }),
+      ) as Promise<ExtensionCheckout>,
   )
 }
 

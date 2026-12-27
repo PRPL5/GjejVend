@@ -173,4 +173,21 @@ public sealed class LotBookingGuardsTests(DatabaseApiFactory factory) : IClassFi
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
+
+    [Fact]
+    public async Task A_space_with_an_upcoming_booking_cannot_be_deleted()
+    {
+        await using var connection = await factory.OpenAsync();
+        var location = await connection.CreateLocationAsync(inventoryMode: "spaces");
+        var space = await connection.AddSpaceAsync(location);
+        var booking = await connection.BookAsync(await connection.CreateUserAsync(), location);
+        using var client = factory.ClientFor(await connection.OwnerOfAsync(location));
+
+        using var refused = await client.DeleteAsync(new Uri($"/api/listings/{location}/spaces/{space}", UriKind.Relative));
+        await connection.ExecuteAsync("UPDATE bookings SET status = 'cancelled' WHERE id = $1", booking);
+        using var deleted = await client.DeleteAsync(new Uri($"/api/listings/{location}/spaces/{space}", UriKind.Relative));
+
+        Assert.Equal("space_has_open_bookings", await CodeAsync(refused));
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+    }
 }

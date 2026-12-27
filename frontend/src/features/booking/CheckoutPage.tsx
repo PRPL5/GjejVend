@@ -16,6 +16,14 @@ import { fromLocalInput, readDateParam, toLocalInput, useFormat } from '@/featur
 
 const vehicleTypes: VehicleType[] = ['Car', 'Motorcycle', 'Van', 'Suv']
 
+const waysOut: Record<string, 'nearby' | 'myBookings'> = {
+  booking_no_capacity: 'nearby',
+  booking_space_unavailable: 'nearby',
+  booking_no_matching_space: 'nearby',
+  booking_too_many_unpaid: 'myBookings',
+  booking_duplicate_plate: 'myBookings',
+}
+
 function defaultStart(): Date {
   const start = new Date(Date.now() + 15 * 60_000)
   start.setMinutes(Math.ceil(start.getMinutes() / 15) * 15, 0, 0)
@@ -52,6 +60,8 @@ export function CheckoutPage() {
   const defaultVehicle = preview.data?.defaultVehicle
   const plateValue = plate ?? defaultVehicle?.plate ?? ''
   const vehicleTypeValue = vehicleType ?? defaultVehicle?.vehicleType ?? 'Car'
+
+  const wayOut = create.error instanceof ApiError && waysOut[create.error.code ?? '']
 
   const free = preview.data?.freeCapacity ?? 0
   const bookable = preview.isSuccess && preview.data.isOpen && free > 0
@@ -158,11 +168,12 @@ export function CheckoutPage() {
       </section>
 
       {create.isError && <ErrorMessage error={create.error} />}
-      {create.error instanceof ApiError &&
-      (create.error.code === 'booking_no_capacity' ||
-        create.error.code === 'booking_space_unavailable') ? (
-        <Link to="/map" className="self-start font-semibold text-ink underline underline-offset-3">
-          {t('checkout.nearby')}
+      {wayOut ? (
+        <Link
+          to={wayOut === 'nearby' ? '/map' : '/bookings'}
+          className="self-start font-semibold text-ink underline underline-offset-3"
+        >
+          {t(`checkout.${wayOut}`)}
         </Link>
       ) : null}
 

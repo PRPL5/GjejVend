@@ -12,6 +12,7 @@ import {
   type Arrival,
 } from '@/features/booking/bookingsApi'
 import { statusTones, useFormat } from '@/features/booking/format'
+import { useNow } from '@/features/booking/useNow'
 import { toDateInput } from '@/lib/format'
 
 function dayRange(day: string): [string, string] {
@@ -21,8 +22,10 @@ function dayRange(day: string): [string, string] {
   return [start.toISOString(), end.toISOString()]
 }
 
-const startsByToday = (arrival: Arrival) =>
-  toDateInput(new Date(arrival.startsAt)) <= toDateInput(new Date())
+const EARLY_CHECK_IN_MS = 3_600_000
+
+const checkInIsOpen = (arrival: Arrival, now: number) =>
+  now >= Date.parse(arrival.startsAt) - EARLY_CHECK_IN_MS
 
 function CancelArrival({ arrival, onDone }: { arrival: Arrival; onDone: () => void }) {
   const { t } = useTranslation('bookings')
@@ -58,6 +61,7 @@ function CancelArrival({ arrival, onDone }: { arrival: Arrival; onDone: () => vo
 export function ArrivalsPage() {
   const { t } = useTranslation('bookings')
   const format = useFormat()
+  const now = useNow()
   const [day, setDay] = useState(() => toDateInput(new Date()))
   const [from, to] = dayRange(day)
   const [cancelling, setCancelling] = useState<Arrival | null>(null)
@@ -121,6 +125,8 @@ export function ArrivalsPage() {
                   </span>
                   <span className="text-ink-2">
                     {format.period(arrival.startsAt, arrival.endsAt)} · {arrival.locationName}
+                    {arrival.spaceLabel &&
+                      ` · ${t('arrivals.space', { label: arrival.spaceLabel })}`}
                   </span>
                   <StatusDot tone={statusTones[arrival.status]}>
                     {t(`status.${arrival.status}`)}
@@ -131,7 +137,7 @@ export function ArrivalsPage() {
                     <Button variant="ghost" onClick={() => setCancelling(arrival)}>
                       {t('arrivals.cancel')}
                     </Button>
-                    {startsByToday(arrival) && (
+                    {checkInIsOpen(arrival, now) && (
                       <Button
                         variant="secondary"
                         type="button"

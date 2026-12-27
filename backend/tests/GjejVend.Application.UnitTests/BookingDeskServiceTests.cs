@@ -70,6 +70,6 @@ public sealed class BookingDeskServiceTests
     }
 
     private static ArrivalView Arrival(Booking booking) => new(
-        booking.Id, booking.Reference, booking.Status, booking.LocationId, "Lot", booking.VehiclePlate, booking.VehicleType,
+        booking.Id, booking.Reference, booking.Status, booking.LocationId, "Lot", null, booking.VehiclePlate, booking.VehicleType,
         booking.StartsAt, booking.EndsAt, booking.CheckedInAt, booking.CheckedOutAt);
 }
