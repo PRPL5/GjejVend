@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, unwrap } from '@/api/http'
 import type { components } from '@/api/generated/schema'
+import { DAYS_NEEDED, type Day } from '@/features/earnings/days'
 import { getAccessToken } from '@/lib/auth'
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/env'
 import { change, useOptimisticMutation } from '@/lib/optimistic'
@@ -65,6 +66,19 @@ export function useCommissionSummary(from: string, to: string) {
     queryKey: ['admin', 'commission-summary', from, to],
     queryFn: () =>
       unwrap(api.GET('/api/admin/commission-summary', { params: { query: { from, to } } })),
+    retry: false,
+  })
+}
+
+export function useCommissionDaily() {
+  return useQuery({
+    queryKey: ['admin', 'commission-summary', 'daily'],
+    queryFn: async () =>
+      (await unwrap(
+        api.GET('/api/admin/commission-summary/daily', {
+          params: { query: { days: DAYS_NEEDED } },
+        }),
+      )) as Day[],
     retry: false,
   })
 }

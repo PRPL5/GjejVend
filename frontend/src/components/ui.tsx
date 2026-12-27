@@ -1,6 +1,7 @@
 import { LoaderCircle } from 'lucide-react'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { errorMessage } from '@/lib/errorMessage'
 import { toast } from '@/lib/toast'
 
@@ -39,14 +40,36 @@ export function Button({
   )
 }
 
-export function Card({ title, children }: { title?: string; children: ReactNode }) {
+export function Card({
+  title,
+  action,
+  children,
+}: {
+  title?: string
+  action?: ReactNode
+  children: ReactNode
+}) {
   return (
     <section className="flex flex-col gap-4 rounded-card bg-surface p-5 shadow-sh-2 sm:p-6">
       {title ? (
-        <h2 className="font-display text-xl font-extrabold tracking-[-0.02em]">{title}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-x-4">
+          <h2 className="font-display text-xl font-extrabold tracking-[-0.02em]">{title}</h2>
+          {action}
+        </div>
       ) : null}
       {children}
     </section>
+  )
+}
+
+export function CardLink({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <Link
+      to={to}
+      className="-my-2 inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-3"
+    >
+      {children}
+    </Link>
   )
 }
 

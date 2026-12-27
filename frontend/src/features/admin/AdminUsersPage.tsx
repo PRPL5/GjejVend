@@ -4,8 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { TextField } from '@/components/Field'
 import { EmptyState, LoadError, StatusDot } from '@/components/Feedback'
 import { Sheet } from '@/components/Sheet'
-import { Button, Card, Loading, MoreButton, PageShell } from '@/components/ui'
-import { AdminNav } from './AdminNav'
+import { Button, Card, Loading, MoreButton, PageHeader } from '@/components/ui'
 import {
   MANAGED_ROLES,
   useAdminUsers,
@@ -38,8 +37,8 @@ function UserRow({ user, me }: { user: AdminUser; me: string | undefined }) {
   }
 
   return (
-    <li className="flex flex-col gap-3 border-b border-field-edge py-4 last:border-b-0">
-      <div className="flex flex-col">
+    <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line py-4 last:border-b-0">
+      <div className="flex min-w-0 flex-col">
         <span className="font-bold">{name || user.email}</span>
         {name ? <span className="text-sm text-ink-2">{user.email}</span> : null}
         <span className="text-sm text-ink-2">
@@ -56,7 +55,7 @@ function UserRow({ user, me }: { user: AdminUser; me: string | undefined }) {
             <Button
               key={role}
               type="button"
-              variant={has ? 'secondary' : 'dark'}
+              variant="secondary"
               disabled={self}
               onClick={() =>
                 role === 'Provider' && has
@@ -113,9 +112,9 @@ export function AdminUsersPage() {
   }
 
   return (
-    <PageShell title={t('admin.users.title')}>
-      <AdminNav />
-      <form onSubmit={submit} className="flex items-end gap-2">
+    <>
+      <PageHeader title={t('admin.users.title')} />
+      <form onSubmit={submit} className="flex items-end gap-2 *:first:flex-1 sm:max-w-md">
         <TextField
           label={t('admin.users.search')}
           type="search"
@@ -141,6 +140,6 @@ export function AdminUsersPage() {
           <MoreButton list={users} />
         </Card>
       ) : null}
-    </PageShell>
+    </>
   )
 }

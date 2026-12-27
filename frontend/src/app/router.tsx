@@ -1,5 +1,6 @@
-import { createBrowserRouter, Navigate } from 'react-router-dom'
+import { createBrowserRouter } from 'react-router-dom'
 import { AdminLayout } from '@/features/admin/AdminLayout'
+import { AdminOverviewPage } from '@/features/admin/AdminOverviewPage'
 import { AdminUsersPage } from '@/features/admin/AdminUsersPage'
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage'
@@ -15,6 +16,7 @@ import { LotEditPage } from '@/features/listing/LotEditPage'
 import { MyLotsPage } from '@/features/listing/MyLotsPage'
 import { TestCheckoutPage } from '@/features/payments/TestCheckoutPage'
 import { RequireSession } from '@/features/booking/RequireSession'
+import { ownerPage } from '@/features/owner/OwnerWorkspace'
 import { ProfilePage } from '@/features/profile/ProfilePage'
 import { CrashPage, NotFoundPage } from './FallbackPages'
 import { AppShell } from './layouts/AppShell'
@@ -39,8 +41,8 @@ export const router = createBrowserRouter([
           { path: '/neighbourhood/:name', element: <NeighbourhoodPage /> },
           { path: '/owners', element: <OwnersPage /> },
           { path: '/owner/listings/new', element: page(<ListingPage />) },
-          { path: '/owner/listings', element: page(<MyLotsPage />) },
-          { path: '/owner/listings/:locationId', element: page(<LotEditPage />) },
+          { path: '/owner/listings', element: ownerPage(<MyLotsPage />) },
+          { path: '/owner/listings/:locationId', element: ownerPage(<LotEditPage />) },
           {
             path: '/fake-checkout/:reference',
             element: (
@@ -56,7 +58,7 @@ export const router = createBrowserRouter([
             path: '/admin',
             element: <AdminLayout />,
             children: [
-              { index: true, element: <Navigate to="/admin/verifications" replace /> },
+              { index: true, element: <AdminOverviewPage /> },
               ...m3AdminRoutes,
               { path: '/admin/users', element: <AdminUsersPage /> },
             ],

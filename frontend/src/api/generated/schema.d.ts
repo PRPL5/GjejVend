@@ -384,6 +384,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/commission-summary/daily": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    days?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["DailyEarnings"][];
+                        "application/json": components["schemas"]["DailyEarnings"][];
+                        "text/json": components["schemas"]["DailyEarnings"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/payouts": {
         parameters: {
             query?: never;
@@ -2109,6 +2148,45 @@ export interface paths {
                         "text/plain": components["schemas"]["EarningsSummary"];
                         "application/json": components["schemas"]["EarningsSummary"];
                         "text/json": components["schemas"]["EarningsSummary"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/owner/earnings/daily": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    days?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["DailyEarnings"][];
+                        "application/json": components["schemas"]["DailyEarnings"][];
+                        "text/json": components["schemas"]["DailyEarnings"][];
                     };
                 };
             };
@@ -3928,6 +4006,18 @@ export interface components {
             reviewId?: string | null;
             category?: components["schemas"]["ReportCategory"];
             description?: string | null;
+        };
+        DailyEarnings: {
+            /** Format: date */
+            date?: string;
+            /** Format: double */
+            gross?: number;
+            /** Format: double */
+            commission?: number;
+            /** Format: double */
+            net?: number;
+            /** Format: int32 */
+            paidBookings?: number;
         };
         DayHoursDto: {
             /** Format: int32 */

@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, Loading, MoreButton, PageShell } from '@/components/ui'
+import { Button, Card, Loading, MoreButton, PageHeader } from '@/components/ui'
 import { EmptyState, LoadError, StatusDot } from '@/components/Feedback'
 import { SelectField, TextAreaField } from '@/components/Field'
 import { formatDate } from '@/lib/format'
-import { AdminNav } from './AdminNav'
 import { useReports, useResolveReport, type ReportAction, type ReportStatus } from './api'
 import { reportTones } from './tones'
 
@@ -79,8 +78,8 @@ export function ReportsQueuePage() {
   const reports = useReports(status)
 
   return (
-    <PageShell title={t('admin.reports.title')}>
-      <AdminNav />
+    <>
+      <PageHeader title={t('admin.reports.title')} />
       <div className="max-w-xs">
         <SelectField
           label={t('admin.filter')}
@@ -135,6 +134,6 @@ export function ReportsQueuePage() {
         ))}
       </ul>
       <MoreButton list={reports} />
-    </PageShell>
+    </>
   )
 }

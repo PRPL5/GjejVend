@@ -17,4 +17,8 @@ public sealed class OwnerEarningsController(IEarningsService earnings, TimeProvi
         var start = from?.UtcDateTime ?? end.AddDays(-7);
         return Ok(await earnings.GetOwnerEarningsAsync(start, end, ct));
     }
+
+    [HttpGet("daily")]
+    public async Task<ActionResult<IReadOnlyList<DailyEarnings>>> Daily([FromQuery] int days = 30, CancellationToken ct = default)
+        => Ok(await earnings.GetOwnerDailyAsync(days, ct));
 }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using GjejVend.Application.Common;
 using GjejVend.Application.Payments;
 using GjejVend.Domain.Payments;
@@ -52,7 +53,7 @@ public sealed class PaymentFlowTests(DatabaseFixture database)
         var refunds = new RefundService(db, _gateway, policies, access, clock, NullLogger<RefundService>.Instance);
         IPaymentEventObserver[] observers = observer is null ? [] : [observer];
         var webhook = new PaymentWebhookService(db, _gateway, refunds, observers, clock, NullLogger<PaymentWebhookService>.Instance);
-        var earnings = new EarningsService(db, access);
+        var earnings = new EarningsService(db, access, clock);
         var payouts = new PayoutService(db, _gateway, earnings, access,
             new PaymentsSettings(null, null, "http://localhost:5173", "unused"), clock, NullLogger<PayoutService>.Instance);
         return new Services(new PaymentService(db, _gateway, access, clock), webhook, refunds, earnings, payouts);
@@ -172,6 +173,33 @@ public sealed class PaymentFlowTests(DatabaseFixture database)
         Assert.Empty(await services.Refunds.RefundCancelledBookingAsync(booking, DateTime.UtcNow));
 
         Assert.Equal("succeeded", await connection.ScalarAsync<string>("SELECT status FROM payments WHERE id = $1", checkout.PaymentId));
+    }
+
+    [Fact]
+    public async Task Daily_earnings_use_the_local_day_and_fill_the_quiet_ones()
+    {
+        await using var connection = await database.OpenAsync();
+        var customer = await connection.CreateUserAsync();
+        var location = await connection.CreateLocationAsync();
+        var providerId = await connection.ScalarAsync<Guid>("SELECT provider_id FROM parking_locations WHERE id = $1", location);
+        var owner = await connection.OwnerOfAsync(location);
+        await using (var customerDb = database.CreateContext(new TestUser(customer)))
+            await PayAndConfirmAsync(Build(customerDb, customer), await connection.BookAsync(customer, location));
+        await connection.ExecuteAsync("SET session_replication_role = replica");
+        await connection.ExecuteAsync(
+            "UPDATE ledger_entries SET created_at = '2026-12-10T23:30:00Z' WHERE provider_id = $1", providerId);
+        await connection.ExecuteAsync("SET session_replication_role = origin");
+        await using var db = database.CreateContext(new TestUser(owner));
+        var clock = new FixedTimeProvider(new DateTimeOffset(2026, 12, 12, 9, 0, 0, TimeSpan.Zero));
+
+        var days = await Build(db, owner, clock).Earnings.GetOwnerDailyAsync(4);
+
+        Assert.Equal(["2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12"], days.Select(d => d.Date.ToString("O", CultureInfo.InvariantCulture)));
+        Assert.Equal([0m, 0m, 4.05m, 0m], days.Select(d => d.Net));
+        Assert.Equal(1, days[2].PaidBookings);
+        await Assert.ThrowsAsync<BusinessRuleException>(() => Build(db, owner, clock).Earnings.GetOwnerDailyAsync(91));
+        await using var customerView = database.CreateContext(new TestUser(customer));
+        await Assert.ThrowsAsync<ForbiddenException>(() => Build(customerView, customer).Earnings.GetOwnerDailyAsync(4));
     }
 
     [Fact]

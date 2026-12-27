@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, Loading, PageShell, Stat } from '@/components/ui'
+import { Button, Card, Loading, PageHeader, Stat } from '@/components/ui'
 import { LoadError } from '@/components/Feedback'
 import { FieldError, SelectField, TextField } from '@/components/Field'
 import { formatMoney } from '@/lib/format'
-import { AdminNav } from './AdminNav'
 import {
   useAdminSettings,
   useCommissionSummary,
@@ -83,8 +82,8 @@ export function CommissionSettingsPage() {
   )
 
   return (
-    <PageShell title={t('admin.settingsTitle')}>
-      <AdminNav />
+    <>
+      <PageHeader title={t('admin.settingsTitle')} />
       {settings.isPending ? <Loading /> : null}
       <LoadError query={settings} />
 
@@ -123,12 +122,12 @@ export function CommissionSettingsPage() {
               value={formatMoney(summary.data.refunded, summary.data.currency)}
             />
             <Stat
-              label={t('owner.bookings', { count: summary.data.paidBookings ?? 0 })}
+              label={t('earnings.paidBookings')}
               value={String(summary.data.paidBookings ?? 0)}
             />
           </dl>
         ) : null}
       </section>
-    </PageShell>
+    </>
   )
 }

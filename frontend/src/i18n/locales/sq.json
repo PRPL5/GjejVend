@@ -41,7 +41,8 @@
     },
     "map": "Gjej parking",
     "forOwners": "Për pronarët",
-    "adminUsers": "Përdoruesit"
+    "adminUsers": "Përdoruesit",
+    "overview": "Përmbledhje"
   },
   "payment": {
     "title": "Paguaj rezervimin",
@@ -71,24 +72,19 @@
   },
   "owner": {
     "title": "Paneli i pronarit",
-    "today": "Sot",
-    "week": "7 ditët e fundit",
     "net": "Fitimi yt",
     "gross": "Paguar nga shoferët",
     "commission": "Komisioni i platformës",
     "refunded": "Rimbursuar",
-    "bookings": "{{count}} rezervime të paguara",
     "payouts": "Pagesat për ty",
     "noPayouts": "Ende nuk ka pagesa.",
-    "period": "Periudha",
-    "amount": "Shuma",
-    "status": "Statusi",
     "setupPayouts": "Konfiguro pagesat",
     "setupHint": "Lidh të dhënat e bankës përmes Stripe për të marrë fitimet.",
     "payoutsReady": "Faleminderit! Stripe po i verifikon të dhënat. Do t'i marrësh pagesat sapo të përfundojë.",
     "payoutsRefresh": "Konfigurimi u ndërpre. Fillo përsëri për ta përfunduar.",
-    "notProvider": "Vetëm pronarët e parkingjeve kanë panel.",
-    "change": "{{change}} krahasuar me periudhën e kaluar"
+    "notProvider": "Ky panel hapet sapo të listosh parkingun e parë: vendet e lira, ardhjet dhe fitimet në një vend.",
+    "openAdmin": "Hap administrimin",
+    "toBePaid": "Për t’u paguar"
   },
   "admin": {
     "settingsTitle": "Komisioni dhe rimbursimet",
@@ -225,6 +221,15 @@
         },
         "keep": "Kthehu"
       }
+    },
+    "overview": {
+      "title": "Përmbledhje",
+      "toDo": "Për të bërë",
+      "allDone": "Gjithçka është kryer.",
+      "toOwners": "Për pronarët",
+      "pendingPayouts": "Pagesat në pritje",
+      "openPayouts": "Hap pagesat",
+      "noPending": "Nuk ka pagesa në pritje."
     }
   },
   "report": {
@@ -554,5 +559,16 @@
       "text": "Nuk arritëm ta shfaqim këtë faqe. Provo përsëri nga harta ose nga faqja kryesore."
     },
     "home": "Shko te faqja kryesore"
+  },
+  "earnings": {
+    "range": "Periudha",
+    "days_one": "{{count}} ditë",
+    "days_other": "{{count}} ditë",
+    "lastDays": "{{count}} ditët e fundit",
+    "change": "{{change}} krahasuar me {{count}} ditët e mëparshme",
+    "chart": "{{title}} sipas ditës. Përdor shigjetat majtas dhe djathtas.",
+    "bookings_one": "{{count}} rezervim",
+    "bookings_other": "{{count}} rezervime",
+    "paidBookings": "Rezervime"
   }
 }

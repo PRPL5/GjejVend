@@ -9,6 +9,7 @@ import { NotificationsPage } from '@/features/booking/NotificationsPage'
 import { OwnerReviewsPage } from '@/features/booking/OwnerReviewsPage'
 import { RequireSession } from '@/features/booking/RequireSession'
 import { TicketPage } from '@/features/booking/TicketPage'
+import { ownerPage } from '@/features/owner/OwnerWorkspace'
 
 export const page = (content: ReactNode) => (
   <main className={pageClass}>
@@ -22,6 +23,6 @@ export const m2Routes: RouteObject[] = [
   { path: '/bookings/:id', element: page(<TicketPage />) },
   { path: '/favorites', element: page(<FavoritesPage />) },
   { path: '/notifications', element: page(<NotificationsPage />) },
-  { path: '/owner/arrivals', element: page(<ArrivalsPage />) },
-  { path: '/owner/reviews', element: page(<OwnerReviewsPage />) },
+  { path: '/owner/arrivals', element: ownerPage(<ArrivalsPage />) },
+  { path: '/owner/reviews', element: ownerPage(<OwnerReviewsPage />) },
 ]

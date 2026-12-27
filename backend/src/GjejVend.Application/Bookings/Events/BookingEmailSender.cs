@@ -1,3 +1,4 @@
+using GjejVend.Application.Common;
 using System.Globalization;
 using GjejVend.Domain.Identity;
 using GjejVend.Infrastructure.Bookings;
@@ -23,7 +24,6 @@ public sealed record BookingEmail(
 
 public sealed class BookingEmailSender(INotificationRepository notifications, INotificationSender sender, PaymentsSettings settings)
 {
-    private static readonly TimeZoneInfo Prishtina = FindPrishtinaZone();
 
     public async Task<bool> SendAsync(Guid userId, BookingEmail email, CancellationToken cancellationToken)
     {
@@ -76,7 +76,7 @@ public sealed class BookingEmailSender(INotificationRepository notifications, IN
 
         if (email.StartsAt is { } startsAt)
         {
-            var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(startsAt, DateTimeKind.Utc), Prishtina);
+            var local = PrishtinaTime.ToLocal(startsAt);
             lines.Add($"{(albanian ? "Fillon" : "Starts")}: {local.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture)}");
         }
 
@@ -90,17 +90,5 @@ public sealed class BookingEmailSender(INotificationRepository notifications, IN
         lines.Add(string.Empty);
         lines.Add("GjejVend");
         return string.Join(Environment.NewLine, lines);
-    }
-
-    private static TimeZoneInfo FindPrishtinaZone()
-    {
-        try
-        {
-            return TimeZoneInfo.FindSystemTimeZoneById("Europe/Belgrade");
-        }
-        catch (Exception exception) when (exception is TimeZoneNotFoundException or InvalidTimeZoneException)
-        {
-            return TimeZoneInfo.CreateCustomTimeZone("CET", TimeSpan.FromHours(1), "CET", "CET");
-        }
     }
 }

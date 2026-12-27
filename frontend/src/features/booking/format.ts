@@ -32,7 +32,13 @@ export function useFormat() {
       minute: '2-digit',
       hourCycle: 'h23',
     }).format(new Date(value))
+  const day = (options: Intl.DateTimeFormatOptions) => (value: string) =>
+    new Intl.DateTimeFormat(locale, options).format(new Date(value))
   return {
+    day: day({ day: 'numeric', month: 'short' }),
+    weekday: day({ weekday: 'short' }),
+    amount: (value: number) =>
+      new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value),
     money: (amount: number, currency: string) =>
       new Intl.NumberFormat(locale, { style: 'currency', currency }).format(amount),
     dateTime,

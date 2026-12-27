@@ -1,11 +1,10 @@
 import { FileText } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, Loading, MoreButton, PageShell } from '@/components/ui'
+import { Button, Card, Loading, MoreButton, PageHeader } from '@/components/ui'
 import { EmptyState, LoadError, StatusDot } from '@/components/Feedback'
 import { SelectField, TextAreaField } from '@/components/Field'
 import { formatDate } from '@/lib/format'
-import { AdminNav } from './AdminNav'
 import {
   useOpenDocument,
   useReviewVerification,
@@ -87,8 +86,8 @@ export function VerificationQueuePage() {
   const queue = useVerifications(status)
 
   return (
-    <PageShell title={t('admin.verification.title')}>
-      <AdminNav />
+    <>
+      <PageHeader title={t('admin.verification.title')} />
       <div className="max-w-xs">
         <SelectField
           label={t('admin.filter')}
@@ -133,6 +132,6 @@ export function VerificationQueuePage() {
         ))}
       </ul>
       <MoreButton list={queue} />
-    </PageShell>
+    </>
   )
 }

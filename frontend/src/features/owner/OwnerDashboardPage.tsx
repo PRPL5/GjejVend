@@ -1,160 +1,104 @@
-import { useState } from 'react'
+import { Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '@/api/http'
-import { Button, Loading, MoreButton, PageShell, Stat } from '@/components/ui'
-import { EmptyState, LoadError, StatusDot } from '@/components/Feedback'
+import { Link } from 'react-router-dom'
+import { LoadError } from '@/components/Feedback'
+import { buttonClass, Loading, PageHeader } from '@/components/ui'
 import { useOutcomeToast } from '@/components/useOutcomeToast'
-import { payoutTones } from '@/features/admin/tones'
+import { useMe } from '@/features/admin/usersApi'
+import { useFormat } from '@/features/booking/format'
+import { total } from '@/features/earnings/days'
+import { EarningsCard } from '@/features/earnings/EarningsCard'
 import { FreeSpotControl } from '@/features/listing/FreeSpotControl'
-import { formatDate, formatMoney } from '@/lib/format'
-import { useEarnings, useMyPayouts, useStartPayoutSetup, type Range } from './api'
+import { useDailyEarnings } from './api'
+import { LatestReviews } from './LatestReviews'
+import { PayoutsCard } from './PayoutsCard'
+import { TodayArrivals } from './TodayArrivals'
 
-function startOfToday(now: Date): Date {
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate())
-}
-
-function EarningsSection({
-  title,
-  range,
-  previous,
-  lead = false,
-}: {
-  title: string
-  range: Range
-  previous: Range
-  lead?: boolean
-}) {
+export function OwnerDashboardPage() {
   const { t } = useTranslation()
-  const earnings = useEarnings(range)
-  const before = useEarnings(previous).data?.net ?? 0
-  const change = before > 0 ? (((earnings.data?.net ?? 0) - before) / before) * 100 : null
+  const me = useMe()
+  const roles = me.data?.roles ?? []
 
   return (
-    <section className="flex flex-col gap-4 rounded-card bg-surface p-5 shadow-sh-2 sm:p-6">
-      <h2 className="font-display text-xl font-extrabold tracking-[-0.02em]">{title}</h2>
-      {earnings.isPending ? <Loading /> : null}
-      <LoadError query={earnings} />
-      {earnings.data ? (
-        <div className="flex flex-col gap-6">
-          <div className="flex flex-col gap-1">
-            <p className="text-ink-2">{t('owner.net')}</p>
-            <p
-              className={`tabular font-display font-extrabold tracking-[-0.04em] ${lead ? 'text-5xl' : 'text-3xl'}`}
-            >
-              {formatMoney(earnings.data.net, earnings.data.currency)}
-            </p>
-            <p className="text-sm text-ink-2">
-              {t('owner.bookings', { count: earnings.data.paidBookings ?? 0 })}
-            </p>
-            {change !== null ? (
-              <p className="tabular text-sm text-ink-2">
-                {t('owner.change', { change: `${change >= 0 ? '+' : ''}${change.toFixed(1)}%` })}
-              </p>
-            ) : null}
-          </div>
-          <dl className="grid grid-cols-2 gap-6 sm:grid-cols-3">
-            <Stat
-              label={t('owner.gross')}
-              value={formatMoney(earnings.data.gross, earnings.data.currency)}
-            />
-            <Stat
-              label={t('owner.commission')}
-              value={formatMoney(earnings.data.commission, earnings.data.currency)}
-            />
-            <Stat
-              label={t('owner.refunded')}
-              value={formatMoney(earnings.data.refunded, earnings.data.currency)}
-            />
-          </dl>
-        </div>
+    <>
+      <PageHeader
+        title={t('owner.title')}
+        actions={
+          roles.includes('Provider') ? (
+            <Link to="/owner/listings/new" className={buttonClass('secondary')}>
+              <Plus aria-hidden className="size-4" />
+              {t('listings:mine.add')}
+            </Link>
+          ) : null
+        }
+      />
+      {me.isPending ? <Loading /> : null}
+      <LoadError query={me} />
+      {me.data && !roles.includes('Provider') ? (
+        <NotAnOwner isAdmin={roles.includes('Admin')} />
       ) : null}
+      {roles.includes('Provider') ? <Dashboard /> : null}
+    </>
+  )
+}
+
+function NotAnOwner({ isAdmin }: { isAdmin: boolean }) {
+  const { t } = useTranslation()
+  return (
+    <section className="flex flex-col items-start gap-6 rounded-card bg-surface p-6 shadow-sh-1 sm:p-8">
+      <p className="max-w-[52ch] text-lg text-ink-2">{t('owner.notProvider')}</p>
+      <div className="flex flex-wrap gap-3">
+        <Link to="/owner/listings/new" className={buttonClass('primary')}>
+          {t('discover.owners.list')}
+        </Link>
+        {isAdmin ? (
+          <Link to="/admin" className={buttonClass('secondary')}>
+            {t('owner.openAdmin')}
+          </Link>
+        ) : null}
+      </div>
     </section>
   )
 }
 
-export function OwnerDashboardPage() {
+function Dashboard() {
   const { t } = useTranslation()
-  const [now] = useState(() => new Date())
-  const today: Range = { from: startOfToday(now).toISOString(), to: now.toISOString() }
-  const week: Range = {
-    from: new Date(now.getTime() - 7 * 86_400_000).toISOString(),
-    to: now.toISOString(),
-  }
-
-  const daysAgo = (date: string, days: number) =>
-    new Date(Date.parse(date) - days * 86_400_000).toISOString()
-  const yesterday: Range = { from: daysAgo(today.from, 1), to: daysAgo(today.to, 1) }
-  const lastWeek: Range = { from: daysAgo(week.from, 7), to: week.from }
-
-  const payouts = useMyPayouts()
-  const setup = useStartPayoutSetup()
+  const format = useFormat()
+  const daily = useDailyEarnings()
 
   useOutcomeToast('payouts', {
     ready: { tone: 'success', message: t('owner.payoutsReady') },
     refresh: { tone: 'warning', message: t('owner.payoutsRefresh') },
   })
 
-  const notAProvider = payouts.error instanceof ApiError && payouts.error.status === 403
-
-  function startSetup() {
-    setup.mutate(undefined, {
-      onSuccess: (link) => {
-        if (link.url) window.location.assign(link.url)
-      },
-    })
-  }
-
-  if (notAProvider) {
-    return (
-      <PageShell title={t('owner.title')}>
-        <p className="text-ink-2">{t('owner.notProvider')}</p>
-      </PageShell>
-    )
-  }
-
   return (
-    <PageShell title={t('owner.title')}>
-      <FreeSpotControl />
-      <EarningsSection title={t('owner.today')} range={today} previous={yesterday} lead />
-      <EarningsSection title={t('owner.week')} range={week} previous={lastWeek} />
-
-      <section className="flex flex-col gap-4 rounded-card bg-surface p-5 shadow-sh-2 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <h2 className="font-display text-xl font-extrabold tracking-[-0.02em]">
-              {t('owner.payouts')}
-            </h2>
-            <p className="max-w-[52ch] text-ink-2">{t('owner.setupHint')}</p>
-          </div>
-          <Button variant="secondary" onClick={startSetup} loading={setup.isPending}>
-            {t('owner.setupPayouts')}
-          </Button>
+    <div
+      data-wide
+      className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]"
+    >
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 max-xl:contents">
+        <FreeSpotControl />
+        <TodayArrivals />
+        <div className="max-xl:order-last">
+          <LatestReviews />
         </div>
-        {payouts.isPending ? <Loading /> : null}
-        <LoadError query={payouts} />
-        {payouts.data?.items.length === 0 ? <EmptyState>{t('owner.noPayouts')}</EmptyState> : null}
-        {payouts.data?.items.length ? (
-          <ul>
-            {payouts.data.items.map((payout) => (
-              <li
-                key={payout.id}
-                className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line py-4 last:border-0"
-              >
-                <span className="tabular min-w-0 flex-1">
-                  {formatDate(payout.periodStart)} – {formatDate(payout.periodEnd)}
-                </span>
-                <StatusDot tone={payoutTones[payout.status ?? 'Pending'] ?? 'muted'}>
-                  {t(`admin.payoutStatus.${payout.status ?? 'Pending'}`)}
-                </StatusDot>
-                <span className="tabular w-24 text-right font-semibold">
-                  {formatMoney(payout.amount, payout.currency)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <MoreButton list={payouts} />
-      </section>
-    </PageShell>
+      </div>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 max-xl:contents">
+        <EarningsCard
+          title={t('owner.net')}
+          measure="net"
+          query={daily}
+          facts={(days) => [
+            { label: t('owner.gross'), value: format.money(total(days, 'gross'), 'EUR') },
+            {
+              label: t('nav.adminSettings'),
+              value: format.money(total(days, 'commission'), 'EUR'),
+            },
+            { label: t('earnings.paidBookings'), value: String(total(days, 'paidBookings')) },
+          ]}
+        />
+        <PayoutsCard />
+      </div>
+    </div>
   )
 }

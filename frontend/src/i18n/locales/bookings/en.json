@@ -113,14 +113,21 @@
     "cancel": "Cancel booking",
     "cancelNote": "The driver of {{plate}} gets a full refund and sees your reason.",
     "cancelReason": "Reason",
-    "space": "Space {{label}}"
+    "space": "Space {{label}}",
+    "today": "Today’s arrivals",
+    "openAll": "All arrivals",
+    "noneToday": "No more arrivals today.",
+    "until": "until {{time}}"
   },
   "ownerReviews": {
     "title": "Reviews of your parkings",
     "empty": "No reviews yet.",
     "reply": "Your reply",
     "submit": "Send reply",
-    "yourReply": "Your reply: {{reply}}"
+    "yourReply": "Your reply: {{reply}}",
+    "latest": "Latest reviews",
+    "openAll": "All reviews",
+    "unanswered": "not answered"
   },
   "notifications": {
     "title": "Notifications",

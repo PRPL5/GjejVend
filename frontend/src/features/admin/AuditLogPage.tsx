@@ -1,10 +1,9 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Loading, PageShell } from '@/components/ui'
+import { Button, Loading, PageHeader } from '@/components/ui'
 import { EmptyState, LoadError } from '@/components/Feedback'
 import { SelectField, TextField } from '@/components/Field'
-import { AdminNav } from './AdminNav'
 import { useAuditLogs } from './api'
 
 const entityTypes = [
@@ -68,8 +67,8 @@ export function AuditLogPage() {
   }
 
   return (
-    <PageShell title={t('admin.audit.title')}>
-      <AdminNav />
+    <>
+      <PageHeader title={t('admin.audit.title')} />
       <div className="grid gap-4 sm:grid-cols-2">
         <SelectField
           label={t('admin.audit.entity')}
@@ -162,6 +161,6 @@ export function AuditLogPage() {
           <ChevronRight aria-hidden className="size-4" />
         </Button>
       </div>
-    </PageShell>
+    </>
   )
 }

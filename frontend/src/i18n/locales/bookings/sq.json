@@ -113,14 +113,21 @@
     "cancel": "Anulo rezervimin",
     "cancelNote": "Shoferit me targën {{plate}} i kthehen të gjitha paratë dhe e sheh arsyen tënde.",
     "cancelReason": "Arsyeja",
-    "space": "Vendi {{label}}"
+    "space": "Vendi {{label}}",
+    "today": "Ardhjet e sotme",
+    "openAll": "Të gjitha ardhjet",
+    "noneToday": "Nuk ka më ardhje sot.",
+    "until": "deri {{time}}"
   },
   "ownerReviews": {
     "title": "Vlerësimet e parkingjeve",
     "empty": "Ende nuk keni vlerësime.",
     "reply": "Përgjigja juaj",
     "submit": "Dërgo përgjigjen",
-    "yourReply": "Përgjigja juaj: {{reply}}"
+    "yourReply": "Përgjigja juaj: {{reply}}",
+    "latest": "Vlerësimet e fundit",
+    "openAll": "Të gjitha vlerësimet",
+    "unanswered": "pa përgjigje"
   },
   "notifications": {
     "title": "Njoftimet",

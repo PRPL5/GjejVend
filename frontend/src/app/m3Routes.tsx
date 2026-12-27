@@ -10,6 +10,7 @@ import { PaymentPage } from '@/features/booking/PaymentPage'
 import { ReceiptPage } from '@/features/booking/ReceiptPage'
 import { RequireSession } from '@/features/booking/RequireSession'
 import { OwnerDashboardPage } from '@/features/owner/OwnerDashboardPage'
+import { ownerPage } from '@/features/owner/OwnerWorkspace'
 
 const guarded = (page: ReactNode) => <RequireSession standalone>{page}</RequireSession>
 
@@ -17,7 +18,7 @@ export const m3Routes: RouteObject[] = [
   { path: '/bookings/:bookingId/pay', element: guarded(<PaymentPage />) },
   { path: '/me/invoices', element: guarded(<InvoicesPage />) },
   { path: '/bookings/:bookingId/receipt', element: guarded(<ReceiptPage />) },
-  { path: '/owner', element: guarded(<OwnerDashboardPage />) },
+  { path: '/owner', element: ownerPage(<OwnerDashboardPage />) },
 ]
 
 export const m3AdminRoutes: RouteObject[] = [

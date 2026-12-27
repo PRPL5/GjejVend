@@ -2,18 +2,23 @@ import { Minus, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { LoadError, StatusDot } from '@/components/Feedback'
-import { Loading, MoreButton } from '@/components/ui'
+import { Card, Loading, MoreButton } from '@/components/ui'
 import { useMyLots, useOccupancy, useSetOccupancy, type Lot } from './lotsApi'
 
 const roundButton =
-  'grid size-14 shrink-0 place-items-center rounded-full border border-field-edge bg-surface text-ink transition-[background-color,transform] duration-150 hover:bg-paper-2 active:scale-95 disabled:pointer-events-none disabled:opacity-40'
+  'grid size-12 shrink-0 place-items-center rounded-full border border-field-edge bg-surface text-ink transition-[background-color,transform] duration-150 hover:bg-paper-2 active:scale-95 disabled:pointer-events-none disabled:opacity-40'
 
 export function FreeSpotControl() {
   const { t } = useTranslation('listings')
   const lots = useMyLots()
   const active = (lots.data?.items ?? []).filter((lot) => lot.listingStatus !== 'Suspended')
 
-  if (lots.isPending) return <Loading />
+  if (lots.isPending)
+    return (
+      <Card title={t('control.title')}>
+        <Loading />
+      </Card>
+    )
   if (!lots.data) return <LoadError query={lots} />
   if (active.length === 0 && !lots.hasNextPage) return null
 
@@ -78,14 +83,14 @@ function LotControl({ lot }: { lot: Lot }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex items-center justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1">
           {name}
           <StatusDot tone={free === 0 ? 'danger' : free <= 5 ? 'warning' : 'available'}>
             {free === 0 ? t('control.full') : t('control.free', { count: free, total })}
           </StatusDot>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             className={roundButton}
@@ -98,7 +103,7 @@ function LotControl({ lot }: { lot: Lot }) {
           <output
             aria-live="polite"
             aria-label={t('control.freeLabel', { name: lot.name })}
-            className="tabular w-16 rounded-2xl bg-lime py-2 text-center font-display text-4xl leading-none font-extrabold tracking-[-0.04em] text-lime-ink"
+            className={`tabular w-14 rounded-2xl py-2 text-center font-display text-3xl leading-none font-extrabold tracking-[-0.04em] ${free === 0 ? 'bg-paper-3 text-ink-2' : 'bg-lime text-lime-ink'}`}
           >
             {free}
           </output>
@@ -113,6 +118,12 @@ function LotControl({ lot }: { lot: Lot }) {
           </button>
         </div>
       </div>
+      <span aria-hidden className="h-1.5 overflow-hidden rounded-full bg-paper-3">
+        <span
+          className="block h-full rounded-full bg-ink transition-[width] duration-(--duration-enter) ease-(--ease-out)"
+          style={{ width: `${total > 0 ? ((total - free) / total) * 100 : 0}%` }}
+        />
+      </span>
     </div>
   )
 }

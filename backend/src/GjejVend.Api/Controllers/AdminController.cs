@@ -71,6 +71,10 @@ public sealed class AdminController(
         var end = (to ?? clock.GetUtcNow()).UtcDateTime;
         return Ok(await earnings.GetPlatformSummaryAsync(from?.UtcDateTime ?? end.AddDays(-30), end, ct));
     }
+
+    [HttpGet("commission-summary/daily")]
+    public async Task<ActionResult<IReadOnlyList<DailyEarnings>>> CommissionDaily([FromQuery] int days = 30, CancellationToken ct = default)
+        => Ok(await earnings.GetPlatformDailyAsync(days, ct));
 }
 
 [ApiController]

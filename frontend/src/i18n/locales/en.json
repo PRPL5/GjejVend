@@ -41,7 +41,8 @@
     },
     "map": "Find parking",
     "forOwners": "For owners",
-    "adminUsers": "Users"
+    "adminUsers": "Users",
+    "overview": "Overview"
   },
   "payment": {
     "title": "Pay for your booking",
@@ -71,24 +72,19 @@
   },
   "owner": {
     "title": "Owner dashboard",
-    "today": "Today",
-    "week": "Last 7 days",
     "net": "Your earnings",
     "gross": "Paid by drivers",
     "commission": "Platform commission",
     "refunded": "Refunded",
-    "bookings": "{{count}} paid bookings",
     "payouts": "Payouts",
     "noPayouts": "No payouts yet.",
-    "period": "Period",
-    "amount": "Amount",
-    "status": "Status",
     "setupPayouts": "Set up payouts",
     "setupHint": "Connect your bank details through Stripe to receive your earnings.",
     "payoutsReady": "Thanks! Stripe is verifying your details. You will receive payouts once that is done.",
     "payoutsRefresh": "The setup was interrupted. Start it again to finish.",
-    "notProvider": "Only parking owners have a dashboard.",
-    "change": "{{change}} vs previous period"
+    "notProvider": "This dashboard opens once you list your first car park: free spots, arrivals and earnings in one place.",
+    "openAdmin": "Open admin",
+    "toBePaid": "To be paid out"
   },
   "admin": {
     "settingsTitle": "Commission and refunds",
@@ -225,6 +221,15 @@
         },
         "keep": "Go back"
       }
+    },
+    "overview": {
+      "title": "Overview",
+      "toDo": "To do",
+      "allDone": "All done.",
+      "toOwners": "For owners",
+      "pendingPayouts": "Pending payouts",
+      "openPayouts": "Open payouts",
+      "noPending": "No pending payouts."
     }
   },
   "report": {
@@ -554,5 +559,16 @@
       "text": "We could not show this page. Try again from the map or the home page."
     },
     "home": "Go to the home page"
+  },
+  "earnings": {
+    "range": "Period",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "lastDays": "Last {{count}} days",
+    "change": "{{change}} vs the {{count}} days before",
+    "chart": "{{title}} by day. Use the left and right arrow keys.",
+    "bookings_one": "{{count}} booking",
+    "bookings_other": "{{count}} bookings",
+    "paidBookings": "Bookings"
   }
 }

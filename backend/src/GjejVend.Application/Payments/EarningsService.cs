@@ -19,30 +19,33 @@ public sealed record EarningsSummary(
     decimal Balance,
     int PaidBookings);
 
+public sealed record DailyEarnings(DateOnly Date, decimal Gross, decimal Commission, decimal Net, int PaidBookings);
+
 public interface IEarningsService
 {
     Task<EarningsSummary> GetOwnerEarningsAsync(DateTime from, DateTime to, CancellationToken ct = default);
 
     Task<EarningsSummary> GetPlatformSummaryAsync(DateTime from, DateTime to, CancellationToken ct = default);
 
+    Task<IReadOnlyList<DailyEarnings>> GetOwnerDailyAsync(int days, CancellationToken ct = default);
+
+    Task<IReadOnlyList<DailyEarnings>> GetPlatformDailyAsync(int days, CancellationToken ct = default);
+
     Task<EarningsSummary> GetProviderEarningsAsync(Guid providerId, DateTime from, DateTime to, CancellationToken ct = default);
 
     Task<IReadOnlyDictionary<Guid, decimal>> GetBalancesAsync(IReadOnlyList<Guid> providerIds, CancellationToken ct = default);
 }
 
-public sealed class EarningsService(GjejVendDbContext db, AccessGuard access) : IEarningsService
+public sealed class EarningsService(GjejVendDbContext db, AccessGuard access, TimeProvider clock) : IEarningsService
 {
+    public const int MaxDays = 90;
+
+    private sealed record Entry(LedgerEntryType EntryType, decimal Amount, Guid? BookingId, DateTime CreatedAt);
+
     public async Task<EarningsSummary> GetOwnerEarningsAsync(DateTime from, DateTime to, CancellationToken ct = default)
     {
         if (from >= to) throw new BusinessRuleException("'from' must be before 'to'.");
-        var userId = access.RequireUser();
-
-        var providerIds = await db.Set<ParkingProvider>().AsNoTracking()
-            .Where(p => p.OwnerId == userId && p.DeletedAt == null)
-            .Select(p => p.Id).ToListAsync(ct);
-        if (providerIds.Count == 0) throw new ForbiddenException("Only parking providers have earnings.");
-
-        return await ComputeAsync(providerIds, from, to, ct);
+        return await ComputeAsync(await OwnedProvidersAsync(ct), from, to, ct);
     }
 
     public async Task<EarningsSummary> GetPlatformSummaryAsync(DateTime from, DateTime to, CancellationToken ct = default)
@@ -50,6 +53,15 @@ public sealed class EarningsService(GjejVendDbContext db, AccessGuard access) : 
         if (from >= to) throw new BusinessRuleException("'from' must be before 'to'.");
         await access.RequireAdminAsync(ct);
         return await ComputeAsync(null, from, to, ct);
+    }
+
+    public async Task<IReadOnlyList<DailyEarnings>> GetOwnerDailyAsync(int days, CancellationToken ct = default)
+        => await ComputeDailyAsync(await OwnedProvidersAsync(ct), days, ct);
+
+    public async Task<IReadOnlyList<DailyEarnings>> GetPlatformDailyAsync(int days, CancellationToken ct = default)
+    {
+        await access.RequireAdminAsync(ct);
+        return await ComputeDailyAsync(null, days, ct);
     }
 
     public Task<EarningsSummary> GetProviderEarningsAsync(Guid providerId, DateTime from, DateTime to, CancellationToken ct = default)
@@ -82,20 +94,60 @@ public sealed class EarningsService(GjejVendDbContext db, AccessGuard access) : 
 
     private static decimal CommissionOf(decimal amount, decimal rate) => Math.Round(amount * rate, 2, MidpointRounding.AwayFromZero);
 
+    private async Task<IReadOnlyList<Guid>> OwnedProvidersAsync(CancellationToken ct)
+    {
+        var userId = access.RequireUser();
+        var providerIds = await db.Set<ParkingProvider>().AsNoTracking()
+            .Where(p => p.OwnerId == userId && p.DeletedAt == null)
+            .Select(p => p.Id).ToListAsync(ct);
+        return providerIds.Count > 0 ? providerIds : throw new ForbiddenException("Only parking providers have earnings.");
+    }
+
     private async Task<EarningsSummary> ComputeAsync(IReadOnlyList<Guid>? providerIds, DateTime from, DateTime to, CancellationToken ct)
     {
-        var rows = await db.Set<LedgerEntry>().AsNoTracking()
+        var (entries, rates) = await LoadAsync(providerIds, from, to, ct);
+        return Summarize(entries, rates, from, to);
+    }
+
+    private async Task<IReadOnlyList<DailyEarnings>> ComputeDailyAsync(IReadOnlyList<Guid>? providerIds, int days, CancellationToken ct)
+    {
+        if (days is < 1 or > MaxDays) throw new BusinessRuleException($"Choose between 1 and {MaxDays} days.");
+
+        var today = DateOnly.FromDateTime(PrishtinaTime.ToLocal(clock.GetUtcNow().UtcDateTime));
+        var first = today.AddDays(1 - days);
+        var (entries, rates) = await LoadAsync(
+            providerIds, PrishtinaTime.StartOfDayUtc(first), PrishtinaTime.StartOfDayUtc(today.AddDays(1)), ct);
+        var byDay = entries.ToLookup(e => DateOnly.FromDateTime(PrishtinaTime.ToLocal(e.CreatedAt)));
+
+        return Enumerable.Range(0, days).Select(offset =>
+        {
+            var day = first.AddDays(offset);
+            var summary = Summarize(byDay[day].ToList(), rates, default, default);
+            return new DailyEarnings(day, summary.Gross, summary.Commission, summary.Net, summary.PaidBookings);
+        }).ToList();
+    }
+
+    private async Task<(IReadOnlyList<Entry> Entries, IReadOnlyDictionary<Guid, decimal> Rates)> LoadAsync(
+        IReadOnlyList<Guid>? providerIds, DateTime from, DateTime to, CancellationToken ct)
+    {
+        var entries = await db.Set<LedgerEntry>().AsNoTracking()
             .Where(l => l.ProviderId != null && (providerIds == null || providerIds.Contains(l.ProviderId.Value))
                         && l.CreatedAt >= from && l.CreatedAt < to)
-            .Select(l => new { l.EntryType, l.Amount, l.BookingId })
+            .Select(l => new Entry(l.EntryType, l.Amount, l.BookingId, l.CreatedAt))
             .ToListAsync(ct);
 
-        var refundedBookingIds = rows.Where(r => r.EntryType == LedgerEntryType.Refund && r.BookingId != null)
-            .Select(r => r.BookingId!.Value).Distinct().ToList();
+        var refundedBookingIds = entries.Where(e => e.EntryType == LedgerEntryType.Refund && e.BookingId != null)
+            .Select(e => e.BookingId!.Value).Distinct().ToList();
         var rates = await db.Set<Booking>().AsNoTracking()
             .Where(b => refundedBookingIds.Contains(b.Id))
+            .Select(b => new { b.Id, b.CommissionRate })
             .ToDictionaryAsync(b => b.Id, b => b.CommissionRate, ct);
+        return (entries, rates);
+    }
 
+    private static EarningsSummary Summarize(
+        IReadOnlyList<Entry> rows, IReadOnlyDictionary<Guid, decimal> rates, DateTime from, DateTime to)
+    {
         decimal Sum(LedgerEntryType type) => rows.Where(r => r.EntryType == type).Sum(r => r.Amount);
 
         var refundRows = rows.Where(r => r.EntryType == LedgerEntryType.Refund).ToList();
